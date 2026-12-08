@@ -8,7 +8,9 @@ import { renderAccounts } from './accounts.js';
 import { renderEnrichment } from './enrichment.js';
 import { renderQualification } from './qualification.js';
 import { renderPerformance } from './performance.js';
+import { renderAdmin } from './admin.js';
 
+const DECK_ICON = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="17" height="12" rx="2"/><path d="M6 3.5h15a2 2 0 0 1 2 2V15"/><path d="M11.5 18v4M8 22h7"/></svg>';
 const LOGO = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 21c-3-4-2-12 4-16"/><path d="M5 17c0-5 3-10 9-12"/><path d="M13 22c4-1 9-7 8-15-3 2-6 6-7 11"/></svg>';
 
 // Each icon has its own colour, as in the original.
@@ -36,7 +38,7 @@ const VIEWS = {
   enrichment: { label: 'Enrichment', render: renderEnrichment },
   qualification: { label: 'Qualification', render: renderQualification },
   performance: { label: 'Performance', render: renderPerformance },
-  admin: { label: 'Admin', blurb: 'HubSpot connection, persona slots and scoring rules.' },
+  admin: { label: 'Admin', render: renderAdmin },
 };
 
 const state = { search: '' };
@@ -44,6 +46,7 @@ const state = { search: '' };
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   if (parts[0] === 'gtm') return { page: 'gtm', view: VIEWS[parts[1]] ? parts[1] : 'queue' };
+  if (parts[0] === 'deck') return { page: 'deck' };
   return { page: 'home' };
 }
 
@@ -60,6 +63,20 @@ function render() {
           <strong>GTM Intelligence</strong>
           <span class="arrow" aria-hidden="true">→</span>
         </a>
+        <a class="home-card" href="#/deck">
+          <span class="logo">${DECK_ICON}</span>
+          <strong>Deck Builder</strong>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>`;
+    return;
+  }
+  if (r.page === 'deck') {
+    document.title = 'Deck Builder · Finch RevOps';
+    root.innerHTML = `
+      <div class="home">
+        <a class="back-link" href="#/home">← Finch RevOps</a>
+        <h1>Deck Builder</h1>
       </div>`;
     return;
   }

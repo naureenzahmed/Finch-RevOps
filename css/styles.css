@@ -372,3 +372,16 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .pf-band:hover, .pf-band:focus-visible { stroke: var(--text); stroke-width: 1.5; outline: none; }
 .pf-bars .mx-foot { margin: 6px 0 0; }
 .pf-grid.three .stat span { letter-spacing: .06em; }
+
+/* ---------- Admin ---------- */
+.ad-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 24px 0 8px; }
+.ad-stats .stat b { font-size: 24px; }
+.muted-n { color: inherit; opacity: .6; margin-left: 4px; }
+.sig { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 13px; }
+.sig.live { background: var(--engaged-bg); color: var(--engaged-fg); }
+.sig.stalled { background: var(--amber-bg); color: var(--amber-fg); }
+.sig.dormant { border: 1px dashed #a9b0ad; color: var(--muted); }
+.ad-jobs { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-card + .home-card { margin-top: 14px; }
+.back-link { display: inline-block; color: var(--muted); text-decoration: none; font-size: 14px; margin-bottom: 18px; }
+.back-link:hover { color: var(--text); }
