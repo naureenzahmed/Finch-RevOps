@@ -312,3 +312,23 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .small { font-size: 13px; }
 .btn.mini { font-size: 13px; padding: 4px 11px; }
 @media (max-width: 700px) { .stat-row.three { grid-template-columns: 1fr; } }
+
+/* ---------- Qualification ---------- */
+.q-filters { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin: 4px 0 26px; }
+.q-filter { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.q-headline { font-size: 17px; margin: 0 0 18px; }
+.q-headline b { font-weight: 600; }
+.stat-row.q-cards { margin: 0 0 12px; }
+.q-bar { display: flex; height: 7px; border-radius: 99px; overflow: hidden; background: var(--line-soft); margin: 8px 0 6px; }
+.q-bar i, .q-legend i { display: block; }
+.q-bar .yes, .q-legend .yes { background: #9fd3c2; }
+.q-bar .no, .q-legend .no { background: #f7d79b; }
+.q-bar .unclear, .q-legend .unclear { background: #e4e6e4; }
+.stat small.it { font-style: italic; }
+.q-legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+.q-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.q-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.q-h { margin: 36px 0 10px; }
+.section-desc a { color: var(--text); }
+.q-table td.r { font-variant-numeric: tabular-nums; }
+.q-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--amber-bg); color: var(--amber-fg); font-size: 12px; }
