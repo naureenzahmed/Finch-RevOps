@@ -301,3 +301,14 @@ table.mx tbody th { text-align: left; font-weight: 400; padding: 0 12px; border-
   .stat-row { grid-template-columns: 1fr; }
 }
 table.data td:last-child, table.data td.r { white-space: nowrap; }
+
+/* ---------- Enrichment ---------- */
+.stat-row.three { grid-template-columns: repeat(3, 1fr); margin-bottom: 22px; }
+.stat-tab { border: 1.5px solid transparent; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.stat-tab:hover { border-color: var(--line); }
+.stat-tab.on { border-color: #4b5a5c; }
+.note-box { background: #e9eae9; border-radius: 16px; padding: 14px 16px; color: var(--muted); font-size: 14px; max-width: 820px; }
+.prio { font-size: 16px; text-align: center; width: 64px; }
+.small { font-size: 13px; }
+.btn.mini { font-size: 13px; padding: 4px 11px; }
+@media (max-width: 700px) { .stat-row.three { grid-template-columns: 1fr; } }

@@ -339,6 +339,25 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
 
 export const ACCOUNT_BY_ID = new Map(ACCOUNTS.map((a) => [a.id, a]));
 
+// People already in HubSpot but not linked to their account, who would fill a slot the account is missing.
+export const UNLINKED = [];
+ACCOUNTS.forEach((a) => {
+  const missing = SLOTS.filter((s) => !a.people.some((p) => p.slotId === s.id));
+  if (!missing.length || rand() > 0.12) return;
+  const s = pick(missing);
+  const n = rand() < 0.3 ? int(2, 3) : 1;
+  for (let k = 0; k < n; k++) {
+    personN++;
+    UNLINKED.push({ id: `u${personN}`, name: `Person ${personN}`, title: pick(s.titles), accountId: a.id, slotId: s.id, engaged: rand() < 0.45 });
+  }
+});
+
+// Target accounts with nobody mapped yet. Not in ACCOUNTS, which lists accounts with at least one contact.
+export const NO_CONTACT = Array.from({ length: 420 }, (_, k) => {
+  const n = ACCOUNT_COUNT + k + 1;
+  return { id: `n${k}`, name: `Company ${n}`, domain: `company${n}.com`, industry: INDUSTRIES[pickIndustry()].name, size: pickSize(), owner: REPS[n % REPS.length] };
+});
+
 // Contacts take their account's stage, so every view agrees.
 CONTACTS.forEach((c) => { c.stage = ACCOUNT_BY_ID.get(c.accountId).stage; });
 
