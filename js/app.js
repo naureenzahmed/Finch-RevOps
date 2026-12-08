@@ -7,6 +7,7 @@ import { renderReengagement } from './reengagement.js';
 import { renderAccounts } from './accounts.js';
 import { renderEnrichment } from './enrichment.js';
 import { renderQualification } from './qualification.js';
+import { renderPerformance } from './performance.js';
 
 const LOGO = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 21c-3-4-2-12 4-16"/><path d="M5 17c0-5 3-10 9-12"/><path d="M13 22c4-1 9-7 8-15-3 2-6 6-7 11"/></svg>';
 
@@ -34,7 +35,7 @@ const VIEWS = {
   cells: { label: 'Cells', render: renderCells },
   enrichment: { label: 'Enrichment', render: renderEnrichment },
   qualification: { label: 'Qualification', render: renderQualification },
-  performance: { label: 'Performance', blurb: 'Sequences, replies and meetings by GTM lead and by cell.' },
+  performance: { label: 'Performance', render: renderPerformance },
   admin: { label: 'Admin', blurb: 'HubSpot connection, persona slots and scoring rules.' },
 };
 
