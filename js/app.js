@@ -1,99 +1,114 @@
-// Pages, in order. Each one shows only its title for now.
-const PAGES = {
-  home: { label: 'Home' },
-  overview: { label: 'Overview Metrics' },
-  funnel: { label: 'Planned Sales Funnel' },
-  targetAccounts: { label: 'High Target Accounts' },
-  pipeline: { label: 'Pipeline Interest' },
-  leads: { label: 'Leads List' },
-  outbound: { label: 'Outbound' },
+import { ME } from './data.js';
+import { renderQueue } from './queue.js';
+import { renderCells } from './cells.js';
+
+const LOGO = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 21c-3-4-2-12 4-16"/><path d="M5 17c0-5 3-10 9-12"/><path d="M13 22c4-1 9-7 8-15-3 2-6 6-7 11"/></svg>';
+
+// Each icon has its own colour, as in the original.
+const ICONS = {
+  queue: ['#1d5560', '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>'],
+  myAccounts: ['#2b5aa0', '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="13" y="3" width="6" height="6" rx="1"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/>'],
+  matrix: ['#1d6b66', '<path d="M4 18.5 5.2 15A7.5 7.5 0 1 1 8 17.7Z"/>'],
+  reengagement: ['#c25a1f', '<path d="M4 11a7 7 0 1 0 2.2-5.1"/><path d="M4 3.5V7h3.5"/>'],
+  accounts: ['#5a3a8a', '<path d="M4 19V4h9v15"/><path d="M13 9h5v10"/><path d="M3 19h16"/><path d="M7 7h3M7 10.5h3M7 14h3"/>'],
+  cells: ['#2d7a3d', '<rect x="3" y="3" width="16" height="16" rx="1"/><path d="M3 8.5h16M3 13.5h16M8.5 3v16M13.5 3v16"/>'],
+  enrichment: ['#a3223a', '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>'],
+  qualification: ['#2a3537', '<rect x="3" y="4" width="15" height="15" rx="2"/><path d="m7 11 3 3 9-9"/>'],
+  performance: ['#2d7a3d', '<path d="M3 3v16h16"/><path d="M7 15v-3M11 15V8M15 15v-5"/>'],
+  admin: ['#4a5352', '<circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.2M11 17.3v2.2M2.5 11h2.2M17.3 11h2.2M5 5l1.6 1.6M15.4 15.4 17 17M5 17l1.6-1.6M15.4 6.6 17 5"/>'],
 };
 
-const HOUSE_ICON = '<svg class="house-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.2 10 3.5l7 5.7"/><path d="M5 8v8.5h3.8v-4.6h2.4v4.6H15V8"/></svg>';
-const FOLDER_ICON = '<svg class="folder-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.2c.4 0 .78.16 1.06.44L8.4 3.6H13A1.5 1.5 0 0 1 14.5 5.1V12.5A1.5 1.5 0 0 1 13 14H3a1.5 1.5 0 0 1-1.5-1.5v-9Z"/></svg>';
+// The GTM Intelligence views. Only Queue and Cells are built; the rest show their purpose.
+const VIEWS = {
+  queue: { label: 'Queue', render: renderQueue },
+  myAccounts: { label: 'My accounts', blurb: 'The accounts in your book, with who you have reached at each.' },
+  matrix: { label: 'Matrix', blurb: 'Persona slots against industries, with what each cell has produced.' },
+  reengagement: { label: 'Re-engagement', blurb: 'Accounts that went quiet, grouped by what they last showed interest in.' },
+  accounts: { label: 'Accounts', blurb: 'Every account, filterable by stage, industry and size.' },
+  cells: { label: 'Cells', render: renderCells },
+  enrichment: { label: 'Enrichment', blurb: 'Contacts missing a title, LinkedIn or email, and what has been found for them.' },
+  qualification: { label: 'Qualification', blurb: 'The benchmarks a lead has to meet before it moves on.' },
+  performance: { label: 'Performance', blurb: 'Sequences, replies and meetings by GTM lead and by cell.' },
+  admin: { label: 'Admin', blurb: 'HubSpot connection, persona slots and scoring rules.' },
+};
 
-function currentRoute() {
-  const hash = location.hash.replace('#/', '').split('?')[0];
-  return PAGES[hash] ? hash : 'home';
+const state = { search: '' };
+
+function route() {
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  if (parts[0] === 'gtm') return { page: 'gtm', view: VIEWS[parts[1]] ? parts[1] : 'queue' };
+  return { page: 'home' };
 }
 
-function rerender() {
-  const route = currentRoute();
-  renderHeader(route);
-  document.getElementById('app-page').innerHTML = `<div class="page-title">${route === 'home' ? 'Finch RevOps' : PAGES[route].label}</div>`;
-  window.scrollTo(0, 0);
-}
-
-// Header: page name, a Menu with every page, and Previous / Next buttons.
-function renderHeader(route) {
-  const header = document.getElementById('app-header');
-  const keys = Object.keys(PAGES);
-  const i = keys.indexOf(route);
-  const prev = keys[i - 1];
-  const next = keys[(i + 1) % keys.length];
-  const icon = (key) => (key === 'home' ? HOUSE_ICON : FOLDER_ICON);
-  const step = (key, dir) => `
-    <a class="step-btn step-${dir}" href="#/${key}" aria-label="${dir === 'prev' ? 'Previous' : 'Next'} page: ${PAGES[key].label}">
-      ${dir === 'prev' ? '<span class="step-arrow" aria-hidden="true">←</span>' : ''}
-      <span class="step-text"><span class="step-dir">${dir === 'prev' ? 'Previous' : 'Next'}</span><span class="step-title">${PAGES[key].label}</span></span>
-      ${dir === 'next' ? '<span class="step-arrow" aria-hidden="true">→</span>' : ''}
-    </a>`;
-
-  header.innerHTML = `
-    <div class="header-left">
-      <a class="wordmark" href="#/home" title="Home"><span class="wordmark-text">Finch</span></a>
-      <h1 class="header-title"><span class="header-count">${i + 1}/${keys.length}</span>${PAGES[route].label}</h1>
-    </div>
-    <nav class="header-steps" aria-label="Page navigation">
-      ${prev ? step(prev, 'prev') : ''}
-      <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="nav-menu">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <span>Menu</span>
-      </button>
-      ${step(next, 'next')}
-    </nav>
-    <div class="nav-menu" id="nav-menu" role="menu" hidden>
-      ${keys.map((key, n) => `
-        <a role="menuitem" href="#/${key}" class="${key === route ? 'active' : ''}" ${key === route ? 'aria-current="page"' : ''}>
-          <span class="nav-menu-num">${n + 1}</span>${icon(key)}<span>${PAGES[key].label}</span>
-        </a>`).join('')}
-    </div>
-  `;
-
-  header.querySelector('.nav-menu-btn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    setMenu(document.getElementById('nav-menu').hidden);
-  });
-  header.querySelector('.nav-menu').addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
-}
-
-function setMenu(open) {
-  const btn = document.querySelector('#app-header .nav-menu-btn');
-  const menu = document.getElementById('nav-menu');
-  if (!btn || !menu) return;
-  menu.hidden = !open;
-  btn.setAttribute('aria-expanded', String(open));
-  btn.classList.toggle('open', open);
-  if (open) (menu.querySelector('a.active') || menu.querySelector('a'))?.focus();
-}
-
-document.addEventListener('click', (e) => { if (!e.target.closest('.nav-menu, .nav-menu-btn')) setMenu(false); });
-document.addEventListener('keydown', (e) => {
-  const menu = document.getElementById('nav-menu');
-  if (!menu || menu.hidden) return;
-  if (e.key === 'Escape') {
-    setMenu(false);
-    document.querySelector('.nav-menu-btn')?.focus();
-  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault();
-    const items = [...menu.querySelectorAll('a')];
-    const at = items.indexOf(document.activeElement);
-    items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+function render() {
+  const r = route();
+  const root = document.getElementById('root');
+  if (r.page === 'home') {
+    document.title = 'Finch RevOps';
+    root.innerHTML = `
+      <div class="home">
+        <h1>Finch RevOps</h1>
+        <a class="home-card" href="#/gtm/queue">
+          <span class="logo">${LOGO}</span>
+          <strong>GTM Intelligence</strong>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>`;
+    return;
   }
-});
+  renderShell(root, r.view);
+}
 
-window.addEventListener('hashchange', rerender);
-window.addEventListener('DOMContentLoaded', () => {
-  if (!location.hash) location.hash = '#/home';
-  rerender();
-});
+function renderShell(root, view) {
+  document.title = `${VIEWS[view].label} · GTM Intelligence`;
+  root.innerHTML = `
+    <div class="shell">
+      <aside class="side">
+        <a class="brand" href="#/home" title="Back to Finch RevOps home">${LOGO}<span>GTM Intelligence</span></a>
+        <button class="btn menu-btn" type="button" aria-expanded="false">Menu</button>
+        <div class="search"><input type="search" placeholder="Find a person or account" aria-label="Find a person or account" value="${state.search.replace(/"/g, '&quot;')}" /></div>
+        <nav class="nav" aria-label="GTM Intelligence">
+          ${Object.entries(VIEWS).map(([key, v]) => `
+            <a href="#/gtm/${key}" class="${key === view ? 'active' : ''}" ${key === view ? 'aria-current="page"' : ''}>
+              <svg viewBox="0 0 22 22" fill="none" stroke="${ICONS[key][0]}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key][1]}</svg>
+              <span>${v.label}</span>
+            </a>`).join('')}
+        </nav>
+        <div class="side-foot"><div>${ME}</div><div>Sample data · HubSpot not connected</div></div>
+      </aside>
+      <main class="main" id="view"></main>
+    </div>`;
+
+  const side = root.querySelector('.side');
+  side.querySelector('.menu-btn').addEventListener('click', (e) => {
+    const open = side.classList.toggle('open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+  });
+
+  const main = root.querySelector('#view');
+  const draw = () => {
+    const v = VIEWS[view];
+    if (v.render) v.render(main, { search: state.search.trim().toLowerCase(), toast });
+    else main.innerHTML = `<h1>${v.label}</h1><p class="lede">${v.blurb}</p><div class="empty-view">Not built yet.</div>`;
+  };
+  draw();
+
+  // Searching filters the open view, so the list you are looking at narrows as you type.
+  side.querySelector('.search input').addEventListener('input', (e) => {
+    state.search = e.target.value;
+    draw();
+  });
+}
+
+let toastTimer;
+export function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+if (!location.hash) location.hash = '#/home';
+render();
