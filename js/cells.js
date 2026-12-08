@@ -1,11 +1,18 @@
-import { CONTACTS, ACCOUNTS, SLOTS, INDUSTRIES, SIZES, slotById } from './data.js';
+import { CONTACTS, ACCOUNT_BY_ID, SLOTS, INDUSTRY_NAMES, SIZES, slotById, industryByName } from './data.js';
+import { downloadCsv } from './shared.js';
 
 const ui = { slot: SLOTS[0].id, industry: '', size: '', limit: 50, open: null };
 
+// Lets the Matrix open Cells on the cell that was picked.
+export function setCellsFilter({ slot, industry, size }) {
+  Object.assign(ui, { slot, industry, size, limit: 50, open: null });
+}
+
 export function renderCells(el, { search, toast }) {
   const slot = slotById(ui.slot);
+  const ind = ui.industry && industryByName(ui.industry);
   const rows = CONTACTS.filter((c) => {
-    const a = ACCOUNTS.find((x) => x.id === c.accountId);
+    const a = ACCOUNT_BY_ID.get(c.accountId);
     return c.slotId === ui.slot
       && (!ui.industry || a.industry === ui.industry)
       && (!ui.size || a.size === ui.size)
@@ -19,7 +26,7 @@ export function renderCells(el, { search, toast }) {
     <p class="lede">One persona slot, one industry group, one size band. The people it is for, with the message behind the fold.</p>
     <div class="filters">
       <select class="select" data-f="slot" aria-label="Persona slot">${SLOTS.map((s) => opt(s.id, s.label, ui.slot)).join('')}</select>
-      <select class="select" data-f="industry" aria-label="Industry">${opt('', 'All industries', ui.industry)}${INDUSTRIES.map((i) => opt(i, i, ui.industry)).join('')}</select>
+      <select class="select" data-f="industry" aria-label="Industry">${opt('', 'All industries', ui.industry)}${INDUSTRY_NAMES.map((i) => opt(i, i, ui.industry)).join('')}</select>
       <select class="select" data-f="size" aria-label="Company size">${opt('', 'All sizes', ui.size)}${SIZES.map((s) => opt(s, s, ui.size)).join('')}</select>
       <button class="btn" type="button" data-export>Export CSV</button>
       <button class="btn" type="button" disabled title="Connect HubSpot to create lists">Create HubSpot list</button>
@@ -31,7 +38,10 @@ export function renderCells(el, { search, toast }) {
         <strong>Message for this cell</strong>
         <span class="worked">Worked with Email <u>${slot.email}</u> · LinkedIn <u>${slot.linkedin}</u></span>
       </summary>
-      <div class="body">${slot.message}</div>
+      <div class="body">
+        <p>${slot.message}</p>
+        ${ind ? `<p><b>Pain point.</b> ${ind.pain[slot.line].join(' ')}</p><p><b>Value prop.</b> ${ind.value[slot.line].join(' ')}</p>` : ''}
+      </div>
     </details>
 
     <div class="count">${rows.length.toLocaleString()} matching contact${rows.length === 1 ? '' : 's'}</div>
@@ -59,11 +69,13 @@ export function renderCells(el, { search, toast }) {
     redraw();
   }));
   el.querySelectorAll('[data-record]').forEach((b) => b.addEventListener('click', () => toast('HubSpot is not connected yet, so there is no record to open')));
-  el.querySelector('[data-export]').addEventListener('click', () => exportCsv(rows, slot));
+  el.querySelector('[data-export]').addEventListener('click', () => downloadCsv(`cell-${slot.id}.csv`,
+    ['Name', 'Title', 'Company', 'Stage', 'Slot'],
+    rows.map((c) => [c.name, c.title, c.company, c.stage, slot.label])));
 }
 
 function row(c, slot) {
-  const a = ACCOUNTS.find((x) => x.id === c.accountId);
+  const a = ACCOUNT_BY_ID.get(c.accountId);
   return `
     <tr>
       <td>${c.name}</td>
@@ -74,16 +86,6 @@ function row(c, slot) {
         <button class="who-link" type="button" data-who="${c.id}" aria-expanded="${ui.open === c.id}">Who holds it</button>
         ${ui.open === c.id ? `<span class="who-pop">${slot.label} at ${c.company} is held by ${a.owner}</span>` : ''}
       </td>
-      <td><button class="who-link record" type="button" data-record style="color:var(--text);text-decoration:none;font-size:16px;">HubSpot</button></td>
+      <td><button class="record-btn" type="button" data-record>HubSpot</button></td>
     </tr>`;
-}
-
-function exportCsv(rows, slot) {
-  const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
-  const lines = [['Name', 'Title', 'Company', 'Stage', 'Slot'].join(',')]
-    .concat(rows.map((c) => [c.name, c.title, c.company, c.stage, slot.label].map(esc).join(',')));
-  const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-  const link = Object.assign(document.createElement('a'), { href: url, download: `cell-${slot.id}.csv` });
-  link.click();
-  URL.revokeObjectURL(url);
 }

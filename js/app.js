@@ -1,6 +1,10 @@
 import { ME } from './data.js';
 import { renderQueue } from './queue.js';
 import { renderCells } from './cells.js';
+import { renderMatrix } from './matrix.js';
+import { renderMyAccounts } from './myAccounts.js';
+import { renderReengagement } from './reengagement.js';
+import { renderAccounts } from './accounts.js';
 
 const LOGO = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 21c-3-4-2-12 4-16"/><path d="M5 17c0-5 3-10 9-12"/><path d="M13 22c4-1 9-7 8-15-3 2-6 6-7 11"/></svg>';
 
@@ -18,13 +22,13 @@ const ICONS = {
   admin: ['#4a5352', '<circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.2M11 17.3v2.2M2.5 11h2.2M17.3 11h2.2M5 5l1.6 1.6M15.4 15.4 17 17M5 17l1.6-1.6M15.4 6.6 17 5"/>'],
 };
 
-// The GTM Intelligence views. Only Queue and Cells are built; the rest show their purpose.
+// The GTM Intelligence views. Those without a render function show their purpose only.
 const VIEWS = {
   queue: { label: 'Queue', render: renderQueue },
-  myAccounts: { label: 'My accounts', blurb: 'The accounts in your book, with who you have reached at each.' },
-  matrix: { label: 'Matrix', blurb: 'Persona slots against industries, with what each cell has produced.' },
-  reengagement: { label: 'Re-engagement', blurb: 'Accounts that went quiet, grouped by what they last showed interest in.' },
-  accounts: { label: 'Accounts', blurb: 'Every account, filterable by stage, industry and size.' },
+  myAccounts: { label: 'My accounts', render: renderMyAccounts },
+  matrix: { label: 'Matrix', render: renderMatrix },
+  reengagement: { label: 'Re-engagement', render: renderReengagement },
+  accounts: { label: 'Accounts', render: renderAccounts },
   cells: { label: 'Cells', render: renderCells },
   enrichment: { label: 'Enrichment', blurb: 'Contacts missing a title, LinkedIn or email, and what has been found for them.' },
   qualification: { label: 'Qualification', blurb: 'The benchmarks a lead has to meet before it moves on.' },
