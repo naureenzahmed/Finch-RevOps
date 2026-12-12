@@ -1,0 +1,25 @@
+/* Shared by every page, including revenue-ops/. Load after the page's own styles. */
+:root {
+  --zoom: 0.5; /* whole-site zoom; 1 = original size */
+}
+
+html { zoom: var(--zoom); }
+
+/* ---------- Page switcher ---------- */
+.switcher { position: relative; margin-bottom: 26px; }
+.switcher .brand { margin-bottom: 0; }
+.switcher-btn { border: 0; background: none; font: inherit; font-weight: 500; font-size: 16px; color: var(--text); cursor: pointer; border-radius: 12px; padding: 8px 10px; width: 100%; text-align: left; }
+.switcher-btn:hover, .switcher-btn[aria-expanded="true"] { background: rgba(0,0,0,.04); }
+.switcher-btn .caret { margin-left: auto; color: var(--muted); font-size: 12px; }
+.switcher-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 240px; z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.08); padding: 6px; }
+.switcher-menu a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--text); font-size: 15px; }
+.switcher-menu a:hover { background: rgba(0,0,0,.04); }
+.switcher-menu a.active { background: var(--line-soft, #eef0ee); font-weight: 600; }
+.switcher-menu svg { width: 20px; height: 20px; flex: none; }
+.home .switcher { display: inline-block; }
+.home .switcher-btn { width: auto; }
+
+@media (max-width: 900px) {
+  .switcher { margin-bottom: 12px; margin-right: 96px; }
+  .switcher .brand { padding-right: 10px; }
+}

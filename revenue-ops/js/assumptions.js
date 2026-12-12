@@ -1,0 +1,94 @@
+// Assumptions on the Revenue Operations home page. Each entry is one box;
+// add more entries to ASSUMPTIONS to grow the list.
+
+// Pricing: we take a share of the law firm's contingency fee, covering
+// intake, case management and medical records together.
+const PRICING = {
+  share: 0.05,                                   // 5% of the contingency fee
+  includes: ['Intake', 'Case management', 'Medical records'],
+  example: { settlement: 100000, contingency: 1 / 3 }, // typical PI fee: one third
+};
+
+// SaaS pricing: a subscription per user for the Demand engine in the app,
+// which includes treatment histories and client histories.
+const SAAS = {
+  perUserMonthly: 200,
+  includes: ['Demand engine', 'Treatment histories', 'Client histories'],
+  example: { users: 40 },
+};
+
+const money = (v) => '$' + Math.round(v).toLocaleString('en-US');
+const pct = (v) => `${+(v * 100).toFixed(1)}%`;
+
+function pricingBox(n) {
+  const { share, includes, example } = PRICING;
+  const fee = example.settlement * example.contingency;
+  const ours = fee * share;
+  return `
+    <article class="as-box">
+      <header class="as-head">
+        <span class="as-num">${n}</span>
+        <h3>Pricing model</h3>
+      </header>
+      <p class="as-lead">Percentage of the contingency fee</p>
+      <p class="as-big">${pct(share)} <span>of the firm’s contingency fee</span></p>
+
+      <div class="as-includes">
+        <span class="as-label">Covers, as one bundle</span>
+        <ul>${includes.map((i) => `<li>${i}</li>`).join('')}</ul>
+      </div>
+
+      <div class="as-example">
+        <span class="as-label">Example</span>
+        <dl>
+          <div><dt>Case settles for</dt><dd>${money(example.settlement)}</dd></div>
+          <div><dt>Firm’s contingency fee (${pct(example.contingency).replace('33.3%', '33⅓%')})</dt><dd>${money(fee)}</dd></div>
+          <div class="as-total"><dt>Our ${pct(share)}</dt><dd>${money(ours)}</dd></div>
+        </dl>
+      </div>
+    </article>`;
+}
+
+function saasBox(n) {
+  const { perUserMonthly, includes, example } = SAAS;
+  const monthly = perUserMonthly * example.users;
+  return `
+    <article class="as-box">
+      <header class="as-head">
+        <span class="as-num">${n}</span>
+        <h3>SaaS fee pricing</h3>
+      </header>
+      <p class="as-lead">Demand engine subscription</p>
+      <p class="as-big">${money(perUserMonthly)} <span>per user, per month</span></p>
+
+      <div class="as-includes">
+        <span class="as-label">Includes, available in the app</span>
+        <ul>${includes.map((i) => `<li>${i}</li>`).join('')}</ul>
+      </div>
+
+      <div class="as-example">
+        <span class="as-label">Example</span>
+        <dl>
+          <div><dt>Firm with</dt><dd>${example.users} users</dd></div>
+          <div><dt>Per month</dt><dd>${money(monthly)}</dd></div>
+          <div class="as-total"><dt>Per year</dt><dd>${money(monthly * 12)}</dd></div>
+        </dl>
+      </div>
+    </article>`;
+}
+
+const ASSUMPTIONS = [pricingBox, saasBox];
+
+export function assumptionsView() {
+  return `
+    <section class="card as-card" aria-labelledby="as-title">
+      <div class="card-head">
+        <div>
+          <h2 id="as-title">Assumptions</h2>
+          <p class="sub">What the revenue numbers are based on</p>
+          <p class="hypo">* These numbers are hypothetical.</p>
+        </div>
+      </div>
+      <div class="as-list">${ASSUMPTIONS.map((box, i) => box(i + 1)).join('')}</div>
+    </section>`;
+}

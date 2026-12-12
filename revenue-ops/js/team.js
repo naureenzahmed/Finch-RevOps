@@ -1,0 +1,243 @@
+// Team bandwidth management page: how much of each account manager's week is
+// already spoken for, what it is spent on, the load over the next six weeks,
+// and who has room to take the next account.
+
+// SAMPLE DATA (made up) — replace with real figures.
+// hours: a typical week's committed hours, split by kind of work.
+// weeks: committed hours for each of the next six weeks (WEEKS below).
+const TEAM = [
+  {
+    name: 'Maya Chen', role: 'Senior account manager', capacity: 40,
+    hours: { onboarding: 6, renewals: 14, support: 12, checkins: 8 },
+    weeks: [42, 46, 30, 40, 38, 36],
+    accounts: ['Northwind Logistics', 'Lumen Financial', 'Saltmarsh Energy', 'Cedar & Pine Health'],
+    onboarding: [{ company: 'Harborline Injury Group', start: '2026-12-15' }],
+  },
+  {
+    name: 'Andre Wallace', role: 'Account manager', capacity: 40,
+    hours: { onboarding: 4, renewals: 8, support: 10, checkins: 6 },
+    weeks: [30, 32, 20, 28, 34, 36],
+    accounts: ['Bluefin Analytics', 'Redwood Civic Labs', 'Tidewater Education'],
+    onboarding: [{ company: 'Sunbelt Medical Partners', start: '2027-01-11' }],
+  },
+  {
+    name: 'Sofia Ramirez', role: 'Account manager', capacity: 40,
+    hours: { onboarding: 12, renewals: 10, support: 14, checkins: 8 },
+    weeks: [46, 48, 32, 44, 42, 40],
+    accounts: ['Halcyon Retail Group', 'Willowbrook Foods', 'Orbital Freight'],
+    onboarding: [
+      { company: 'Empire Injury Law', start: '2026-12-14' },
+      { company: 'Lone Star Claims Partners', start: '2027-01-05' },
+    ],
+  },
+  {
+    name: 'Ben Okoro', role: 'Associate account manager', capacity: 40,
+    hours: { onboarding: 4, renewals: 2, support: 8, checkins: 4 },
+    weeks: [20, 22, 12, 26, 28, 30],
+    accounts: ['Vantage Point Studios'],
+    onboarding: [{ company: 'Cascade Residential Properties', start: '2027-01-04' }],
+  },
+  {
+    name: 'Lena Fischer', role: 'Senior account manager (4 days a week)', capacity: 32,
+    hours: { onboarding: 6, renewals: 8, support: 6, checkins: 6 },
+    weeks: [26, 28, 0, 24, 30, 32],
+    accounts: ['Quarry Street Media', 'Peachtree Builders Risk Group'],
+    onboarding: [],
+    away: 2, // index into WEEKS: on leave that week
+  },
+];
+
+// Monday of each of the next six weeks.
+const WEEKS = ['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-11', '2027-01-18'];
+
+const WORK = [
+  { key: 'onboarding', label: 'Onboarding', color: '#1d5560' },
+  { key: 'renewals', label: 'Renewals & expansion', color: '#2b5aa0' },
+  { key: 'support', label: 'Support & escalations', color: '#c25a1f' },
+  { key: 'checkins', label: 'Check-ins & reviews', color: '#8a8f3a' },
+];
+
+// Weekly hours a new account takes while it is being onboarded.
+const SIZES = [
+  { id: 'small', label: 'Small firm (about 4 hours a week)', hours: 4 },
+  { id: 'medium', label: 'Mid-size firm (about 6 hours a week)', hours: 6 },
+  { id: 'large', label: 'Large firm (about 10 hours a week)', hours: 10 },
+];
+
+let size = 'medium';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const day = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const initials = (name) => name.split(' ').map((w) => w[0]).join('');
+const committed = (m) => Object.values(m.hours).reduce((a, b) => a + b, 0);
+const pct = (h, cap) => Math.round((h / cap) * 100);
+
+function status(p) {
+  if (p > 100) return { id: 'over', label: 'Over capacity' };
+  if (p >= 90) return { id: 'full', label: 'Stretched' };
+  if (p >= 70) return { id: 'ok', label: 'Balanced' };
+  return { id: 'room', label: 'Has room' };
+}
+
+function kpisHtml() {
+  const cap = TEAM.reduce((a, m) => a + m.capacity, 0);
+  const used = TEAM.reduce((a, m) => a + committed(m), 0);
+  const over = TEAM.filter((m) => committed(m) > m.capacity).length;
+  const open = TEAM.reduce((a, m) => a + Math.max(0, m.capacity - committed(m)), 0);
+  const soon = TEAM.flatMap((m) => m.onboarding).length;
+  return `
+    <div class="kpis">
+      <div><span class="k-label">Team capacity in use</span><span class="k-val">${pct(used, cap)}%</span></div>
+      <div><span class="k-label">Over capacity</span><span class="k-val">${over} <span class="k-unit">of ${TEAM.length}</span></span></div>
+      <div><span class="k-label">Open hours a week</span><span class="k-val">${open}</span></div>
+      <div><span class="k-label">Onboardings starting <small>next 6 weeks</small></span><span class="k-val">${soon}</span></div>
+    </div>`;
+}
+
+function memberHtml(m) {
+  const h = committed(m);
+  const p = pct(h, m.capacity);
+  const s = status(p);
+  return `
+    <article class="bw-member">
+      <header class="bw-head">
+        <span class="avatar bw-avatar" aria-hidden="true">${esc(initials(m.name))}</span>
+        <div class="bw-who"><h3>${esc(m.name)}</h3><span>${esc(m.role)}</span></div>
+        <span class="bw-status bw-${s.id}">${s.label}</span>
+      </header>
+      <div class="bw-load">
+        <span class="bw-pct">${p}%</span>
+        <span class="bw-hours">${h} of ${m.capacity} hours a week</span>
+      </div>
+      <div class="bw-bar" role="img" aria-label="${WORK.map((w) => `${w.label} ${m.hours[w.key]} hours`).join(', ')}">
+        ${WORK.map((w) => `<span style="width:${(m.hours[w.key] / Math.max(h, m.capacity)) * 100}%;background:${w.color}" title="${w.label}: ${m.hours[w.key]}h"></span>`).join('')}
+        ${h > m.capacity ? '' : `<span class="bw-free" style="width:${((m.capacity - h) / m.capacity) * 100}%"></span>`}
+      </div>
+      ${h > m.capacity ? `<p class="bw-over-note">${h - m.capacity} hours a week over</p>` : ''}
+      <dl class="ind-stats">
+        <div><dt>Accounts</dt><dd>${m.accounts.length}</dd></div>
+        <div><dt>Onboarding next 6 weeks</dt><dd>${m.onboarding.length}</dd></div>
+      </dl>
+      <div class="bw-lists">
+        <p><span class="bw-label">Accounts</span>${m.accounts.map(esc).join(', ')}</p>
+        ${m.onboarding.length ? `<p><span class="bw-label">Starting soon</span>${m.onboarding.map((o) => `${esc(o.company)} <span class="bw-date">${day(o.start)}</span>`).join(', ')}</p>` : ''}
+      </div>
+    </article>`;
+}
+
+function heatHtml() {
+  return `
+    <div class="table-scroll">
+      <table class="bw-heat">
+        <thead>
+          <tr>
+            <th class="text" scope="col">Team member</th>
+            ${WEEKS.map((w) => `<th scope="col"><span class="bw-wk">Week of</span>${day(w)}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${TEAM.map((m) => `
+            <tr>
+              <th class="text" scope="row">${esc(m.name)}</th>
+              ${m.weeks.map((h, i) => {
+                if (m.away === i) return '<td class="bw-cell bw-away">On leave</td>';
+                const p = pct(h, m.capacity);
+                return `<td class="bw-cell bw-${status(p).id}" title="${h} of ${m.capacity} hours">${p}%</td>`;
+              }).join('')}
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function nextHtml() {
+  const need = SIZES.find((s) => s.id === size).hours;
+  const ranked = TEAM
+    .map((m) => ({ m, open: m.capacity - committed(m), after: pct(committed(m) + need, m.capacity) }))
+    .sort((a, b) => b.open - a.open);
+  return `
+    <ol class="bw-next">
+      ${ranked.map(({ m, open, after }, i) => {
+        const fits = after <= 90;
+        return `
+          <li class="${i === 0 && fits ? 'best' : ''}">
+            <span class="avatar bw-avatar" aria-hidden="true">${esc(initials(m.name))}</span>
+            <span class="p-main"><b>${esc(m.name)}</b><span>${open > 0 ? `${open} open hours a week` : open === 0 ? 'Fully booked' : `${-open} hours over already`}</span></span>
+            <span class="bw-after">${after}% after</span>
+            <span class="bw-fit ${fits ? 'yes' : 'no'}">${fits ? (i === 0 ? 'Best fit' : 'Fits') : 'Would stretch'}</span>
+          </li>`;
+      }).join('')}
+    </ol>`;
+}
+
+export function teamView() {
+  return `
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Team at a glance</h2>
+          <p class="sub">Committed hours in a typical week, against each person’s capacity</p>
+        </div>
+      </div>
+      ${kpisHtml()}
+      <p class="note">Sample data.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Team members</h2>
+          <p class="sub">Where each person’s week goes</p>
+        </div>
+        <div class="legend">
+          ${WORK.map((w) => `<span><i class="sw" style="background:${w.color}"></i>${w.label}</span>`).join('')}
+          <span><i class="sw bw-sw-free"></i>Open</span>
+        </div>
+      </div>
+      <div class="bw-grid">${TEAM.map(memberHtml).join('')}</div>
+      <p class="note">Sample data.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Load over the next six weeks</h2>
+          <p class="sub">Committed hours as a share of capacity, week by week</p>
+        </div>
+        <div class="legend">
+          <span><i class="sw bw-room"></i>Under 70%</span>
+          <span><i class="sw bw-ok"></i>70–89%</span>
+          <span><i class="sw bw-full"></i>90–100%</span>
+          <span><i class="sw bw-over"></i>Over 100%</span>
+        </div>
+      </div>
+      ${heatHtml()}
+      <p class="note">Sample data.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Who can take the next account</h2>
+          <p class="sub">Ranked by open hours; a fit keeps them at or under 90% while onboarding</p>
+        </div>
+        <label class="f-field bw-size">
+          <span>New account size</span>
+          <select class="bw-size-select">
+            ${SIZES.map((s) => `<option value="${s.id}" ${s.id === size ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="bw-next-wrap">${nextHtml()}</div>
+      <p class="note">Sample data.</p>
+    </section>`;
+}
+
+export function bindTeam(root) {
+  const select = root.querySelector('.bw-size-select');
+  if (!select) return;
+  select.addEventListener('change', () => {
+    size = select.value;
+    root.querySelector('.bw-next-wrap').innerHTML = nextHtml();
+  });
+}

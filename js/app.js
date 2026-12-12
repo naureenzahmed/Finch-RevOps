@@ -9,9 +9,7 @@ import { renderEnrichment } from './enrichment.js';
 import { renderQualification } from './qualification.js';
 import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
-
-const DECK_ICON = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="17" height="12" rx="2"/><path d="M6 3.5h15a2 2 0 0 1 2 2V15"/><path d="M11.5 18v4M8 22h7"/></svg>';
-const LOGO = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 21c-3-4-2-12 4-16"/><path d="M5 17c0-5 3-10 9-12"/><path d="M13 22c4-1 9-7 8-15-3 2-6 6-7 11"/></svg>';
+import { LOGO, DECK_ICON, REVENUE_ICON, pageSwitcher, wireSwitcher } from './switcher.js';
 
 // Each icon has its own colour, as in the original.
 const ICONS = {
@@ -68,6 +66,11 @@ function render() {
           <strong>Deck Builder</strong>
           <span class="arrow" aria-hidden="true">→</span>
         </a>
+        <a class="home-card" href="revenue-ops/#/home">
+          <span class="logo">${REVENUE_ICON}</span>
+          <strong>Revenue Operations</strong>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
       </div>`;
     return;
   }
@@ -75,9 +78,10 @@ function render() {
     document.title = 'Deck Builder · Finch RevOps';
     root.innerHTML = `
       <div class="home">
-        <a class="back-link" href="#/home">← Finch RevOps</a>
+        ${pageSwitcher('deck')}
         <h1>Deck Builder</h1>
       </div>`;
+    wireSwitcher(root);
     return;
   }
   renderShell(root, r.view);
@@ -88,7 +92,7 @@ function renderShell(root, view) {
   root.innerHTML = `
     <div class="shell">
       <aside class="side">
-        <a class="brand" href="#/home" title="Back to Finch RevOps home">${LOGO}<span>GTM Intelligence</span></a>
+        ${pageSwitcher('gtm')}
         <button class="btn menu-btn" type="button" aria-expanded="false">Menu</button>
         <div class="search"><input type="search" placeholder="Find a person or account" aria-label="Find a person or account" value="${state.search.replace(/"/g, '&quot;')}" /></div>
         <nav class="nav" aria-label="GTM Intelligence">
@@ -103,6 +107,7 @@ function renderShell(root, view) {
       <main class="main" id="view"></main>
     </div>`;
 
+  wireSwitcher(root);
   const side = root.querySelector('.side');
   side.querySelector('.menu-btn').addEventListener('click', (e) => {
     const open = side.classList.toggle('open');

@@ -48,11 +48,11 @@ button, select, input { font: inherit; color: inherit; }
 .home-card .arrow { margin-left: auto; color: var(--muted); font-size: 20px; }
 
 /* ---------- App shell ---------- */
-.shell { display: grid; grid-template-columns: 296px 1fr; min-height: 100vh; }
+.shell { display: grid; grid-template-columns: 296px 1fr; min-height: calc(100vh / var(--zoom)); }
 .side {
   background: var(--side); border-right: 1px solid var(--line);
   display: flex; flex-direction: column; padding: 26px 16px 20px;
-  position: sticky; top: 0; height: 100vh;
+  position: sticky; top: 0; height: calc(100vh / var(--zoom));
 }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px; margin-bottom: 26px; text-decoration: none; font-weight: 500; font-size: 16px; }
 .brand svg { width: 26px; height: 26px; color: var(--text); }
