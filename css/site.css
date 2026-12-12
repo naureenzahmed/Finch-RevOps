@@ -1,9 +1,37 @@
 /* Shared by every page, including revenue-ops/. Load after the page's own styles. */
 :root {
   --zoom: 0.5; /* whole-site zoom; 1 = original size */
+  --icon: #3e36ee; /* the blue of the bird in the logo */
 }
 
 html { zoom: var(--zoom); }
+
+/* ---------- Icons: one colour everywhere ---------- */
+/* Icons on dark buttons stay white, since this blue is unreadable there. */
+.nav svg, .brand svg, .switcher-menu svg, .home-card .logo,
+svg.share, svg.li, .cp-btn svg { color: var(--icon); }
+
+/* ---------- Logo, top left on every page ---------- */
+.site-logo { display: block; width: fit-content; margin: 0 10px 22px; border-radius: 6px; }
+/* The image has a white background; multiply lets the page colour show through. */
+.site-logo img { display: block; height: 34px; width: auto; mix-blend-mode: multiply; }
+.site-logo:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.topbar { padding: 26px 16px 0; }
+.topbar .site-logo { margin-bottom: 0; }
+
+/* ---------- Notes, under every page ---------- */
+.notes { background: var(--card); border-radius: var(--radius); padding: 18px 22px; margin-top: 24px; }
+.notes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.notes h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.notes-status { font-size: 12px; color: var(--faint); }
+.notes-text {
+  width: 100%; resize: vertical; min-height: 72px; font: inherit; font-size: 14px; line-height: 1.5;
+  color: var(--text); background: #fafbfa; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+}
+.notes-text:focus { outline: 2px solid var(--ink); outline-offset: 1px; background: #fff; }
+.view-col { min-width: 0; }
+.view-col .main { padding-bottom: 0; }
+.view-col .notes { margin: 24px 40px 80px; }
 
 /* ---------- Page switcher ---------- */
 .switcher { position: relative; margin-bottom: 26px; }
@@ -22,4 +50,6 @@ html { zoom: var(--zoom); }
 @media (max-width: 900px) {
   .switcher { margin-bottom: 12px; margin-right: 96px; }
   .switcher .brand { padding-right: 10px; }
+  .site-logo { margin-bottom: 14px; }
+  .view-col .notes { margin: 24px 16px 60px; }
 }

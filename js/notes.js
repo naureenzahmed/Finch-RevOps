@@ -1,5 +1,5 @@
-// A Notes box at the top of every page. Notes save as you type and are
-// kept in this browser only, one set per page.
+// The Notes box under every page, shared by the whole site. Notes save as you
+// type and are kept in this browser only, one set per page.
 
 const key = (page) => `revops.notes.${page}`;
 
@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 export function notesHtml(page) {
   return `
-    <section class="card notes" aria-labelledby="notes-title-${page}">
+    <section class="notes" aria-labelledby="notes-title-${page}">
       <div class="notes-head">
         <h2 id="notes-title-${page}">Notes</h2>
         <span class="notes-status" aria-live="polite"></span>

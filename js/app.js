@@ -9,20 +9,21 @@ import { renderEnrichment } from './enrichment.js';
 import { renderQualification } from './qualification.js';
 import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
-import { LOGO, DECK_ICON, REVENUE_ICON, pageSwitcher, wireSwitcher } from './switcher.js';
+import { LOGO, DECK_ICON, REVENUE_ICON, siteLogo, pageSwitcher, wireSwitcher } from './switcher.js';
+import { notesHtml, bindNotes } from './notes.js';
 
-// Each icon has its own colour, as in the original.
+// Side menu icons. Their colour comes from --icon in css/site.css.
 const ICONS = {
-  queue: ['#1d5560', '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>'],
-  myAccounts: ['#2b5aa0', '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="13" y="3" width="6" height="6" rx="1"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/>'],
-  matrix: ['#1d6b66', '<path d="M4 18.5 5.2 15A7.5 7.5 0 1 1 8 17.7Z"/>'],
-  reengagement: ['#c25a1f', '<path d="M4 11a7 7 0 1 0 2.2-5.1"/><path d="M4 3.5V7h3.5"/>'],
-  accounts: ['#5a3a8a', '<path d="M4 19V4h9v15"/><path d="M13 9h5v10"/><path d="M3 19h16"/><path d="M7 7h3M7 10.5h3M7 14h3"/>'],
-  cells: ['#2d7a3d', '<rect x="3" y="3" width="16" height="16" rx="1"/><path d="M3 8.5h16M3 13.5h16M8.5 3v16M13.5 3v16"/>'],
-  enrichment: ['#a3223a', '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>'],
-  qualification: ['#2a3537', '<rect x="3" y="4" width="15" height="15" rx="2"/><path d="m7 11 3 3 9-9"/>'],
-  performance: ['#2d7a3d', '<path d="M3 3v16h16"/><path d="M7 15v-3M11 15V8M15 15v-5"/>'],
-  admin: ['#4a5352', '<circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.2M11 17.3v2.2M2.5 11h2.2M17.3 11h2.2M5 5l1.6 1.6M15.4 15.4 17 17M5 17l1.6-1.6M15.4 6.6 17 5"/>'],
+  queue: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
+  myAccounts: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="13" y="3" width="6" height="6" rx="1"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/>',
+  matrix: '<path d="M4 18.5 5.2 15A7.5 7.5 0 1 1 8 17.7Z"/>',
+  reengagement: '<path d="M4 11a7 7 0 1 0 2.2-5.1"/><path d="M4 3.5V7h3.5"/>',
+  accounts: '<path d="M4 19V4h9v15"/><path d="M13 9h5v10"/><path d="M3 19h16"/><path d="M7 7h3M7 10.5h3M7 14h3"/>',
+  cells: '<rect x="3" y="3" width="16" height="16" rx="1"/><path d="M3 8.5h16M3 13.5h16M8.5 3v16M13.5 3v16"/>',
+  enrichment: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>',
+  qualification: '<rect x="3" y="4" width="15" height="15" rx="2"/><path d="m7 11 3 3 9-9"/>',
+  performance: '<path d="M3 3v16h16"/><path d="M7 15v-3M11 15V8M15 15v-5"/>',
+  admin: '<circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.2M11 17.3v2.2M2.5 11h2.2M17.3 11h2.2M5 5l1.6 1.6M15.4 15.4 17 17M5 17l1.6-1.6M15.4 6.6 17 5"/>',
 };
 
 // The GTM Intelligence views. Those without a render function show their purpose only.
@@ -54,6 +55,7 @@ function render() {
   if (r.page === 'home') {
     document.title = 'Finch RevOps';
     root.innerHTML = `
+      <header class="topbar">${siteLogo()}</header>
       <div class="home">
         <h1>Finch RevOps</h1>
         <a class="home-card" href="#/gtm/queue">
@@ -71,17 +73,22 @@ function render() {
           <strong>Revenue Operations</strong>
           <span class="arrow" aria-hidden="true">→</span>
         </a>
+        ${notesHtml('finch-home')}
       </div>`;
+    bindNotes(root, 'finch-home');
     return;
   }
   if (r.page === 'deck') {
     document.title = 'Deck Builder · Finch RevOps';
     root.innerHTML = `
+      <header class="topbar">${siteLogo()}</header>
       <div class="home">
         ${pageSwitcher('deck')}
         <h1>Deck Builder</h1>
+        ${notesHtml('finch-deck')}
       </div>`;
     wireSwitcher(root);
+    bindNotes(root, 'finch-deck');
     return;
   }
   renderShell(root, r.view);
@@ -92,22 +99,27 @@ function renderShell(root, view) {
   root.innerHTML = `
     <div class="shell">
       <aside class="side">
+        ${siteLogo()}
         ${pageSwitcher('gtm')}
         <button class="btn menu-btn" type="button" aria-expanded="false">Menu</button>
         <div class="search"><input type="search" placeholder="Find a person or account" aria-label="Find a person or account" value="${state.search.replace(/"/g, '&quot;')}" /></div>
         <nav class="nav" aria-label="GTM Intelligence">
           ${Object.entries(VIEWS).map(([key, v]) => `
             <a href="#/gtm/${key}" class="${key === view ? 'active' : ''}" ${key === view ? 'aria-current="page"' : ''}>
-              <svg viewBox="0 0 22 22" fill="none" stroke="${ICONS[key][0]}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key][1]}</svg>
+              <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>
               <span>${v.label}</span>
             </a>`).join('')}
         </nav>
         <div class="side-foot"><div>${ME}</div><div>Sample data · HubSpot not connected</div></div>
       </aside>
-      <main class="main" id="view"></main>
+      <div class="view-col">
+        <main class="main" id="view"></main>
+        ${notesHtml(`finch-gtm-${view}`)}
+      </div>
     </div>`;
 
   wireSwitcher(root);
+  bindNotes(root, `finch-gtm-${view}`);
   const side = root.querySelector('.side');
   side.querySelector('.menu-btn').addEventListener('click', (e) => {
     const open = side.classList.toggle('open');

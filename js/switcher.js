@@ -10,6 +10,11 @@ const PAGES = [
   { key: 'revenue', label: 'Revenue Operations', href: 'revenue-ops/#/home', icon: REVENUE_ICON },
 ];
 
+// The Finch logo for the top left corner of every page. It always leads to the home page.
+export function siteLogo(base = '') {
+  return `<a class="site-logo" href="${base}#/home"><img src="${base}img/finch-logo.jpg" width="399" height="86" alt="Finch home" /></a>`;
+}
+
 // A dropdown that names the current page and lists the others to jump to.
 // base is the path back to the site root, for pages that live in their own folder.
 export function pageSwitcher(current, base = '') {
