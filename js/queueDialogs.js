@@ -1,0 +1,192 @@
+import { slotById, fmtDate } from './data.js';
+
+// The pop-ups behind the Queue's buttons: Call, Email sequence, LinkedIn sequence and Snooze.
+// Each calls onContinue with what was picked, and does nothing if it is closed instead.
+
+/* ---------- Dates, in the viewer's own time zone ---------- */
+export const localIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const fromIso = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+export function inDays(n) {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+}
+const daysUntil = (d) => Math.round((d - inDays(0)) / 864e5);
+
+/* ---------- Shared pop-up ---------- */
+function openDialog({ title, who, body, onContinue }) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'q-dialog';
+  dlg.setAttribute('aria-labelledby', 'q-dialog-title');
+  dlg.innerHTML = `
+    <form method="dialog">
+      <div class="q-head">
+        <div><h2 id="q-dialog-title">${title}</h2><p class="q-who">${who}</p></div>
+        <button class="q-close" type="button" aria-label="Close">×</button>
+      </div>
+      ${body}
+      <div class="q-foot">
+        <button class="btn" type="button" data-cancel>Cancel</button>
+        <button class="btn dark" type="submit" disabled>Continue</button>
+      </div>
+    </form>`;
+  document.body.appendChild(dlg);
+
+  const close = () => { dlg.close(); dlg.remove(); };
+  dlg.querySelector('.q-close').addEventListener('click', close);
+  dlg.querySelector('[data-cancel]').addEventListener('click', close);
+  // A press that starts on the backdrop closes it; dragging out of a field does not.
+  dlg.addEventListener('mousedown', (e) => { if (e.target === dlg) close(); });
+  dlg.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); close(); onContinue(); });
+  window.addEventListener('hashchange', close);
+  dlg.addEventListener('close', () => { window.removeEventListener('hashchange', close); dlg.remove(); });
+  dlg.showModal();
+  return { dlg, ready: (ok) => { dlg.querySelector('[type="submit"]').disabled = !ok; } };
+}
+
+const option = (name, value, label, desc) => `
+  <label class="q-option">
+    <input type="radio" name="${name}" value="${value}" />
+    <span><b>${label}</b>${desc ? `<small>${desc}</small>` : ''}</span>
+  </label>`;
+
+/* ---------- Email and LinkedIn campaigns ---------- */
+
+// Three campaigns that fit: by the person's role, by what the account is doing, and by industry.
+function campaignsFor(a, p, channel) {
+  const slot = slotById(p.slotId);
+  const situation = {
+    intent: { name: 'Showing Intent Follow-up', why: 'They have shown intent recently' },
+    quiet: { name: 'Went Quiet Re-engagement', why: 'They showed intent before and have gone quiet' },
+    cold: { name: 'First Touch', why: 'Nobody has worked this account yet' },
+  }[a.kind];
+  const suffix = channel === 'email' ? 'Automated Sequence' : `- ${a.owner}`;
+  return [
+    { name: channel === 'email' ? slot.email : slot.linkedin, why: `Matches their role: ${slot.label.toLowerCase()}` },
+    { name: `${situation.name} ${suffix}`, why: situation.why },
+    { name: `${a.industry} ${suffix}`, why: `Matches their industry: ${a.industry.toLowerCase()}` },
+  ];
+}
+
+const CHANNELS = {
+  linkedin: {
+    title: 'HeyReach',
+    note: "This will lead you to the HeyReach campaign that this company is linked to. Here are three HeyReach campaigns currently running that fit your prospect's situation. Select the campaign, then click Continue to have them enrolled. All changes will be auto-updated on HubSpot.",
+  },
+  email: {
+    title: 'Email Campaign',
+    note: "Here are the email sequences you can enroll this company in. These are three email campaigns currently running that fit your prospect's situation. Select the campaign, then click Continue to have them enrolled. All changes will be auto-updated on HubSpot.",
+  },
+};
+
+export function openCampaigns(channel, a, p, onContinue) {
+  const list = campaignsFor(a, p, channel);
+  const c = CHANNELS[channel];
+  let picked = null;
+  const { dlg, ready } = openDialog({
+    title: c.title,
+    who: `${p.name}, ${p.title} · ${a.name}`,
+    body: `
+      <p class="q-note">${c.note}</p>
+      <fieldset class="q-options"><legend class="sr">Campaign</legend>
+        ${list.map((x, i) => option('campaign', i, x.name, x.why)).join('')}
+      </fieldset>`,
+    onContinue: () => onContinue(picked.name),
+  });
+  dlg.addEventListener('change', (e) => { picked = list[e.target.value]; ready(true); });
+}
+
+/* ---------- Call ---------- */
+export function openCall(a, p, onContinue) {
+  const { dlg, ready } = openDialog({
+    title: 'Call',
+    who: `${p.name}, ${p.title} · ${a.name}`,
+    body: `
+      <p class="q-note">You will be cold calling this company. Choose how to call from the following options. When you click Continue, we will pull the call information from your Granola or your Sybill.</p>
+      <fieldset class="q-options"><legend class="sr">Call from</legend>
+        ${option('from', 'your personal number', 'Your personal number')}
+        ${option('from', 'a Nooks online number', 'Nooks online number')}
+        ${option('from', 'other', 'Other')}
+      </fieldset>
+      <input class="q-input" type="text" placeholder="Number or tool to call from" aria-label="Number or tool to call from" hidden />`,
+    onContinue: () => onContinue(from()),
+  });
+  const other = dlg.querySelector('.q-input');
+  const choice = () => dlg.querySelector('input[name="from"]:checked')?.value;
+  const from = () => (choice() === 'other' ? other.value.trim() : choice());
+  dlg.addEventListener('change', (e) => {
+    if (e.target.name !== 'from') return;
+    other.hidden = choice() !== 'other';
+    if (!other.hidden) other.focus();
+    ready(Boolean(from()));
+  });
+  other.addEventListener('input', () => ready(Boolean(from())));
+}
+
+/* ---------- Snooze until a picked day ---------- */
+const MAX_DAYS = 365;
+
+export function openSnooze(a, onContinue) {
+  let picked = inDays(1);
+  let month = new Date(picked.getFullYear(), picked.getMonth(), 1);
+
+  const { dlg, ready } = openDialog({
+    title: 'Snooze',
+    who: a.name,
+    body: `
+      <label class="q-days">Number of days <input class="q-input" type="number" min="1" max="${MAX_DAYS}" step="1" value="1" /></label>
+      <div class="q-cal"></div>
+      <p class="q-until" aria-live="polite"></p>`,
+    onContinue: () => onContinue(localIso(picked)),
+  });
+  const days = dlg.querySelector('input[type="number"]');
+  const cal = dlg.querySelector('.q-cal');
+  const until = dlg.querySelector('.q-until');
+
+  const draw = () => {
+    const y = month.getFullYear();
+    const m = month.getMonth();
+    const blanks = month.getDay();
+    const count = new Date(y, m + 1, 0).getDate();
+    const cells = Array.from({ length: count }, (_, i) => {
+      const d = new Date(y, m, i + 1);
+      const n = daysUntil(d);
+      const on = picked && localIso(d) === localIso(picked);
+      return `<button type="button" data-day="${localIso(d)}" class="${on ? 'on' : ''} ${n === 0 ? 'today' : ''}" ${n < 1 || n > MAX_DAYS ? 'disabled' : ''} aria-pressed="${on}" aria-label="${fmtDate(d)}">${i + 1}</button>`;
+    }).join('');
+    cal.innerHTML = `
+      <div class="q-cal-head">
+        <button class="btn" type="button" data-step="-1" aria-label="Previous month" ${daysUntil(month) < 1 ? 'disabled' : ''}>‹</button>
+        <b aria-live="polite">${month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b>
+        <button class="btn" type="button" data-step="1" aria-label="Next month" ${daysUntil(new Date(y, m + 1, 1)) > MAX_DAYS ? 'disabled' : ''}>›</button>
+      </div>
+      <div class="q-cal-grid">
+        ${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => `<span aria-hidden="true">${d}</span>`).join('')}
+        ${'<i></i>'.repeat(blanks)}${cells}
+      </div>`;
+    until.textContent = picked ? `Back in your queue on ${fmtDate(picked)}` : `Enter 1 to ${MAX_DAYS} days`;
+    ready(Boolean(picked));
+  };
+
+  days.addEventListener('input', () => {
+    const n = Number(days.value);
+    picked = Number.isInteger(n) && n >= 1 && n <= MAX_DAYS ? inDays(n) : null;
+    if (picked) month = new Date(picked.getFullYear(), picked.getMonth(), 1);
+    draw();
+  });
+  cal.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const { day, step } = b.dataset;
+    if (day) {
+      picked = fromIso(day);
+      days.value = daysUntil(picked);
+    } else {
+      month = new Date(month.getFullYear(), month.getMonth() + Number(step), 1);
+    }
+    draw();
+    // Redrawing drops focus, so put it back for keyboard use.
+    cal.querySelector(day ? `[data-day="${day}"]` : `[data-step="${step}"]`).focus();
+  });
+  draw();
+  days.select();
+}
