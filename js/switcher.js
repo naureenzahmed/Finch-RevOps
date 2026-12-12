@@ -1,13 +1,14 @@
-export const DECK_ICON = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="17" height="12" rx="2"/><path d="M6 3.5h15a2 2 0 0 1 2 2V15"/><path d="M11.5 18v4M8 22h7"/></svg>';
-export const LOGO = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 21c-3-4-2-12 4-16"/><path d="M5 17c0-5 3-10 9-12"/><path d="M13 22c4-1 9-7 8-15-3 2-6 6-7 11"/></svg>';
-export const REVENUE_ICON = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 21h20"/><path d="M6 17v-5M11 17V8M16 17v-7M21 17V5"/></svg>';
+const HOME_ICON = '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 21c-3-4-2-12 4-16"/><path d="M5 17c0-5 3-10 9-12"/><path d="M13 22c4-1 9-7 8-15-3 2-6 6-7 11"/></svg>';
+
+// The bird drawings beside each page's name. base is the path back to the site root.
+export const birdIcon = (name, base = '') => `<img class="bird" src="${base}img/bird-${name}.png" alt="" />`;
 
 // The top-level pages, offered in the page switcher.
 const PAGES = [
-  { key: 'home', label: 'Home', href: '#/home', icon: LOGO },
-  { key: 'gtm', label: 'GTM Intelligence', href: '#/gtm/queue', icon: LOGO },
-  { key: 'deck', label: 'Deck Builder', href: '#/deck', icon: DECK_ICON },
-  { key: 'revenue', label: 'Revenue Operations', href: 'revenue-ops/#/home', icon: REVENUE_ICON },
+  { key: 'home', label: 'Home', href: '#/home' },
+  { key: 'gtm', label: 'GTM Intelligence', href: '#/gtm/queue', bird: 'reading-chart' },
+  { key: 'deck', label: 'Deck Builder', href: '#/deck', bird: 'reviewing-presentation' },
+  { key: 'revenue', label: 'Revenue Operations', href: 'revenue-ops/#/home', bird: 'giving-presentation' },
 ];
 
 // The Finch logo for the top left corner of every page. It always leads to the home page.
@@ -19,15 +20,16 @@ export function siteLogo(base = '') {
 // base is the path back to the site root, for pages that live in their own folder.
 export function pageSwitcher(current, base = '') {
   const cur = PAGES.find((p) => p.key === current);
+  const icon = (p) => `<span class="pg-icon">${p.bird ? birdIcon(p.bird, base) : HOME_ICON}</span>`;
   return `
     <div class="switcher">
       <button class="brand switcher-btn" type="button" aria-haspopup="true" aria-expanded="false">
-        ${cur.icon}<span>${cur.label}</span><span class="caret" aria-hidden="true">▾</span>
+        ${icon(cur)}<span>${cur.label}</span><span class="caret" aria-hidden="true">▾</span>
       </button>
       <div class="switcher-menu" role="menu" hidden>
         ${PAGES.map((p) => `
           <a role="menuitem" href="${base}${p.href}" class="${p.key === current ? 'active' : ''}" ${p.key === current ? 'aria-current="page"' : ''}>
-            ${p.icon}<span>${p.label}</span>
+            ${icon(p)}<span>${p.label}</span>
           </a>`).join('')}
       </div>
     </div>`;

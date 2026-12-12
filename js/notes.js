@@ -12,9 +12,10 @@ function save(page, text) {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function notesHtml(page) {
+// extraClass lets a page place the box differently, such as inside the home page cards.
+export function notesHtml(page, extraClass = '') {
   return `
-    <section class="notes" aria-labelledby="notes-title-${page}">
+    <section class="notes ${extraClass}" data-notes="${page}" aria-labelledby="notes-title-${page}">
       <div class="notes-head">
         <h2 id="notes-title-${page}">Notes</h2>
         <span class="notes-status" aria-live="polite"></span>
@@ -24,7 +25,7 @@ export function notesHtml(page) {
 }
 
 export function bindNotes(root, page) {
-  const box = root.querySelector('.notes');
+  const box = root.querySelector(`[data-notes="${page}"]`);
   if (!box) return;
   const text = box.querySelector('.notes-text');
   const status = box.querySelector('.notes-status');

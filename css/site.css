@@ -8,7 +8,7 @@ html { zoom: var(--zoom); }
 
 /* ---------- Icons: one colour everywhere ---------- */
 /* Icons on dark buttons stay white, since this blue is unreadable there. */
-.nav svg, .brand svg, .switcher-menu svg, .home-card .logo,
+.nav svg, .brand svg, .switcher-menu svg,
 svg.share, svg.li, .cp-btn svg { color: var(--icon); }
 
 /* ---------- Logo, top left on every page ---------- */
@@ -43,7 +43,10 @@ svg.share, svg.li, .cp-btn svg { color: var(--icon); }
 .switcher-menu a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--text); font-size: 15px; }
 .switcher-menu a:hover { background: rgba(0,0,0,.04); }
 .switcher-menu a.active { background: var(--line-soft, #eef0ee); font-weight: 600; }
-.switcher-menu svg { width: 20px; height: 20px; flex: none; }
+/* Page icons share one width, so the names line up. */
+.pg-icon { display: grid; place-items: center; width: 52px; height: 34px; flex: none; }
+.pg-icon .bird { width: 100%; height: 100%; object-fit: contain; }
+.pg-icon svg { width: 24px; height: 24px; }
 .home .switcher { display: inline-block; }
 .home .switcher-btn { width: auto; }
 

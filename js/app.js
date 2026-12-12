@@ -9,7 +9,7 @@ import { renderEnrichment } from './enrichment.js';
 import { renderQualification } from './qualification.js';
 import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
-import { LOGO, DECK_ICON, REVENUE_ICON, siteLogo, pageSwitcher, wireSwitcher } from './switcher.js';
+import { birdIcon, siteLogo, pageSwitcher, wireSwitcher } from './switcher.js';
 import { notesHtml, bindNotes } from './notes.js';
 
 // Side menu icons. Their colour comes from --icon in css/site.css.
@@ -49,6 +49,26 @@ function route() {
   return { page: 'home' };
 }
 
+// The boxes on the home page, each with its own notes under the title.
+const HOME_CARDS = [
+  { label: 'GTM Intelligence', href: '#/gtm/queue', bird: 'reading-chart', notes: 'finch-card-gtm' },
+  { label: 'Deck Builder', href: '#/deck', bird: 'reviewing-presentation', notes: 'finch-card-deck' },
+  { label: 'Revenue Operations', href: 'revenue-ops/#/home', bird: 'giving-presentation', notes: 'finch-card-revenue' },
+];
+
+// The link stretches over the whole box in css, with the notes above it so they can be typed in.
+function homeCard(c) {
+  return `
+        <div class="home-card">
+          ${birdIcon(c.bird)}
+          <div class="home-card-body">
+            <a class="home-card-link" href="${c.href}">${c.label}</a>
+            ${notesHtml(c.notes, 'notes-inline')}
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </div>`;
+}
+
 function render() {
   const r = route();
   const root = document.getElementById('root');
@@ -58,23 +78,10 @@ function render() {
       <header class="topbar">${siteLogo()}</header>
       <div class="home">
         <h1>Finch RevOps</h1>
-        <a class="home-card" href="#/gtm/queue">
-          <span class="logo">${LOGO}</span>
-          <strong>GTM Intelligence</strong>
-          <span class="arrow" aria-hidden="true">→</span>
-        </a>
-        <a class="home-card" href="#/deck">
-          <span class="logo">${DECK_ICON}</span>
-          <strong>Deck Builder</strong>
-          <span class="arrow" aria-hidden="true">→</span>
-        </a>
-        <a class="home-card" href="revenue-ops/#/home">
-          <span class="logo">${REVENUE_ICON}</span>
-          <strong>Revenue Operations</strong>
-          <span class="arrow" aria-hidden="true">→</span>
-        </a>
+        ${HOME_CARDS.map(homeCard).join('')}
         ${notesHtml('finch-home')}
       </div>`;
+    HOME_CARDS.forEach((c) => bindNotes(root, c.notes));
     bindNotes(root, 'finch-home');
     return;
   }

@@ -38,13 +38,20 @@ button, select, input { font: inherit; color: inherit; }
 .home { max-width: 880px; margin: 0 auto; padding: 72px 24px; }
 .home h1 { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 32px; }
 .home-card {
-  display: flex; align-items: center; gap: 18px;
+  position: relative; display: flex; align-items: center; gap: 18px;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 22px 24px; text-decoration: none; transition: border-color .15s, box-shadow .15s;
 }
 .home-card:hover { border-color: #c9cdca; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
-.home-card .logo { width: 30px; height: 30px; color: var(--ink); flex-shrink: 0; }
-.home-card strong { font-size: 18px; font-weight: 600; display: block; }
+.home-card .bird { width: 104px; height: 68px; object-fit: contain; flex-shrink: 0; }
+.home-card-body { flex: 1; min-width: 0; }
+.home-card-link { font-size: 18px; font-weight: 600; text-decoration: none; }
+.home-card-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+.home-card-link:focus-visible { outline: none; }
+.home-card-link:focus-visible::after { outline: 2px solid var(--ink); outline-offset: 2px; }
+.home-card .notes-inline { position: relative; z-index: 1; background: none; border-radius: 0; padding: 0; margin: 8px 0 0; }
+.home-card .notes-inline h2 { font-size: 13px; font-weight: 500; color: var(--muted); }
+.home-card .notes-inline .notes-head { margin-bottom: 4px; }
 .home-card .arrow { margin-left: auto; color: var(--muted); font-size: 20px; }
 
 /* ---------- App shell ---------- */
