@@ -3,7 +3,7 @@
 // dropdowns on top, and a metrics panel on the right that recalculates from
 // whatever the filters leave in view.
 
-import { RECORDS, DIMENSIONS, SETTLED_STAGES } from './cases-data.js';
+import { RECORDS, DIMENSIONS, SETTLED_STAGES, PARALEGALS, TIMELINE } from './cases-data.js';
 import { bindDateRange, presetRange, rangeLabel } from './date-range.js';
 import { downloadCsv } from '../../js/shared.js';
 
@@ -89,6 +89,58 @@ function columnHtml(recs) {
     ${list.length > TOP ? `<button type="button" class="pv-link mt-all" data-column-all>${state.columnAll ? 'Show fewer' : `Show all ${list.length}`}</button>` : ''}${foot}`;
 }
 
+// How long each step takes between intake and settlement, in order. It only uses settled cases, since they
+// have been through every step, so the steps add up to the whole timeline. The period is left out for the
+// same reason: hardly any cases opened in the last few months have settled, and those are the quickest ones.
+const STEP_NAMES = {
+  intake: ['Intake', 'Sign-up to opening the file'],
+  treatment: ['Treatment', 'While the client is being treated'],
+  records: ['Getting medical records', 'Records request to all records received'],
+  demand: ['Preparing the demand', 'Records received to demand sent'],
+  carrier: ['Carrier response', 'Demand sent to the first offer'],
+  negotiation: ['Negotiation', 'First offer to an agreed settlement'],
+};
+
+function timelineHtml() {
+  const list = RECORDS.filter((c) => c.timeline && matchesFilters(c));
+  if (!list.length) return '<p class="mt-none">No settled cases match these filters, so there is no full timeline to show yet.</p>';
+  let start = 0;
+  const steps = TIMELINE.map(({ key, part }) => {
+    const days = Math.round(avg(list.map((c) => c.timeline[key].days))); // whole days, so the totals add up on screen
+    const step = { key, part, days, start, touchpoints: avg(list.map((c) => c.timeline[key].touchpoints)) };
+    start += days;
+    return step;
+  });
+  const total = start;
+  const slowest = steps.reduce((a, b) => (b.days > a.days ? b : a));
+  const fast = list.filter((c) => c.responseHours <= 24).length / list.length;
+  const phase = (part, title) => {
+    const own = steps.filter((s) => s.part === part);
+    return `
+      <div class="tl-phase"><span>${title}</span><b>${num(own.reduce((n, s) => n + s.days, 0))} days</b></div>
+      <ol class="tl-steps" start="${steps.indexOf(own[0]) + 1}">${own.map((s) => `
+        <li class="${s === slowest ? 'slowest' : ''}">
+          <span class="tl-dot" aria-hidden="true">${steps.indexOf(s) + 1}</span>
+          <div class="tl-top"><span>${STEP_NAMES[s.key][0]}</span><b>${num(s.days)} days</b></div>
+          <div class="tl-track" aria-hidden="true"><i style="left:${(s.start / total) * 100}%;width:${(s.days / total) * 100}%"></i></div>
+          <div class="tl-note"><span>${STEP_NAMES[s.key][1]}</span><span>${num(s.touchpoints, 1)} touchpoints</span></div>
+        </li>`).join('')}
+      </ol>`;
+  };
+  return `
+    <p class="mt-big">${num(total)}<small> days from intake to settlement</small></p>
+    <p class="mt-sub">${STEP_NAMES[slowest.key][0]} takes the longest, at ${num((slowest.days / total) * 100)}% of the timeline.</p>
+    ${phase('daysToDemand', 'Intake to demand')}
+    ${phase('daysToSettle', 'Demand to settlement')}
+    <div class="tl-end"><span class="tl-dot" aria-hidden="true">✓</span><span>Signed release requested</span></div>
+    <div class="mt-trio tl-trio">
+      <div><p class="mt-big">${num(avg(list.map((c) => c.touchpoints)), 1)}</p><p class="mt-sub">Touchpoints per case</p></div>
+      <div><p class="mt-big">${num(avg(list.map((c) => c.responseHours)), 1)}<small> hrs</small></p><p class="mt-sub">Average response time</p></div>
+      <div><p class="mt-big">${num(fast * 100)}%</p><p class="mt-sub">Clients answered within 24 hours</p></div>
+    </div>
+    <p class="mt-sub">Averages from the ${list.length.toLocaleString('en-US')} settled case${list.length === 1 ? '' : 's'} from the last two years that match the filters. The period doesn’t apply here, since most newer cases haven’t been through every step yet.</p>`;
+}
+
 const METRICS = [
   ['sol', 'Statute of limitations', (recs) => {
     const open = recs.filter((c) => c.solDays != null);
@@ -112,24 +164,16 @@ const METRICS = [
   ['column', 'Analytics by column', columnHtml],
   ['caseload', 'Cases per case manager', (recs) => {
     const open = recs.filter(isOpenPreLit);
-    const by = {};
-    for (const c of open) by[c.caseManager] = (by[c.caseManager] || 0) + 1;
-    const list = DIMENSIONS.caseManager.order.map((m) => [m, by[m] || 0]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
-    const max = Math.max(1, ...list.map(([, n]) => n));
+    const list = DIMENSIONS.caseManager.order.map((m) => {
+      const files = open.filter((c) => c.caseManager === m);
+      return [m, files.length, PARALEGALS.map((p) => files.filter((c) => c.paralegal === p).length)];
+    }).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
     return `
       <p class="mt-big">${num(avg(list.map(([, n]) => n)), 1)}<small> open pre-lit files per manager</small></p>
-      <ul class="mt-bars">${list.map(([m, n]) => `<li><span>${esc(m)}</span><span class="mt-bar"><i style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join('') || '<li class="mt-none">No open pre-lit files.</li>'}</ul>`;
-  }],
-  ['comms', 'Client communication', (recs) => {
-    const t = avg(recs.map((c) => c.touchpoints));
-    const r = avg(recs.map((c) => c.responseHours));
-    const fast = recs.length ? recs.filter((c) => c.responseHours <= 24).length / recs.length : null;
-    return `
-      <div class="mt-pair">
-        <div><p class="mt-big">${num(t, 1)}</p><p class="mt-sub">Touchpoints per case</p></div>
-        <div><p class="mt-big">${num(r, 1)}<small> hrs</small></p><p class="mt-sub">Average response time</p></div>
-      </div>
-      <p class="mt-sub">${fast == null ? 'N/A' : `${num(fast * 100)}%`} of clients answered within 24 hours</p>`;
+      ${list.length ? `<table class="mt-table mt-para">
+        <thead><tr><th scope="col">Case manager</th>${PARALEGALS.map((p) => `<th scope="col">${p}</th>`).join('')}<th scope="col">Total</th></tr></thead>
+        <tbody>${list.map(([m, n, split]) => `<tr><th scope="row">${esc(m)}</th>${split.map((x) => `<td class="num">${x}</td>`).join('')}<td class="num"><b>${n}</b></td></tr>`).join('')}</tbody>
+      </table>` : '<p class="mt-none">No open pre-lit files.</p>'}`;
   }],
   ['source', 'Fee and cost per case by marketing source', (recs) => {
     const rows = DIMENSIONS.source.order.map((s) => {
@@ -142,6 +186,7 @@ const METRICS = [
     return `${rowsHtml([['', '<span class="mt-h">Cases</span>', '<span class="mt-h">Fee / case</span>', '<span class="mt-h">Cost / case</span>'], ...rows], 3)}
       <p class="mt-sub">Fee per case is based on the fees earned so far across every case from that source.</p>`;
   }],
+  ['timeline', 'Timeline metrics', timelineHtml],
 ];
 
 // ---------- State ----------
@@ -157,10 +202,11 @@ const state = {
 };
 const PAGE = 300;
 
+const matchesFilters = (c) => FILTER_FIELDS.every((f) => !state.filters[f] || state.filters[f].includes(c[f]));
+
 function visible() {
   const { from, to } = state.range;
-  const rows = RECORDS.filter((c) => c.opened >= from && c.opened <= to
-    && FILTER_FIELDS.every((f) => !state.filters[f] || state.filters[f].includes(c[f])));
+  const rows = RECORDS.filter((c) => c.opened >= from && c.opened <= to && matchesFilters(c));
   const { key, dir } = state.sort;
   const order = DIMENSIONS[key]?.order;
   return rows.sort((a, b) => {
@@ -246,7 +292,7 @@ function metricsHtml(rows) {
       ${multiSelectHtml('__metrics', 'Show', METRICS.map(([k, t]) => [k, t]), state.metrics.length === METRICS.length ? null : state.metrics, `${state.metrics.length} of ${METRICS.length}`)}
     </div>
     ${chosen.map(([k, title, fn]) => `<section class="mt-card" data-metric="${k}" aria-label="${esc(title)}"><h4>${esc(title)}</h4><div class="mt-body">${fn(rows)}</div></section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
-    <p class="mt-foot">These are calculated from the cases in the spreadsheet, so the period and filters apply here too. Cases are counted by the date they were opened, so shorter periods will only show a few settlements.</p>`;
+    <p class="mt-foot">These are calculated from the cases in the spreadsheet, so the period and filters apply here too, except that Timeline metrics leaves out the period. Cases are counted by the date they were opened, so shorter periods will only show a few settlements.</p>`;
 }
 
 // ---------- Mount ----------

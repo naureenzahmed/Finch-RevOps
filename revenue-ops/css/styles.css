@@ -584,6 +584,8 @@ thead .sh-sticky { z-index: 4; background: #eef2f1; }
 .mt-table th, .mt-table td { padding: 4px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
 .mt-table td.num { text-align: right; padding-left: 8px; white-space: nowrap; }
 .mt-table tr:last-child th, .mt-table tr:last-child td { border-bottom: 0; }
+.mt-para thead th { font-size: 11px; color: var(--muted); vertical-align: bottom; line-height: 1.25; }
+.mt-para thead th:not(:first-child) { text-align: right; padding-left: 8px; }
 .mt-h { font-size: 11px; color: var(--muted); }
 .mt-none { margin: 0; font-size: 13px; color: var(--muted); }
 .mt-foot { margin: 0; font-size: 11px; color: var(--faint); }
@@ -597,6 +599,22 @@ thead .sh-sticky { z-index: 4; background: #eef2f1; }
   .mt-panel { grid-template-columns: minmax(0, 1fr); }
   .sh-scroll { max-height: 560px; }
 }
+/* Timeline metrics: the steps of a case in order, each bar starting where the one before it ended. */
+.tl-phase { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 6px 10px; border-radius: 8px; background: #f0f0fd; font-size: 12px; font-weight: 600; color: var(--text); }
+.tl-steps { list-style: none; margin: 0; padding: 0; }
+.tl-steps li { position: relative; padding: 12px 0 4px 32px; }
+.tl-steps li::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #d9d8fb; }
+.tl-dot { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--icon); color: var(--icon); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tl-steps .tl-dot { position: absolute; left: 0; top: 10px; }
+.tl-steps .slowest .tl-dot, .tl-end .tl-dot { background: var(--icon); color: #fff; }
+.tl-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
+.tl-top b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tl-track { position: relative; height: 8px; margin: 6px 0 5px; border-radius: 4px; background: #eef1f0; }
+.tl-track i { position: absolute; top: 0; bottom: 0; min-width: 4px; border-radius: 4px; background: var(--icon); }
+.tl-note { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--muted); }
+.tl-note span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tl-end { display: flex; align-items: center; gap: 10px; margin: 10px 0 14px; font-size: 13px; font-weight: 600; }
+.mt-trio.tl-trio .mt-big { font-size: 18px; }
 .mt-warn { color: #8a5a00; }
 .sh-muted { color: var(--faint); }
 .sh-table td.sol-90, .mt-trio .sol-90 .mt-big { color: #8a5a00; font-weight: 600; }
@@ -697,8 +715,8 @@ body .rev-top h2 { font-size: 22px; letter-spacing: -0.01em; }
 .cf-foot { display: flex; justify-content: space-between; margin-top: 16px; }
 
 /* ---------- Pull analytics, above Customers ---------- */
-.cust-an .an { margin: 24px 0 0; padding: 28px 28px 24px; }
-.cust-an .h2 { margin: 0 0 6px; }
+:is(.cust-an, .case-an) .an { margin: 24px 0 0; padding: 28px 28px 24px; }
+:is(.cust-an, .case-an) .h2 { margin: 0 0 6px; }
 .link-btn { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); font-size: 14px; }
 
 /* ---------- Case types: compared with the market ---------- */

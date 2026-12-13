@@ -295,6 +295,44 @@ function stepFor(rand, back) {
   return STEP_TIME.length - 1;
 }
 
+// The paralegals each case manager's cases are split between.
+export const PARALEGALS = ['Paralegal 1', 'Paralegal 2', 'Paralegal 3'];
+
+// The steps between intake and settlement, in order, for the timeline on Activity Mapping by Cases. The
+// first four add up to daysToDemand and the last two to daysToSettle. share: the part of that time each
+// one takes, as a range. busy: how much client contact there is in each day of it, compared to the others.
+export const TIMELINE = [
+  { key: 'intake', part: 'daysToDemand', share: [0.05, 0.12], busy: 3 },
+  { key: 'treatment', part: 'daysToDemand', share: [0.5, 0.75], busy: 0.7 },
+  { key: 'records', part: 'daysToDemand', share: [0.16, 0.34], busy: 0.8 },
+  { key: 'demand', part: 'daysToDemand', share: [0.05, 0.13], busy: 1 },
+  { key: 'carrier', part: 'daysToSettle', share: [0.3, 0.6], busy: 0.8 },
+  { key: 'negotiation', part: 'daysToSettle', share: [0.35, 0.65], busy: 2.4 },
+];
+
+// Splits a whole number by weight. The parts are whole numbers that add back up to it.
+function split(total, weights) {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  let seen = 0, given = 0;
+  return weights.map((w) => {
+    seen += w;
+    const upTo = Math.round((seen / sum) * total);
+    const part = upTo - given;
+    given = upTo;
+    return part;
+  });
+}
+
+// Days and touchpoints in each step of a settled case.
+function timelineOf(i, days, touchpoints) {
+  const own = rnd(i + 19000);
+  const weights = TIMELINE.map(({ share: [a, b] }) => a + own() * (b - a));
+  const inPart = (part) => split(days[part], weights.filter((_, k) => TIMELINE[k].part === part));
+  const lengths = [...inPart('daysToDemand'), ...inPart('daysToSettle')];
+  const touches = split(touchpoints, lengths.map((d, k) => d * TIMELINE[k].busy * (0.6 + own() * 0.8)));
+  return Object.fromEntries(TIMELINE.map(({ key }, k) => [key, { days: lengths[k], touchpoints: touches[k] }]));
+}
+
 function build() {
   const rand = rnd(20261211);
   const t = today0();
@@ -413,11 +451,13 @@ function build() {
       ...damagesFor(rand, value, medicals, TIERS.indexOf(valueTier), injuryType, practiceGroup),
       defendant, procedure, claim, court, state,
       caseManager: pick(rand, CASE_MANAGERS, CM_W),
+      paralegal: pick(rnd(i + 14000), PARALEGALS, [4, 3, 3]),
       source,
       month: monthLabel(opened), value, daysOpen: back, cases: 1,
       medicals, settlement,
       fee: settled ? Math.round(settlement * FEE_SHARE) : null,
       marketingCost: Math.round(SOURCE_COST[source] * between([0.7, 1.3])),
+      timeline: settled ? timelineOf(i, { daysToDemand, daysToSettle }, touchpoints) : null,
       daysToDemand, ytdToDemand, daysToSettle, touchpoints, responseHours,
       injuryDate, solDate, solDays, solStatus: solStatus(solDays), solRule: rule.label,
     });

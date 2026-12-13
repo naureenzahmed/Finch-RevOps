@@ -29,7 +29,7 @@ export const PAGES = {
     icon: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
   },
   activity: {
-    label: 'Activity Mapping',
+    label: 'Activity Mapping by Cases',
     icon: '<path d="M2.5 4h17M4 4v9.5h14V4M11 13.5V16M7.5 19l3.5-3 3.5 3"/><path d="M8 10.5V9M11 10.5V7M14 10.5V8"/>',
   },
   users: {

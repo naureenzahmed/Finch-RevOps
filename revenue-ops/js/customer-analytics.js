@@ -53,7 +53,7 @@ const WORDS = [
 ];
 
 // Words that can be in a question without changing what is asked.
-const FILLER = new Set(`a about across all an analytics and are as at average been between bring brings by client clients companies company compare
+export const FILLER = new Set(`a about across all an analytics and are as at average been between bring brings by client clients companies company compare
   compared comparison correlate correlated correlates correlation customer customers do does each every firm firms for from give has have
   highest how i in is it least link linked list lowest make makes many me most much my number of on or our per pull rank ranked related
   relate relation relationship show that the their there they to total us versus vs we what which who with`.split(/\s+/));
@@ -68,31 +68,32 @@ export const EXAMPLES = [
 const HELP = 'Try comparing expected or current revenue, current or all users, usage, number of cases, case value, or years as a customer with each other, or with champion type, case type, or case stage.';
 const sorry = (why) => ({ html: `<p>${why} ${HELP}</p>` });
 
-function understand(text) {
+// words and filler are the ones a page knows. Also used by case-analytics.js.
+export function understand(text, words = WORDS, filler = FILLER) {
   let left = text.toLowerCase().replace(/[’']s\b/g, '');
   const found = [];
-  for (const [kind, key, words] of WORDS) {
-    const at = left.search(words);
+  for (const [kind, key, pattern] of words) {
+    const at = left.search(pattern);
     if (at < 0) continue;
     if (!found.some((f) => f.key === key)) found.push({ kind, key, at });
-    left = left.replace(new RegExp(words, 'g'), (m) => ' '.repeat(m.length));
+    left = left.replace(new RegExp(pattern, 'g'), (m) => ' '.repeat(m.length));
   }
   found.sort((a, b) => a.at - b.at);
   return {
     metrics: found.filter((f) => f.kind === 'metric').map((f) => f.key),
     groups: found.filter((f) => f.kind === 'group').map((f) => f.key),
-    unknown: (left.match(/[a-z0-9]+/g) || []).filter((w) => !FILLER.has(w)),
+    unknown: (left.match(/[a-z0-9]+/g) || []).filter((w) => !filler.has(w)),
   };
 }
 
-const high = (rows, name) => {
+export const high = (rows, name) => {
   const top = rows[0], low = rows[rows.length - 1];
   if (rows.length < 2 || name(top) === name(low)) return `It is the same for every one, at ${name(top)}.`;
   return `Highest for <b>${esc(top.label)}</b> at ${name(top)}, lowest for <b>${esc(low.label)}</b> at ${name(low)}.`;
 };
 
 // rows are { label, value, extra }, the highest first. extra is an already formatted second number.
-function result({ title, text, first, second, third, rows, show, from }) {
+export function result({ title, text, first, second, third, rows, show, from }) {
   const max = Math.max(...rows.map((r) => r.value)) || 1;
   return {
     html: `

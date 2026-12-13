@@ -31,7 +31,39 @@ const DEFAULTS = {
 // Pairs that are tied together by how the fields are defined (one is a
 // sub-group or a direct consequence of the other), so a high score says
 // nothing new. They stay in the map but are marked and left out of the list.
-const BY_DEFINITION = new Set(['caseType|practiceGroup', 'injury|injuryType', 'stage|solStatus']);
+export const BY_DEFINITION = new Set(['caseType|practiceGroup', 'injury|injuryType', 'stage|solStatus']);
+
+// Cramér's V: how strongly two fields go together across the cases in view.
+// 0 = knowing one tells you nothing about the other, 1 = it tells you exactly.
+export function cramersV(recs, a, b) {
+  const n = recs.length;
+  if (n < 2) return null;
+  const ra = new Map(); const cb = new Map(); const cell = new Map();
+  for (const r of recs) {
+    ra.set(r[a], (ra.get(r[a]) || 0) + 1);
+    cb.set(r[b], (cb.get(r[b]) || 0) + 1);
+    const k = `${r[a]}\u0001${r[b]}`;
+    cell.set(k, (cell.get(k) || 0) + 1);
+  }
+  if (ra.size < 2 || cb.size < 2) return null;
+  let chi = 0;
+  for (const [x, nx] of ra) {
+    for (const [y, ny] of cb) {
+      const e = (nx * ny) / n;
+      const o = cell.get(`${x}\u0001${y}`) || 0;
+      chi += ((o - e) ** 2) / e;
+    }
+  }
+  // Bias-corrected (Bergsma), so fields with many values don't look stronger than they are.
+  const r = ra.size; const k = cb.size;
+  const phi2 = Math.max(0, chi / n - ((k - 1) * (r - 1)) / (n - 1));
+  const rc = r - ((r - 1) ** 2) / (n - 1);
+  const kc = k - ((k - 1) ** 2) / (n - 1);
+  const d = Math.min(kc - 1, rc - 1);
+  return d > 0 ? Math.min(1, Math.sqrt(phi2 / d)) : null;
+}
+
+export const strengthOf = (v) => (v == null ? 'not enough data' : v >= 0.5 ? 'very strong' : v >= 0.3 ? 'strong' : v >= 0.2 ? 'moderate' : v >= 0.1 ? 'weak' : 'none');
 
 // Makes one pivot table. Each page has its own records (a function), fields, values and starting layout.
 // totalsChoice: false drops the Grand totals checkbox, and the totals always show.
@@ -74,42 +106,12 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
   const liftAllowed = () => pctAllowed() && state.cols.length > 0 && state.rows.length > 0;
 
   // ---------- Correlation ----------
-  // Cramér's V: how strongly two fields go together across the cases in view.
-  // 0 = knowing one tells you nothing about the other, 1 = it tells you exactly.
 
   const filteredRecs = () => records().filter((r) => state.filterFields.every((f) => !state.filters[f] || state.filters[f].includes(r[f])));
 
-  function cramersV(recs, a, b) {
-    const n = recs.length;
-    if (n < 2) return null;
-    const ra = new Map(); const cb = new Map(); const cell = new Map();
-    for (const r of recs) {
-      ra.set(r[a], (ra.get(r[a]) || 0) + 1);
-      cb.set(r[b], (cb.get(r[b]) || 0) + 1);
-      const k = `${r[a]}\u0001${r[b]}`;
-      cell.set(k, (cell.get(k) || 0) + 1);
-    }
-    if (ra.size < 2 || cb.size < 2) return null;
-    let chi = 0;
-    for (const [x, nx] of ra) {
-      for (const [y, ny] of cb) {
-        const e = (nx * ny) / n;
-        const o = cell.get(`${x}\u0001${y}`) || 0;
-        chi += ((o - e) ** 2) / e;
-      }
-    }
-    // Bias-corrected (Bergsma), so fields with many values don't look stronger than they are.
-    const r = ra.size; const k = cb.size;
-    const phi2 = Math.max(0, chi / n - ((k - 1) * (r - 1)) / (n - 1));
-    const rc = r - ((r - 1) ** 2) / (n - 1);
-    const kc = k - ((k - 1) ** 2) / (n - 1);
-    const d = Math.min(kc - 1, rc - 1);
-    return d > 0 ? Math.min(1, Math.sqrt(phi2 / d)) : null;
-  }
-
   const byDefinition = (a, b) => linked.has(`${a}|${b}`) || linked.has(`${b}|${a}`);
 
-  const strength = (v, a, b) => (a && byDefinition(a, b) ? 'linked by definition' : v == null ? 'not enough data' : v >= 0.5 ? 'very strong' : v >= 0.3 ? 'strong' : v >= 0.2 ? 'moderate' : v >= 0.1 ? 'weak' : 'none');
+  const strength = (v, a, b) => (a && byDefinition(a, b) ? 'linked by definition' : strengthOf(v));
 
   let matrixCache = { key: null, fields: [], v: {} };
   function correlationMatrix() {
