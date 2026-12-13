@@ -47,6 +47,48 @@ function rowsHtml(rows, cols = 2) {
   return `<table class="mt-table"><tbody>${rows.map((r) => `<tr>${r.slice(0, cols + 1).map((c, i) => `<${i ? 'td' : 'th'} scope="${i ? '' : 'row'}"${i ? ' class="num"' : ''}>${c}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
+// Pick a column and see how many cases there are of each value in it. Dates are counted by month, or by
+// year when they cover more than a year of months. Columns with amounts show the average and the range.
+const TOP = 10;
+const PICKABLE = COLUMNS.filter(([k]) => k !== 'id');
+
+function columnHtml(recs) {
+  const [key, label, type] = COLUMNS.find(([k]) => k === state.column);
+  const picker = `
+    <label class="mt-pick"><span>Column</span>
+      <select data-column>${PICKABLE.map(([k, l]) => `<option value="${k}" ${k === key ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    </label>`;
+  const values = recs.map((c) => c[key]).filter((v) => v != null && v !== '');
+  const blank = recs.length - values.length;
+  const foot = blank ? `<p class="mt-sub">${blank.toLocaleString('en-US')} ${blank === 1 ? 'case has' : 'cases have'} nothing in this column yet or no longer ${blank === 1 ? 'needs' : 'need'} it.</p>` : '';
+  if (!values.length) return `${picker}<p class="mt-none">There is nothing to show for ${esc(label)} in this view.</p>`;
+
+  if (type !== 'text' && type !== 'date') {
+    const show = (v) => (type === 'money' ? money(v) : num(v, type === 'num1' ? 1 : 0));
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = sorted.length / 2;
+    const median = sorted.length % 2 ? sorted[Math.floor(mid)] : (sorted[mid - 1] + sorted[mid]) / 2;
+    const rows = [['Average', show(avg(sorted))], ['Median', show(median)], ['Lowest', show(sorted[0])], ['Highest', show(sorted[sorted.length - 1])]];
+    if (type === 'money') rows.push(['Total', show(sorted.reduce((a, b) => a + b, 0))]);
+    rows.push(['Cases counted', sorted.length.toLocaleString('en-US')]);
+    return `${picker}${rowsHtml(rows, 1)}${foot}`;
+  }
+
+  const counts = new Map();
+  const add = (name, at) => { const x = counts.get(name) || { name, at, n: 0 }; x.n += 1; counts.set(name, x); };
+  if (type === 'date') {
+    const month = (d) => d.getFullYear() * 12 + d.getMonth();
+    const byYear = new Set(values.map(month)).size > 12;
+    for (const d of values) add(byYear ? String(d.getFullYear()) : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), byYear ? d.getFullYear() : month(d));
+  } else for (const v of values) add(v, 0);
+  const list = [...counts.values()].sort((a, b) => a.at - b.at || b.n - a.n || a.name.localeCompare(b.name));
+  const max = Math.max(...list.map((x) => x.n));
+  const shown = state.columnAll ? list : list.slice(0, TOP);
+  return `${picker}
+    <ul class="mt-bars mt-each">${shown.map((x) => `<li><span title="${esc(x.name)}">${esc(x.name)}</span><span class="mt-bar"><i style="width:${(x.n / max) * 100}%"></i></span><b>${x.n.toLocaleString('en-US')} <small>${num((x.n / values.length) * 100, x.n / values.length < 0.1 ? 1 : 0)}%</small></b></li>`).join('')}</ul>
+    ${list.length > TOP ? `<button type="button" class="pv-link mt-all" data-column-all>${state.columnAll ? 'Show fewer' : `Show all ${list.length}`}</button>` : ''}${foot}`;
+}
+
 const METRICS = [
   ['sol', 'Statute of limitations', (recs) => {
     const open = recs.filter((c) => c.solDays != null);
@@ -67,6 +109,7 @@ const METRICS = [
       ${list.length ? `<p class="mt-sub mt-sublabel">Under 90 days or past due, by case manager</p><ul class="mt-bars">${list.map(([m, n]) => `<li><span>${esc(m)}</span><span class="mt-bar"><i class="hot" style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join('')}</ul>` : ''}
       <p class="mt-sub">Simplified sample rules by state and claim. Real deadlines have exceptions (minors, discovery rule, tolling) and need to be checked by an attorney.</p>`;
   }],
+  ['column', 'Analytics by column', columnHtml],
   ['caseload', 'Cases per case manager', (recs) => {
     const open = recs.filter(isOpenPreLit);
     const by = {};
@@ -76,29 +119,6 @@ const METRICS = [
     return `
       <p class="mt-big">${num(avg(list.map(([, n]) => n)), 1)}<small> open pre-lit files per manager</small></p>
       <ul class="mt-bars">${list.map(([m, n]) => `<li><span>${esc(m)}</span><span class="mt-bar"><i style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join('') || '<li class="mt-none">No open pre-lit files.</li>'}</ul>`;
-  }],
-  ['timing', 'Time to demand and to settlement', (recs) => {
-    const d = recs.map((c) => c.daysToDemand).filter((v) => v != null);
-    const s = recs.map((c) => c.daysToSettle).filter((v) => v != null);
-    return `
-      <div class="mt-pair">
-        <div><p class="mt-big">${num(avg(d))}<small> days</small></p><p class="mt-sub">Intake → demand · ${d.length} cases</p></div>
-        <div><p class="mt-big">${num(avg(s))}<small> days</small></p><p class="mt-sub">Demand → settlement · ${s.length} cases</p></div>
-      </div>`;
-  }],
-  ['settleTier', 'Average settlement by tier', (recs) => {
-    const rows = DIMENSIONS.valueTier.order.map((t) => {
-      const list = recs.filter((c) => c.valueTier === t && c.settlement != null).map((c) => c.settlement);
-      return [esc(t), list.length ? short(avg(list)) : 'N/A', `${list.length}`];
-    });
-    return `${rowsHtml([['', '<span class="mt-h">Average</span>', '<span class="mt-h">Settled</span>'], ...rows])}`;
-  }],
-  ['multiple', 'Settlement ÷ medical specials', (recs) => {
-    const settled = recs.filter((c) => c.settlement != null);
-    const ratio = (list) => { const m = list.reduce((a, c) => a + c.medicals, 0); return m ? list.reduce((a, c) => a + c.settlement, 0) / m : null; };
-    const overall = ratio(settled);
-    const rows = DIMENSIONS.valueTier.order.map((t) => { const r = ratio(settled.filter((c) => c.valueTier === t)); return [esc(t), r ? `${num(r, 1)}×` : 'N/A']; });
-    return `<p class="mt-big">${overall ? `${num(overall, 1)}×` : 'N/A'}<small> settlement to medical bills</small></p>${rowsHtml(rows, 1)}`;
   }],
   ['comms', 'Client communication', (recs) => {
     const t = avg(recs.map((c) => c.touchpoints));
@@ -131,6 +151,8 @@ const state = {
   filters: {},            // field -> array of chosen values (missing = all)
   sort: { key: 'opened', dir: -1 },
   metrics: METRICS.map(([k]) => k),
+  column: 'caseType',     // the one picked in Analytics by column
+  columnAll: false,       // whether it lists every value or the top ones
   limit: 300,             // rows drawn so far; more are added with "Show more"
 };
 const PAGE = 300;
@@ -223,7 +245,7 @@ function metricsHtml(rows) {
       </div>
       ${multiSelectHtml('__metrics', 'Show', METRICS.map(([k, t]) => [k, t]), state.metrics.length === METRICS.length ? null : state.metrics, `${state.metrics.length} of ${METRICS.length}`)}
     </div>
-    ${chosen.map(([k, title, fn]) => `<section class="mt-card" aria-label="${esc(title)}"><h4>${esc(title)}</h4>${fn(rows)}</section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
+    ${chosen.map(([k, title, fn]) => `<section class="mt-card" data-metric="${k}" aria-label="${esc(title)}"><h4>${esc(title)}</h4><div class="mt-body">${fn(rows)}</div></section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
     <p class="mt-foot">These are calculated from the cases in the spreadsheet, so the period and filters apply here too. Cases are counted by the date they were opened, so shorter periods will only show a few settlements.</p>`;
 }
 
@@ -268,6 +290,11 @@ export function bindCaseSheet(root) {
     meta.textContent = `${rows.length.toLocaleString('en-US')} cases · ${COLUMNS.length} columns${rows.length > state.limit ? ` · first ${state.limit.toLocaleString('en-US')} rows shown, the metrics and CSV use all of them` : ''}`;
     scroll.innerHTML = sheetHtml(rows);
     panel.innerHTML = metricsHtml(rows);
+  };
+  const redrawColumn = (focus) => {
+    const body = panel.querySelector('[data-metric="column"] .mt-body');
+    body.innerHTML = columnHtml(visible());
+    body.querySelector(focus)?.focus({ preventScroll: true });
   };
   const redrawFilters = () => { filtersEl.innerHTML = filtersHtml(); };
 
@@ -344,12 +371,14 @@ export function bindCaseSheet(root) {
       card.querySelector(`[data-sort="${k}"]`)?.focus({ preventScroll: true });
       return;
     }
+    if (e.target.closest('[data-column-all]')) { state.columnAll = !state.columnAll; redrawColumn('[data-column-all]'); return; }
     if (e.target.closest('.sh-csv')) { saveCsv(); return; }
     if (e.target.closest('[data-more]')) { const top = scroll.scrollTop; state.limit += PAGE; refresh(true); scroll.scrollTop = top; return; }
     if (e.target.closest('[data-all]')) { const top = scroll.scrollTop; state.limit = Infinity; refresh(true); scroll.scrollTop = top; }
   });
 
   card.addEventListener('change', (e) => {
+    if (e.target.matches('[data-column]')) { state.column = e.target.value; state.columnAll = false; redrawColumn('[data-column]'); return; }
     const ms = e.target.closest('.ms');
     if (ms && e.target.matches('.ms-opt input')) applyMs(ms);
   });

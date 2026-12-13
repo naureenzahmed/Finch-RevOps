@@ -9,6 +9,8 @@
 // fee, marketing cost, timings and client communication. Cases are opened over the last two years, counted back from today,
 // and come out the same on every load that day. Replace with real cases.
 
+import { TEAM } from '../../js/team.js';
+
 const rnd = (seed) => () => {
   seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -168,8 +170,9 @@ function solStatus(days) {
   if (days < 365) return SOL_STATUS[4];
   return SOL_STATUS[5];
 }
-const CASE_MANAGERS = ['Dana Whitfield', 'Marcus Reyes', 'Priya Natarajan', 'Leah Goldberg', 'Andre Thompson', 'Sofia Alvarez', 'Ben Carter', 'Hannah Kim'];
-const CM_W = [16, 15, 14, 13, 12, 11, 10, 9];
+// The same people as on Enrichment and Sequencing, with how often each one gets a case (sample).
+const CASE_MANAGERS = TEAM.map((t) => t.name);
+const CM_W = TEAM.map((_, i) => 12 - ((i * 4) % 7));
 const SOURCES = ['Google Ads', 'TV', 'Attorney referral', 'Former client referral', 'SEO / organic', 'Social media', 'Billboards'];
 const SOURCE_W = [24, 18, 16, 12, 12, 10, 8];
 // Marketing cost per signed case, by source.
