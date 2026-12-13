@@ -93,6 +93,12 @@ function yearCols(now) {
   });
 }
 
+// This year's revenue so far and its full-year forecast, which the Customers section shares out
+// between the customers so that its totals match the graph.
+export function thisYear(now = new Date()) {
+  return { current: revenueBetween([`${now.getFullYear()}-01-01`, isoLocal(now)], now).actual, expected: yearTotal(0) };
+}
+
 // What the page shows at a given moment, for the period picked.
 let period = null;
 function snapshot(now = new Date()) {
@@ -297,7 +303,8 @@ function bindChart(card, snap) {
   resizeObs.observe(wrap);
 }
 
-export function bindForecasting(root) {
+// onDraw is called with the time each time the revenue is drawn again.
+export function bindForecasting(root, onDraw = () => {}) {
   const card = root.querySelector('.rev-card');
   clearInterval(timer);
   if (!card) return;
@@ -306,6 +313,7 @@ export function bindForecasting(root) {
     const snap = snapshot();
     body.innerHTML = bodyHtml(snap);
     bindChart(body, snap);
+    onDraw(snap.now);
   };
   draw();
   period.bind(card, draw);

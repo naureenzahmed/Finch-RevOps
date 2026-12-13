@@ -5,12 +5,15 @@ import { openContact } from './contact.js';
 import { openUsers } from './company-users.js';
 import { openExpected } from './expected-revenue.js';
 import { casesOf } from './customer-cases.js';
+import { thisYear } from './forecasting.js';
 import { companyLink, TOP_CASES } from '../../js/companyPanel.js';
 
 // SAMPLE DATA (made up companies and people) — replace with real figures.
 // Emails use the reserved .example domain and phones the 555-01xx fiction
 // range, so nothing here reaches a real person. `linkedin` (profile URL) and
 // `slack` ({ team, user } IDs) can be added per champion for direct links.
+// `expected` and `current` only set how big each customer is next to the others: matchGraph()
+// below turns them into revenue that adds up to the graph's.
 export const CUSTOMERS = [
   { company: 'Northwind Injury Law', currentUsers: 41, allUsers: 78, expected: 1450000, current: 1210000, champion: 'Priya Raman', title: 'Director of Operations', email: 'priya.raman@northwind.example', phone: '(312) 555-0142', startDate: '2021-03-15', reportsTo: { name: 'Daniel Brooks', title: 'Chief Operating Officer' }, championType: 'Executive sponsor' },
   { company: 'Bluefin Injury Lawyers', currentUsers: 38, allUsers: 54, expected: 980000, current: 905000, champion: 'Marcus Lee', title: 'Lead paralegal', email: 'marcus.lee@bluefin.example', phone: '(617) 555-0158', startDate: '2023-08-01', reportsTo: { name: 'Rachel Simmons', title: 'Head of Litigation Support' }, championType: 'Power user' },
@@ -25,6 +28,27 @@ export const CUSTOMERS = [
   { company: 'Vantage Point Legal', currentUsers: 23, allUsers: 66, expected: 450000, current: 395000, champion: 'Clara Novak', title: 'Firm controller', email: 'clara.novak@vantage.example', phone: '(323) 555-0109', startDate: '2021-10-18', reportsTo: { name: 'Ethan Ward', title: 'Founding Partner' }, championType: 'Economic buyer' },
   { company: 'Willowbrook Accident Law', currentUsers: 31, allUsers: 47, expected: 860000, current: 545000, champion: 'Ravi Patel', title: 'Legal systems manager', email: 'ravi.patel@willowbrook.example', phone: '(612) 555-0193', startDate: '2020-05-04', reportsTo: { name: 'Monica Reyes', title: 'Director of IT' }, championType: 'Technical champion' },
 ];
+
+// Shares a total out in whole dollars, so that the parts always add up to exactly the total.
+function shareOut(total, weights) {
+  const all = weights.reduce((s, w) => s + w, 0);
+  let sofar = 0, given = 0;
+  return weights.map((w) => {
+    sofar += w;
+    const part = Math.round((total * sofar) / all) - given;
+    given += part;
+    return part;
+  });
+}
+
+// Expected revenue adds up to the graph's full-year forecast, and current revenue to what has come in
+// so far this year, which grows through the day.
+const SIZES = { expected: CUSTOMERS.map((c) => c.expected), current: CUSTOMERS.map((c) => c.current) };
+function matchGraph(now) {
+  const totals = thisYear(now);
+  for (const key of Object.keys(SIZES)) shareOut(totals[key], SIZES[key]).forEach((v, i) => { CUSTOMERS[i][key] = v; });
+}
+matchGraph(); // before any cases are made, since they add up to the expected revenue
 
 // What each customer's top cases bring in together, for the column beside its name.
 CUSTOMERS.forEach((c) => { c.topCases = Math.round(casesOf(c).slice(0, TOP_CASES).reduce((s, x) => s + x.revenue, 0)); });
@@ -138,12 +162,13 @@ function menuHtml({ key, label, type, money: isMoney }) {
 
 export function customersView() {
   open = null;
+  matchGraph();
   return `
     <section class="card cust-card">
       <div class="card-head">
         <div>
           <h2>Customers</h2>
-          <p class="sub">Users, revenue and champion for each customer company</p>
+          <p class="sub">Users, revenue and champion for each customer company. Current revenue is this year so far and expected revenue is the full-year forecast, so both totals match the graph above.</p>
         </div>
         <button type="button" class="btn btn-small" data-clear-all ${COLUMNS.some(isOn) ? '' : 'hidden'}>Clear all filters</button>
       </div>
@@ -153,7 +178,15 @@ export function customersView() {
     </section>`;
 }
 
+// Keeps current revenue the same as the graph each time that is drawn again.
+let refresh = null;
+export function updateCustomers(now) {
+  matchGraph(now);
+  refresh?.();
+}
+
 export function bindCustomers(root) {
+  refresh = null;
   const card = root.querySelector('.cust-card');
   if (!card) return;
   const box = card.querySelector('.table-scroll');
@@ -166,6 +199,8 @@ export function bindCustomers(root) {
     box.innerHTML = tableHtml();
     clearAll.hidden = !COLUMNS.some(isOn);
   };
+  // Leaves the table alone while someone is using it.
+  refresh = () => { if (card.isConnected && !open && !box.contains(document.activeElement)) draw(); };
   const outside = (e) => {
     if (!card.isConnected) document.removeEventListener('pointerdown', outside);
     else if (!e.target.closest('.cf-menu, [data-menu]')) close();

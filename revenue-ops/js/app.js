@@ -1,5 +1,5 @@
 import { forecastingView, bindForecasting } from './forecasting.js';
-import { customersView, bindCustomers, CUSTOMERS } from './customers.js';
+import { customersView, bindCustomers, updateCustomers, CUSTOMERS } from './customers.js';
 import { casesOf } from './customer-cases.js';
 import { customerAnalyticsView, bindCustomerAnalytics } from './customer-analytics.js';
 import { activityView, bindActivity } from './activity.js';
@@ -82,7 +82,7 @@ export function renderRevenue(root, page) {
       </main>
     </div>`;
 
-  if (page === 'forecasting') { bindForecasting(root); bindCustomerAnalytics(root); bindCustomers(root); }
+  if (page === 'forecasting') { bindForecasting(root, updateCustomers); bindCustomerAnalytics(root); bindCustomers(root); }
   if (page === 'activity') bindActivity(root);
   if (page === 'users') bindUsers(root);
   if (page === 'cases') bindCases(root);
