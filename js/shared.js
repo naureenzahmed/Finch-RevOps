@@ -1,4 +1,4 @@
-import { committee, FURTHEST } from './data.js';
+import { committee } from './data.js';
 
 export const STAGE_RANK = { Hot: 0, Engaged: 1, Aware: 2, Unaware: 3 };
 
@@ -12,10 +12,6 @@ export function committeeHtml(a) {
     if (r.state === 'fallback') return `<span class="role fallback" title="${r.name}, closest title we have">${r.short} · fallback</span>`;
     return `<span class="role gap" title="No ${r.name} found">${r.short} · gap</span>`;
   }).join('')}</span>`;
-}
-
-export function gapCount(a) {
-  return committee(a).filter((r) => r.state === 'gap').length;
 }
 
 export function activityText(a) {
@@ -35,8 +31,6 @@ export function historyHtml(a) {
   if (!a.history) return '<span class="dash">—</span>';
   return `<span class="history"><span class="chip grey tiny">${historyShort(a.history)}</span><span class="sub">${a.history.furthest}</span></span>`;
 }
-
-export const furthestRank = (a) => (a.history ? FURTHEST.indexOf(a.history.furthest) : -1);
 
 export function howBuilt(text) {
   return `<details class="how"><summary><span class="caret" aria-hidden="true">▶</span> How this list is built</summary><p>${text}</p></details>`;

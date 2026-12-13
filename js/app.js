@@ -3,7 +3,6 @@ import { renderQueue } from './queue.js';
 import { renderCells } from './cells.js';
 import { renderMatrix } from './matrix.js';
 import { renderMyAccounts } from './myAccounts.js';
-import { renderReengagement } from './reengagement.js';
 import { renderAccounts } from './accounts.js';
 import { renderEnrichment } from './enrichment.js';
 import { renderPerformance } from './performance.js';
@@ -16,7 +15,6 @@ const ICONS = {
   queue: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
   myAccounts: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="13" y="3" width="6" height="6" rx="1"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/>',
   matrix: '<path d="M4 18.5 5.2 15A7.5 7.5 0 1 1 8 17.7Z"/>',
-  reengagement: '<path d="M4 11a7 7 0 1 0 2.2-5.1"/><path d="M4 3.5V7h3.5"/>',
   accounts: '<path d="M4 19V4h9v15"/><path d="M13 9h5v10"/><path d="M3 19h16"/><path d="M7 7h3M7 10.5h3M7 14h3"/>',
   cells: '<rect x="3" y="3" width="16" height="16" rx="1"/><path d="M3 8.5h16M3 13.5h16M8.5 3v16M13.5 3v16"/>',
   enrichment: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>',
@@ -29,7 +27,6 @@ const VIEWS = {
   queue: { label: 'Priority Lead List', render: renderQueue },
   myAccounts: { label: 'My Accounts', render: renderMyAccounts },
   matrix: { label: 'Team Activity Mapping', render: renderMatrix },
-  reengagement: { label: 'Team Re-engagement', render: renderReengagement },
   accounts: { label: 'All Accounts', render: renderAccounts },
   cells: { label: 'Cells', render: renderCells },
   enrichment: { label: 'Enrichment', render: renderEnrichment },
