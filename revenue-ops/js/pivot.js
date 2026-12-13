@@ -43,8 +43,9 @@ const BY_DEFINITION = new Set([
 ]);
 // Makes one pivot table. Each page has its own records (a function), fields, values and starting layout.
 // totalsChoice: false drops the Grand totals checkbox, and the totals always show.
+// toolbar is shown above the table ({ view, bind(card, redraw) }); recordsKey changes whenever it changes the records.
 // noun is what one record is, linkedExample a pair of fields tied together by definition.
-export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, linkedExample, linked = BY_DEFINITION, totalsChoice = true, title = 'Pivot table', fieldsTitle = 'PivotTable fields' }) {
+export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, linkedExample, linked = BY_DEFINITION, toolbar = null, recordsKey = () => '', totalsChoice = true, title = 'Pivot table', fieldsTitle = 'PivotTable fields' }) {
   const DEFAULT = { ...DEFAULTS, ...start };
   let state = load();
 
@@ -116,7 +117,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
 
   let matrixCache = { key: null, fields: [], v: {} };
   function correlationMatrix() {
-    const key = JSON.stringify([state.filterFields, state.filters]);
+    const key = JSON.stringify([state.filterFields, state.filters, recordsKey()]);
     if (matrixCache.key === key) return matrixCache;
     const recs = filteredRecs();
     const fields = Object.keys(DIMENSIONS);
@@ -363,7 +364,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
           <tbody>${body}</tbody>
         </table>
       </div>
-      ${recs.length ? '' : '<p class="pv-empty">No ${noun} match these filters.</p>'}`;
+      ${recs.length ? '' : `<p class="pv-empty">No ${noun} match these filters.</p>`}`;
   }
 
   // ---------- Fields panel ----------
@@ -517,6 +518,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
           </div>
           <button type="button" class="btn btn-small pv-panel-toggle" aria-expanded="true" aria-controls="pv-panel">Hide fields</button>
         </div>
+        ${toolbar ? toolbar.view() : ''}
         <div class="pv-layout">
           <aside class="pv-panel" id="pv-panel" aria-label="${fieldsTitle}"></aside>
           <div class="pv-main"></div>
@@ -549,6 +551,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
       render();
     };
 
+    toolbar?.bind(card, render);
     toggle.addEventListener('click', () => update(() => { state.panelOpen = !state.panelOpen; }));
 
     panel.addEventListener('change', (e) => {

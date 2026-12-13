@@ -1,15 +1,17 @@
-import { ACCOUNTS, INDUSTRY_NAMES, REPS, STAGES, TODAY, isoDate } from './data.js';
+import { ACCOUNTS, REPS, TODAY, isoDate } from './data.js';
 import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
 import { rng } from './rng.js';
 import { createPerformancePivot } from './performancePivot.js';
+import { createPeriod, dayNumber } from './period.js';
 
-// Scoring started on this day; there is no history before it.
-const SCORING_START = new Date('2026-10-25T12:00:00');
-const SINCE_START = Math.round((TODAY - SCORING_START) / 86400000);
-const PERIODS = { 14: 'Last 14 days', 30: 'Last 30 days', [SINCE_START]: 'Since scoring began' };
+// The stage charts cover these days, and their own period buttons pick which of them to show.
+const FIRST_DAY = '2025-01-01';
+const LAST_DAY = isoDate(TODAY);
+const DAYS = dayNumber(LAST_DAY) - dayNumber(FIRST_DAY);
+const period = createPeriod({ storeKey: 'finch-revops-performance-charts', today: LAST_DAY, first: FIRST_DAY, start: 'd30' });
 
-const ui = { days: 30, book: '', act: 'email', per: 'week' };
+const ui = { book: '', act: 'email', per: 'week' };
 
 const ACTIVITY = { email: 'Email sequences', linkedin: 'LinkedIn sequences', warm: 'Warm accounts touched', cold: 'Cold accounts touched', gaps: 'Gaps filled' };
 const ACT_BASE = { email: 2, linkedin: 1.5, warm: 2, cold: 3, gaps: 1 };
@@ -88,111 +90,85 @@ function stackedBars(host, cols, reps, label) {
 }
 
 
-const dayLabel = (i) => {
-  const d = new Date(TODAY);
-  d.setDate(d.getDate() - (SINCE_START - i));
-  return isoDate(d);
-};
+// The same way of writing dates as on the period buttons.
+const dayLabel = (i) => new Date((dayNumber(FIRST_DAY) + i) * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 // Walk backwards from today's real value so the last point always matches the other views.
-function history(key, now, step, drift, floor = 0) {
+// The last six weeks follow the drift; before that it eases towards where the year started.
+const RECENT_DAYS = 44;
+function history(key, now, step, drift, early) {
   const r = rng(key);
   const out = [now];
-  for (let i = 0; i < SINCE_START; i++) {
-    const prev = out[0] - drift + (r() - 0.5) * 2 * step;
-    out.unshift(Math.max(floor, prev));
+  for (let i = 0; i < DAYS; i++) {
+    const noise = (r() - 0.5) * 2 * step;
+    out.push(Math.max(0, i < RECENT_DAYS ? out[i] - drift + noise : out[i] + (early - out[i]) * 0.006 + noise));
   }
-  return out;
+  return out.reverse().map(Math.round);
+}
+
+// How many accounts were at each stage on each day. Whatever is not warmer is Unaware, so every day adds up.
+function stageHistory(book, key) {
+  const count = (s) => book.filter((a) => a.stage === s).length;
+  const warm = [['Aware', 0.012, 0.35], ['Engaged', -0.01, 0.5], ['Hot', 0, 0.25]].map(([name, drift, early]) => {
+    const now = count(name);
+    const scale = Math.max(1, now);
+    return { name, series: history(`${key}-${name}`, now, Math.max(1, scale * 0.02), scale * drift, now * early) };
+  });
+  return [{ name: 'Unaware', series: warm[0].series.map((_, i) => book.length - warm.reduce((sum, s) => sum + s.series[i], 0)) }, ...warm];
+}
+
+// The four stage charts and their table, for the period picked.
+function drawStages(host, stages) {
+  const [start, end] = period.range().map((d) => dayNumber(d) - dayNumber(FIRST_DAY));
+  const cut = (a) => a.slice(start, end + 1);
+  const labels = cut(Array.from({ length: DAYS + 1 }, (_, i) => dayLabel(i)));
+  const int = (v) => v.toLocaleString();
+  const shown = stages.map((s) => ({ name: s.name, values: cut(s.series) }));
+  const change = (v) => { const d = v[v.length - 1] - v[0]; return `${d > 0 ? '+' : d < 0 ? '−' : '±'}${int(Math.abs(d))}`; };
+  const open = host.querySelector('details')?.open;
+  host.innerHTML = `
+    <div class="pf-grid four">
+      ${shown.map((s) => `
+        <div class="pf-card">
+          <div class="pf-name">${s.name}</div>
+          <div class="pf-val">${int(s.values[s.values.length - 1])} <span>${change(s.values)}</span></div>
+          <div class="pf-chart"></div>
+        </div>`).join('')}
+    </div>
+    <details class="pf-table" ${open ? 'open' : ''}>
+      <summary><span class="caret" aria-hidden="true">▶</span> The same numbers as a table</summary>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Day</th>${shown.map((s) => `<th class="r">${s.name}</th>`).join('')}</tr></thead>
+        <tbody>${labels.map((d, k) => `<tr><td>${d}</td>${shown.map((s) => `<td class="r">${int(s.values[k])}</td>`).join('')}</tr>`).reverse().join('')}</tbody>
+      </table></div>
+    </details>`;
+  host.querySelectorAll('.pf-chart').forEach((c, i) => lineChart(c, shown[i].values, labels, int, shown[i].name === 'Unaware'));
 }
 
 // The Analysis Table, made the first time the page opens. It covers every GTM lead, whatever Book is set to.
 let pivot;
 
 export function renderPerformance(el) {
-  pivot ||= createPerformancePivot(bookedLast30('').reduce((a, b) => a + b, 0));
+  pivot ||= createPerformancePivot(bookedByDates());
   const book = ACCOUNTS.filter((a) => !ui.book || a.owner === ui.book);
   const bookKey = ui.book || 'all';
 
-  const stages = [...STAGES].reverse().map((s) => {
-    const now = book.filter((a) => a.stage === s).length;
-    const scale = Math.max(1, now);
-    const drift = { Unaware: -scale * 0.0015, Aware: scale * 0.012, Engaged: -scale * 0.01, Hot: 0 }[s];
-    const series = history(`${bookKey}-${s}`, now, Math.max(1, scale * 0.02), drift).map(Math.round);
-    return { name: s, series };
-  });
-
-  const sectors = INDUSTRY_NAMES.map((name) => {
-    const inSector = book.filter((a) => a.industry === name);
-    const warm = inSector.filter((a) => a.stage !== 'Unaware').length;
-    const now = inSector.length ? (warm / inSector.length) * 100 : 0;
-    const series = history(`${bookKey}-${name}`, now, 0.25, -0.03).map((v) => Math.round(v * 10) / 10);
-    return { name, series, warm, total: inSector.length };
-  }).filter((s) => s.total).sort((a, b) => b.total - a.total);
-
-  const from = SINCE_START - ui.days;
-  const cut = (s) => s.slice(from);
-  const labels = Array.from({ length: SINCE_START + 1 }, (_, i) => dayLabel(i)).slice(from);
-  const delta = (s, fmt) => {
-    const d = s[s.length - 1] - s[0];
-    return `${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmt(Math.abs(d))}`;
-  };
-  const int = (v) => Math.round(v).toLocaleString();
-  const pct1 = (v) => (Math.round(v * 10) / 10).toString();
+  const stages = stageHistory(book, bookKey);
 
   el.innerHTML = `
     <h1>Performance</h1>
     ${whyHtml('performance')}
     ${pivot.view()}
-    <p class="lede pf-lede">How the book is moving, and where.</p>
-    <div class="q-filters">
-      <label class="q-filter"><span>Period</span>
-        <select class="select small-sq" data-f="days">${Object.entries(PERIODS).map(([v, l]) => `<option value="${v}" ${Number(v) === ui.days ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="q-filter"><span>Book</span>
-        <select class="select small-sq" data-f="book"><option value="">Everyone</option>${REPS.map((r) => `<option ${r === ui.book ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
-    </div>
-    <div class="note-box">Scoring began on ${isoDate(SCORING_START)}, and the signals behind it were still being connected for the first few days. Movement before about ${isoDate(new Date(SCORING_START.getTime() + 5 * 86400000))} is the system starting rather than the book changing.</div>
-
-    <div class="pf-grid four">
-      ${stages.map((s, i) => `
-        <div class="pf-card">
-          <div class="pf-name">${s.name}</div>
-          <div class="pf-val">${int(s.series[s.series.length - 1])} <span>${delta(cut(s.series), int)}</span></div>
-          <div class="pf-chart" data-chart="stage-${i}"></div>
-        </div>`).join('')}
-    </div>
-    <details class="pf-table">
-      <summary><span class="caret" aria-hidden="true">▶</span> The same numbers as a table</summary>
-      <div class="table-wrap"><table class="data">
-        <thead><tr><th>Day</th>${stages.map((s) => `<th class="r">${s.name}</th>`).join('')}</tr></thead>
-        <tbody>${labels.map((d, k) => `<tr><td>${d}</td>${stages.map((s) => `<td class="r">${int(cut(s.series)[k])}</td>`).join('')}</tr>`).reverse().join('')}</tbody>
-      </table></div>
-    </details>
-
-    <h2 class="h2 q-h">By sector</h2>
-    <p class="section-desc" style="max-width:720px">Share of each sector that is Aware or better. Share rather than count, because these run from ${Math.min(...sectors.map((s) => s.total)).toLocaleString()} accounts to ${Math.max(...sectors.map((s) => s.total)).toLocaleString()}, and a count would just rank them by size every day.</p>
-    <div class="pf-grid three">
-      ${sectors.map((s, i) => `
-        <div class="pf-card">
-          <div class="pf-name">${s.name}</div>
-          <div class="pf-val small">${pct1(s.series[s.series.length - 1])}% <span>${delta(cut(s.series), pct1)}</span></div>
-          <div class="pf-sub">${s.warm} of ${s.total.toLocaleString()} accounts</div>
-          <div class="pf-chart" data-chart="sector-${i}"></div>
-        </div>`).join('')}
-    </div>
-
-    <h2 class="h2 q-h">Sectors today</h2>
-    <div class="note-box">Sectors and rep activity run on the sample data until HubSpot is connected. Each row is the book as it stands today.</div>
-    <div class="table-wrap" style="margin-top:18px">
-      <table class="data">
-        <thead><tr><th>Industry group</th><th class="r">Accounts</th><th class="r">Aware</th><th class="r">Engaged</th><th class="r">Hot</th><th class="r">Replied, 30 days</th><th class="r">Warm</th></tr></thead>
-        <tbody>${sectors.map((s) => {
-          const inSector = book.filter((a) => a.industry === s.name);
-          const n = (st) => inSector.filter((a) => a.stage === st).length;
-          const replied = inSector.filter((a) => a.activity && a.activity.what.startsWith('Replied')).length;
-          return `<tr><td>${s.name}</td><td class="r">${s.total.toLocaleString()}</td><td class="r">${n('Aware')}</td><td class="r">${n('Engaged')}</td><td class="r">${n('Hot')}</td><td class="r">${replied}</td><td class="r">${pct1((s.warm / s.total) * 100)}%</td></tr>`;
-        }).join('')}</tbody>
-      </table>
-    </div>
+    <section class="pf-moves" aria-labelledby="pf-moves">
+      <div class="section-head"><h2 id="pf-moves">Accounts by stage</h2></div>
+      <p class="section-desc">How many accounts are at each stage, and how that changed over the period you pick.</p>
+      ${period.view()}
+      <div class="q-filters">
+        <label class="q-filter"><span>Book</span>
+          <select class="select small-sq" data-f="book"><option value="">Everyone</option>${REPS.map((r) => `<option ${r === ui.book ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+      </div>
+      <div data-stages></div>
+    </section>
 
     <h2 class="h2 q-h">Rep activity</h2>
     <div class="pf-switches">
@@ -210,20 +186,14 @@ export function renderPerformance(el) {
     </details>
     <p class="mx-foot" style="max-width:900px">Enrolments are presses of the two sequence buttons in this app, so somebody enrolled directly in HubSpot or another tool is not here. Warm and cold count accounts touched, not touches: the same account worked on three days of one week is one account that week, and warm means the app scores it above Unaware today rather than on the day it was touched. Gaps filled counts seats assigned by hand. Calls are not in this chart: the dialer counts those, and this app only knows somebody pressed Call.</p>
 
-    <h2 class="h2 q-h">Who we are meeting, by seat and sector</h2>
+    <h2 class="h2 q-h">Who we are meeting, by seat</h2>
     <div class="pf-card pf-bars">
       <div class="pf-name">People met per month</div>
       <div data-met></div>
       <p class="mx-foot">Click a band to download the people in it.</p>
       <p class="mx-foot">${MONTHS[MONTHS.length - 1]} is still in progress.</p>
     </div>
-    <div class="table-wrap" style="margin-top:16px">
-      <table class="data">
-        <thead><tr><th>Sector</th>${SEATS.map((x) => `<th class="r">${x.name}</th>`).join('')}<th class="r">People met</th></tr></thead>
-        <tbody>${sectorMeetings(ui.book).map((r) => `<tr><td>${r.name}</td>${r.values.map((v) => `<td class="r ${v ? '' : 'dash'}">${v}</td>`).join('')}<td class="r">${r.total}</td></tr>`).join('')}</tbody>
-      </table>
-    </div>
-    <p class="mx-foot" style="max-width:900px">The chart counts people, so somebody met three times in a month is one person in it. The table counts meetings in the last 30 days, once per seat present, which is why its numbers are the larger ones. No seat covers people the classifier placed outside the committee and people it has not looked at yet. More than half the people we meet are outside the committee model, which is worth knowing before reading the three seats as the whole picture.</p>
+    <p class="mx-foot" style="max-width:900px">The chart counts people, so somebody met three times in a month is one person in it. No seat covers people the classifier placed outside the committee and people it has not looked at yet. More than half the people we meet are outside the committee model, which is worth knowing before reading the three seats as the whole picture.</p>
 
     <h2 class="h2 q-h">Discovery meetings booked, and what earned them</h2>
     <div class="pf-card pf-bars">
@@ -233,14 +203,8 @@ export function renderPerformance(el) {
       <p class="mx-foot">${MONTHS[MONTHS.length - 1]} is still in progress.</p>
     </div>
     <div class="pf-grid three" data-disc-stats></div>
-    <p class="mx-foot" style="max-width:900px">Deals by the date they entered the discovery meeting booked stage, rather than calendar entries: implementation calls and reviews with signed clients are meetings but not discoveries. Signal-led means this app had already scored the account above Unaware when the deal reached that stage. Cold means it had not. The rest cannot be judged either way, because they predate scoring or no run had reached that account yet. The stage is this app's own score, not HubSpot's lifecycle field.</p>
+    <p class="mx-foot" style="max-width:900px">Deals by the date they entered the discovery meeting booked stage, rather than calendar entries: implementation calls and reviews with signed clients are meetings but not discoveries. Signal-led means this app had already scored the account above Unaware when the deal reached that stage. Cold means it had not. The rest cannot be judged either way, because no run had reached that account yet. The stage is this app's own score, not HubSpot's lifecycle field.</p>
 
-    <h2 class="h2 q-h">Ad spend against movement</h2>
-    <div class="note-box">Needs the LinkedIn company engagement export, which has no field in HubSpot and no import path yet. It is the signal the score weights highest and the one with no owner.</div>
-
-    <h2 class="h2 q-h">Messaging leaderboard</h2>
-    <div class="empty-box">No campaign results stored yet.</div>
-    <p class="mx-foot">Run <b>Refresh campaign stats</b> on <a href="#sales-admin">Admin</a>. The LinkedIn sequencing tool answers one campaign per call, so this is read from a stored pull rather than live.</p>
   `;
 
   pivot.bind(el);
@@ -267,11 +231,12 @@ export function renderPerformance(el) {
   el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => { ui.act = b.dataset.act; renderPerformance(el); }));
   el.querySelectorAll('[data-per]').forEach((b) => b.addEventListener('click', () => { ui.per = b.dataset.per; renderPerformance(el); }));
 
-  stages.forEach((s, i) => lineChart(el.querySelector(`[data-chart="stage-${i}"]`), cut(s.series), labels, int, s.name === 'Unaware'));
-  sectors.forEach((s, i) => lineChart(el.querySelector(`[data-chart="sector-${i}"]`), cut(s.series), labels, (v) => `${pct1(v)}%`));
+  const charts = el.querySelector('[data-stages]');
+  drawStages(charts, stages);
+  period.bind(el.querySelector('.pf-moves'), () => drawStages(charts, stages));
 
   el.querySelectorAll('[data-f]').forEach((sel) => sel.addEventListener('change', () => {
-    ui[sel.dataset.f] = sel.dataset.f === 'days' ? Number(sel.value) : sel.value;
+    ui[sel.dataset.f] = sel.value;
     renderPerformance(el);
   }));
 }
@@ -282,7 +247,7 @@ function lineChart(host, values, labels, fmt, muted = false) {
   const W = 400, H = 150, L = 46, R = 10, T = 10, B = 24;
   const min = Math.min(...values), max = Math.max(...values);
   const span = max - min || 1;
-  const x = (i) => L + (i / (values.length - 1)) * (W - L - R);
+  const x = (i) => L + (values.length > 1 ? i / (values.length - 1) : 0.5) * (W - L - R);
   const y = (v) => T + (1 - (v - min) / span) * (H - T - B);
   const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const last = values.length - 1;
@@ -294,8 +259,8 @@ function lineChart(host, values, labels, fmt, muted = false) {
       <line x1="${L}" x2="${W - R}" y1="${y(min)}" y2="${y(min)}" class="pf-grid-line"/>
       <text x="${L - 8}" y="${y(max) + 4}" text-anchor="end" class="pf-axis">${fmt(max)}</text>
       <text x="${L - 8}" y="${y(min) + 4}" text-anchor="end" class="pf-axis">${fmt(min)}</text>
-      <text x="${L}" y="${H - 4}" class="pf-axis">${labels[0].slice(5)}</text>
-      <text x="${W - R}" y="${H - 4}" text-anchor="end" class="pf-axis">${labels[last].slice(5)}</text>
+      <text x="${L}" y="${H - 4}" class="pf-axis">${labels[0]}</text>
+      <text x="${W - R}" y="${H - 4}" text-anchor="end" class="pf-axis">${labels[last]}</text>
       <polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
       <circle cx="${x(last)}" cy="${y(values[last])}" r="4" fill="${stroke}" stroke="var(--card)" stroke-width="2"/>
       <g class="pf-hover" visibility="hidden">
@@ -364,16 +329,7 @@ function metPeople(book, mi, si) {
   });
 }
 
-function sectorMeetings(book) {
-  return INDUSTRY_NAMES.map((name) => {
-    const r = rng(`sector-met-${book || 'all'}-${name}`);
-    const scale = (ACCOUNTS.filter((a) => a.industry === name).length / 30) * bookShare(book);
-    const values = [0.4, 0.35, 0.45, 0.6].map((w) => Math.round(scale * w * (0.3 + r() * 1.4)));
-    return { name, values, total: values.reduce((a, b) => a + b, 0) };
-  }).sort((a, b) => b.total - a.total);
-}
-
-// Before scoring began nothing can be judged; after it, a share is signal-led or cold.
+// Nothing could be judged until October; after that, a share is signal-led or cold.
 function discovery(book, mi) {
   const r = rng(`disc-${book || 'all'}-${mi}`);
   const total = Math.round((40 + r() * 90 + (mi === 7 ? 110 : 0) + (mi === 9 ? 100 : 0)) * (mi === 11 ? 0.25 : 1) * bookShare(book));
@@ -387,6 +343,23 @@ function discovery(book, mi) {
 function bookedLast30(book) {
   const before = discovery(book, MONTHS.length - 2);
   return discovery(book, MONTHS.length - 1).map((v, k) => v + Math.round(before[k] * 0.3));
+}
+
+// Meetings booked between two days, for the Analysis Table: the totals of the chart month by month, with
+// the last 30 days adding up to the figure below it. 2025 is before the chart starts, so it is made up here.
+function bookedByDates() {
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const now = MONTHS.length - 1;
+  const day = (y, m, d) => isoDate(new Date(y, m, d, 12));
+  const out = MONTHS.map((_, m) => ({ from: day(2025, m, 1), to: day(2025, m + 1, 0), count: Math.round(30 + m * 2 + rng(`disc-2025-${m}`)() * 30) }));
+  for (let m = 0; m < now - 1; m++) out.push({ from: day(2026, m, 1), to: day(2026, m + 1, 0), count: sum(discovery('', m)) });
+  const thisMonth = sum(discovery('', now));
+  const recent = sum(bookedLast30('')) - thisMonth;
+  const cut = TODAY.getDate() - 29;
+  out.push({ from: day(2026, now - 1, 1), to: day(2026, now, cut - 1), count: sum(discovery('', now - 1)) - recent });
+  out.push({ from: day(2026, now, cut), to: day(2026, now, 0), count: recent });
+  out.push({ from: day(2026, now, 1), to: isoDate(TODAY), count: thisMonth });
+  return out;
 }
 
 // Stacked monthly bars: one band per series, total on top, 2px surface gap between bands,
