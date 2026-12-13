@@ -61,8 +61,9 @@ const ACTIVITIES = {
   responded: { label: 'Responded to a LinkedIn message', text: ({ who }) => `${who} responded to a LinkedIn message.` },
 };
 
-// Each app says what it already knows about a company: { owner, place, phone, notStarted }.
+// Each app says what it already knows about a company: { owner, place, phone, notStarted, real }.
 // A company nobody has started on has no sample activities, only what people add.
+// A real company has no sample details at all.
 let lookup = () => ({});
 export function setCompanyLookup(fn) { lookup = fn; }
 
@@ -71,6 +72,10 @@ export function companySample(name) {
   const r = rng(`company-${name}`);
   const pick = (list) => list[Math.floor(r() * list.length)];
   const known = lookup(name) || {};
+  if (known.real) {
+    const territory = PLACES.find((p) => p.place === known.place)?.territory || '';
+    return { real: true, about: { competitor: '', territory, phone: '', email: '', place: known.place, lead: '' }, contacts: [], activities: [] };
+  }
   const code = known.phone?.match(/\d{3}/)?.[0];
   const random = pick(PLACES);
   const place = PLACES.find((p) => p.place === known.place) || PLACES.find((p) => p.codes.includes(code)) || random;
@@ -136,7 +141,7 @@ function panelHtml() {
         ${field('email', 'Email', 'type="email"')}
         ${field('place', 'Country or state', 'list="ci-places"')}
         <label class="ci-field"><span>Assigned GTM lead</span>
-          <select name="lead">${REPS.map((x) => `<option ${x === about.lead ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+          <select name="lead">${about.lead ? '' : '<option value="">Not assigned</option>'}${REPS.map((x) => `<option ${x === about.lead ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
         ${options('ci-competitors', COMPETITORS)}${options('ci-territories', TERRITORIES)}${options('ci-places', PLACES.map((p) => p.place))}
       </form>
     </section>
@@ -144,7 +149,7 @@ function panelHtml() {
     <section class="ci-section" aria-labelledby="ci-people">
       <h3 id="ci-people">Contact List</h3>
       <ul class="ci-contacts">
-        ${current.contacts.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.role)}</span><span>${esc(c.email)}</span></li>`).join('')}
+        ${!current.contacts.length ? '<li><span>No contacts yet.</span></li>' : current.contacts.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.role)}</span><span>${esc(c.email)}</span></li>`).join('')}
       </ul>
     </section>
 
@@ -201,7 +206,7 @@ function labelFold() {
 // Show the latest from the store, leaving alone whatever is being typed right now.
 function refresh(next) {
   data = next;
-  panel.querySelector('.ci-intro').textContent = INTRO[data.state];
+  panel.querySelector('.ci-intro').textContent = current.real ? INTRO[data.state].replace('Sample data. ', '') : INTRO[data.state];
   const off = data.state !== 'ready';
   [...panel.querySelector('.ci-about').elements].forEach((f) => {
     f.disabled = off;

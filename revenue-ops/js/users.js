@@ -1,135 +1,157 @@
-// Incoming users page: one card per company with its people, cases and
-// feedback, and a filter bar at the top.
-import { COMPANIES, DEAL_SIZES, EMPLOYEE_BANDS, STATE_NAMES } from './users-data.js';
+// Incoming users page: one card per law firm (from the PI law firm profiles
+// sheet) with what the firm says about how it runs cases, and a filter bar.
+import {
+  COMPANIES, DEAL_SIZES, EMPLOYEE_BANDS, STATE_NAMES, WORKFLOW, SAAS_PER_USER_MONTH, isUnknown, potentialValue,
+} from './users-data.js';
 import { companyLink } from '../../js/companyPanel.js';
 
-const filters = { q: '', industry: '', state: '', deal: '', employees: '' };
+const filters = { q: '', industry: '', state: '', caseType: '', employees: '', deal: '', sort: 'name' };
+
+const SORTS = [
+  ['name', 'Name'],
+  ['employees', 'Employees'],
+  ['known', 'Process detail'],
+];
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const money = (v) => '$' + (v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 2 : 0).replace(/\.?0+$/, '') + 'M' : Math.round(v / 1000) + 'k');
+const money = (v) => '$' + (v >= 1e6 ? (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : Math.round(v / 1000) + 'k');
 const date = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-const shortDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-const months = (days) => `${days} days (~${Math.round(days / 30)} months)`;
-const uniq = (key) => [...new Set(COMPANIES.map((c) => c[key]))].sort();
+const known = (c) => WORKFLOW.filter(([k]) => !isUnknown(c[k])).length;
+const stateName = (s) => STATE_NAMES[s] || s;
+const shortIndustry = (v) => { const t = v.replace(/^Legal services: /, ''); return t[0].toUpperCase() + t.slice(1); };
+const sortedUniq = (list) => [...new Set(list)].sort((a, b) => a.localeCompare(b));
 
 function matches(c) {
   const deal = DEAL_SIZES.find((d) => d.id === filters.deal);
   const emp = EMPLOYEE_BANDS.find((d) => d.id === filters.employees);
-  return (!filters.q || c.company.toLowerCase().includes(filters.q.toLowerCase()))
+  const q = filters.q.trim().toLowerCase();
+  return (!q || `${c.company} ${c.website}`.toLowerCase().includes(q))
     && (!filters.industry || c.industry === filters.industry)
-    && (!filters.state || c.state === filters.state)
-    && (!deal || deal.test(c.dealSize))
-    && (!emp || emp.test(c.employees));
+    && (!filters.state || c.states.includes(filters.state))
+    && (!filters.caseType || c.caseTypes.includes(filters.caseType))
+    && (!deal || deal.test(potentialValue(c)))
+    && (!emp || emp.test(c.employeesEst));
 }
 
-const select = (id, label, options) => `
+function sorted(list) {
+  const by = {
+    name: (a, b) => a.company.localeCompare(b.company),
+    employees: (a, b) => (b.employeesEst ?? -1) - (a.employeesEst ?? -1) || a.company.localeCompare(b.company),
+    known: (a, b) => known(b) - known(a) || a.company.localeCompare(b.company),
+  }[filters.sort];
+  return [...list].sort(by);
+}
+
+const select = (id, label, options, allLabel = 'All') => `
   <label class="f-field">
     <span>${label}</span>
     <select data-filter="${id}">
-      <option value="">All</option>
+      ${allLabel ? `<option value="">${allLabel}</option>` : ''}
       ${options.map(([v, t]) => `<option value="${esc(v)}" ${filters[id] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}
     </select>
   </label>`;
 
 function filterBar() {
+  const states = sortedUniq(COMPANIES.flatMap((c) => c.states)).sort((a, b) => stateName(a).localeCompare(stateName(b)));
   return `
-    <section class="card filter-bar" aria-label="Filter companies">
+    <section class="card filter-bar" aria-label="Filter firms">
       <label class="f-field f-search">
-        <span>Company name</span>
-        <input type="search" data-filter="q" value="${esc(filters.q)}" placeholder="Search companies" autocomplete="off" />
+        <span>Firm or website</span>
+        <input type="search" data-filter="q" value="${esc(filters.q)}" placeholder="Search firms" autocomplete="off" />
       </label>
-      ${select('industry', 'Industry', uniq('industry').map((v) => [v, v]))}
-      ${select('state', 'State', uniq('state').map((v) => [v, STATE_NAMES[v] || v]))}
-      ${select('deal', 'Deal size', DEAL_SIZES.map((d) => [d.id, d.label]))}
+      ${select('industry', 'Industry', sortedUniq(COMPANIES.map((c) => c.industry)).map((v) => [v, shortIndustry(v)]))}
+      ${select('state', 'State', states.map((v) => [v, stateName(v)]))}
+      ${select('caseType', 'Case type', sortedUniq(COMPANIES.flatMap((c) => c.caseTypes)).map((v) => [v, v]))}
       ${select('employees', 'Employees', EMPLOYEE_BANDS.map((d) => [d.id, d.label]))}
+      ${select('deal', 'Potential / year', DEAL_SIZES.map((d) => [d.id, d.label]))}
+      ${select('sort', 'Sort by', SORTS, '')}
     </section>`;
 }
 
-function timelineHtml(cs) {
+function workflowHtml(c) {
   return `
-    <ol class="timeline">
-      ${cs.timeline.map(([step, when], i) => `
-        <li class="${i < cs.stage ? 'done' : i === cs.stage ? 'now' : ''}">
-          <span class="t-dot" aria-hidden="true"></span>
-          <span class="t-step">${esc(step)}${i === cs.stage ? '<span class="sr"> (current step)</span>' : ''}</span>
-          <span class="t-date">${shortDate(when)}</span>
-        </li>`).join('')}
+    <ol class="fw-steps">
+      ${WORKFLOW.map(([k, label]) => {
+        const unknown = isUnknown(c[k]);
+        return `
+          <li class="${unknown ? 'unknown' : ''}">
+            <span class="fw-dot" aria-hidden="true"></span>
+            <div><b>${label}</b><p>${esc(c[k])}</p></div>
+          </li>`;
+      }).join('')}
     </ol>`;
 }
 
 function cardHtml(c) {
+  const pv = potentialValue(c);
+  const n = known(c);
   return `
     <article class="card co-card">
       <header class="co-head">
         <div>
           <h2>${companyLink(c.company)}</h2>
+          <a class="co-site" href="https://${esc(c.website)}" target="_blank" rel="noopener noreferrer">${esc(c.website)}</a>
           <p class="co-meta">
-            <span>${esc(c.industry)}</span>
-            <span>${esc(STATE_NAMES[c.state] || c.state)}</span>
-            <span>${c.employees.toLocaleString('en-US')} employees</span>
-            <span>Deal ${money(c.dealSize)}</span>
+            <span>${esc(shortIndustry(c.industry))}</span>
+            <span>HQ ${esc(c.hq)}</span>
+            ${c.states.length > 1 ? `<span>${c.states.length} ${c.states.includes('Nationwide') ? 'areas' : 'states'}</span>` : ''}
           </p>
         </div>
         <div class="co-users">
-          <div><span class="s-val">${c.currentUsers}</span><span class="s-label">Current users</span></div>
-          <div><span class="s-val">+${c.incoming.length}</span><span class="s-label">Incoming</span></div>
+          <div><span class="s-val">${c.employeesEst != null ? '~' + c.employeesEst : '—'}</span><span class="s-label">Est. employees</span></div>
+          <div><span class="s-val">${pv != null ? money(pv) : '—'}</span><span class="s-label">Potential / year</span></div>
+          <div><span class="s-val">${c.currentUsers}<span class="s-plus">+${c.incoming.length}</span></span><span class="s-label">Users + incoming</span></div>
         </div>
       </header>
-
-      <p class="co-summary">${esc(c.summary)}</p>
 
       <div class="co-body">
         <div class="co-col">
           <dl class="co-facts">
-            <div><dt>Specialty</dt><dd>${esc(c.specialty)}</dd></div>
-            <div><dt>Terms of service</dt><dd>${esc(c.terms)}</dd></div>
-            <div><dt>Average pre-litigation timeline</dt><dd>${months(c.preLitDays)}</dd></div>
+            <div><dt>Specialty</dt><dd>${esc(c.specialty)}
+              <span class="co-tags">${c.caseTypes.map((t) => `<span>${esc(t)}</span>`).join('')}</span></dd></div>
+            <div><dt>HQ and locations</dt><dd>${esc(c.locations)}</dd></div>
+            <div><dt>Employees</dt><dd>${esc(c.employees)}</dd></div>
+            <div><dt>Client fee</dt><dd class="${isUnknown(c.fee) ? 'unknown' : ''}">${esc(c.fee)}</dd></div>
+            <div><dt>Average pre-litigation timeline</dt><dd class="${isUnknown(c.preLit) ? 'unknown' : ''}">${esc(c.preLit)}</dd></div>
+            <div><dt>Notes</dt><dd>${esc(c.notes)}</dd></div>
           </dl>
 
           <h3>Incoming users</h3>
-          <ul class="people">
-            ${c.incoming.map((p) => `
-              <li>
-                <span class="avatar" aria-hidden="true">${esc(p.name.split(' ').map((w) => w[0]).join(''))}</span>
-                <span class="p-main"><b>${esc(p.name)}</b><span>${esc(p.role)}</span></span>
-                <span class="p-date">Starts ${date(p.start)}</span>
-              </li>`).join('')}
-          </ul>
+          ${c.incoming.length ? `
+            <ul class="people">
+              ${c.incoming.map((p) => `
+                <li>
+                  <span class="avatar" aria-hidden="true">${esc(p.name.split(' ').map((w) => w[0]).join(''))}</span>
+                  <span class="p-main"><b>${esc(p.name)}</b><span>${esc(p.role)}</span></span>
+                  <span class="p-date">Starts ${date(p.start)}</span>
+                </li>`).join('')}
+            </ul>` : '<p class="co-none">None added yet.</p>'}
 
-          <h3>Feedback for us</h3>
-          ${c.feedback.map((f) => `
+          ${c.feedback.length ? `<h3>Feedback for us</h3>${c.feedback.map((f) => `
             <blockquote class="feedback">
               <p>“${esc(f.text)}”</p>
               <footer>${esc(f.from)} · ${date(f.date)}</footer>
-            </blockquote>`).join('')}
+            </blockquote>`).join('')}` : ''}
         </div>
 
         <div class="co-col">
-          <h3>Possible cases</h3>
-          ${c.cases.map((cs) => `
-            <section class="case">
-              <div class="case-head">
-                <h4>${esc(cs.type)}</h4>
-                <span class="case-size">${money(cs.size)}</span>
-              </div>
-              <p>${esc(cs.desc)}</p>
-              ${timelineHtml(cs)}
-            </section>`).join('')}
+          <h3>How they run cases <span class="co-count">${n} of ${WORKFLOW.length} steps described</span></h3>
+          ${workflowHtml(c)}
         </div>
       </div>
     </article>`;
 }
 
 function listHtml() {
-  const list = COMPANIES.filter(matches);
-  const active = Object.values(filters).some(Boolean);
+  const list = sorted(COMPANIES.filter(matches));
+  const active = Object.entries(filters).some(([k, v]) => k !== 'sort' && v);
   return `
     <div class="results-line">
-      <span>Showing ${list.length} of ${COMPANIES.length} companies</span>
+      <span>Showing ${list.length} of ${COMPANIES.length} firms</span>
       ${active ? '<button class="btn btn-small clear-filters" type="button">Clear filters</button>' : ''}
     </div>
-    ${list.length ? list.map(cardHtml).join('') : '<div class="card empty-view">No companies match these filters.</div>'}
-    <p class="note">Sample data.</p>`;
+    ${list.length ? list.map(cardHtml).join('') : '<div class="card empty-view">No firms match these filters.</div>'}
+    <p class="note">From the PI law firm profiles sheet (public websites and data vendors). Employee counts are estimates; where the sheet gives a range we use the middle. Potential is estimated employees × $${SAAS_PER_USER_MONTH} a user a month × 12. Grey text means the firm doesn’t say.</p>`;
 }
 
 export function usersView() {
@@ -150,8 +172,8 @@ export function bindUsers(root) {
   bar.addEventListener('change', update);
   list.addEventListener('click', (e) => {
     if (!e.target.closest('.clear-filters')) return;
-    Object.keys(filters).forEach((k) => { filters[k] = ''; });
-    bar.querySelectorAll('[data-filter]').forEach((el) => { el.value = ''; });
+    Object.keys(filters).forEach((k) => { if (k !== 'sort') filters[k] = ''; });
+    bar.querySelectorAll('[data-filter]').forEach((el) => { if (el.dataset.filter !== 'sort') el.value = ''; });
     list.innerHTML = listHtml();
   });
 }

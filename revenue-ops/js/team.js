@@ -12,38 +12,38 @@ const TEAM = [
     name: 'Maya Chen', role: 'Senior account manager', capacity: 40,
     hours: { onboarding: 6, renewals: 14, support: 12, checkins: 8 },
     weeks: [42, 46, 30, 40, 38, 36],
-    accounts: ['Northwind Logistics', 'Lumen Financial', 'Saltmarsh Energy', 'Cedar & Pine Health'],
+    accounts: ['Northwind Injury Law', 'Lumen Injury Law', 'Saltmarsh Law Group', 'Cedar & Pine Trial Lawyers'],
     onboarding: [{ company: 'Harborline Injury Group', start: '2026-12-15' }],
   },
   {
     name: 'Andre Wallace', role: 'Account manager', capacity: 40,
     hours: { onboarding: 4, renewals: 8, support: 10, checkins: 6 },
     weeks: [30, 32, 20, 28, 34, 36],
-    accounts: ['Bluefin Analytics', 'Redwood Civic Labs', 'Tidewater Education'],
-    onboarding: [{ company: 'Sunbelt Medical Partners', start: '2027-01-11' }],
+    accounts: ['Bluefin Injury Lawyers', 'Redwood Injury Lawyers', 'Tidewater Injury Law'],
+    onboarding: [{ company: 'Sunbelt Injury Attorneys', start: '2027-01-11' }],
   },
   {
     name: 'Sofia Ramirez', role: 'Account manager', capacity: 40,
     hours: { onboarding: 12, renewals: 10, support: 14, checkins: 8 },
     weeks: [46, 48, 32, 44, 42, 40],
-    accounts: ['Halcyon Retail Group', 'Willowbrook Foods', 'Orbital Freight'],
+    accounts: ['Halcyon Injury Group', 'Willowbrook Accident Law', 'Orbital Accident Attorneys'],
     onboarding: [
       { company: 'Empire Injury Law', start: '2026-12-14' },
-      { company: 'Lone Star Claims Partners', start: '2027-01-05' },
+      { company: 'Lone Star Claims Law', start: '2027-01-05' },
     ],
   },
   {
     name: 'Ben Okoro', role: 'Associate account manager', capacity: 40,
     hours: { onboarding: 4, renewals: 2, support: 8, checkins: 4 },
     weeks: [20, 22, 12, 26, 28, 30],
-    accounts: ['Vantage Point Studios'],
-    onboarding: [{ company: 'Cascade Residential Properties', start: '2027-01-04' }],
+    accounts: ['Vantage Point Legal'],
+    onboarding: [{ company: 'Cascade Premises Injury Law', start: '2027-01-04' }],
   },
   {
     name: 'Lena Fischer', role: 'Senior account manager (4 days a week)', capacity: 32,
     hours: { onboarding: 6, renewals: 8, support: 6, checkins: 6 },
     weeks: [26, 28, 0, 24, 30, 32],
-    accounts: ['Quarry Street Media', 'Peachtree Builders Risk Group'],
+    accounts: ['Quarry Street Legal', 'Peachtree Jobsite Injury Law'],
     onboarding: [],
     away: 2, // index into WEEKS: on leave that week
   },
@@ -54,7 +54,7 @@ const WEEKS = ['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-
 
 const WORK = [
   { key: 'onboarding', label: 'Onboarding', color: '#1d5560' },
-  { key: 'renewals', label: 'Renewals & expansion', color: '#2b5aa0' },
+  { key: 'renewals', label: 'Renewals & expansion', color: '#3e36ee' },
   { key: 'support', label: 'Support & escalations', color: '#c25a1f' },
   { key: 'checkins', label: 'Check-ins & reviews', color: '#8a8f3a' },
 ];

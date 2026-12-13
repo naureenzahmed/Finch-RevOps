@@ -1,7 +1,8 @@
 // Cases overview page: every possible case across the incoming companies in
 // one place — totals, how many sit in each phase, and a table that can be
 // filtered by phase and sorted by value or next date.
-import { COMPANIES, STATE_NAMES } from './users-data.js';
+import { SAMPLE_COMPANIES as COMPANIES } from './sample-cases-data.js';
+import { STATE_NAMES } from './users-data.js';
 import { companyLink } from '../../js/companyPanel.js';
 
 // Each company names its steps a little differently, so cases are grouped

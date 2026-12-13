@@ -24,8 +24,8 @@ const WHY = {
   // Revenue Operations
   'revenue-home': 'A forecast is only useful if people trust what is behind it. This sets out the pricing and fee assumptions up front, so everyone reads the revenue numbers the same way.',
   'revenue-forecasting': 'Revenue and customer health are often tracked apart. This puts actuals against forecast next to each customer’s usage, revenue and champion, so a gap can be traced to the account behind it.',
-  'revenue-activity': 'Time does not always go where the opportunity is. This compares accounts, activity and open pipeline by industry, alongside the case types those firms handle, to show where to focus.',
-  'revenue-users': 'New customers go more smoothly when the team knows them before day one. This gathers each incoming company’s users, terms, feedback and possible cases, so onboarding starts prepared.',
+  'revenue-activity': 'Personal injury cases can be grouped in many ways, and it is hard to see which groups matter. This pivot table shows how cases break down, which factors go together, and how each case is moving, so Finch can focus on the work its law firm clients need most.',
+  'revenue-users': 'New law firms go more smoothly when the team knows them before day one. This gathers each incoming firm’s size, locations, case types and the way it runs cases, so onboarding starts prepared.',
   'revenue-meetings': 'Meetings are easy to lose between calendars, email and the CRM. This is the place for planning and tracking them next to the accounts they belong to. The page itself is still to come.',
   'revenue-cases': 'Case value drives revenue, but it is hard to see across companies. This shows every possible case by phase, value and next step, so the team knows what is coming and what needs attention.',
   'revenue-bandwidth': 'New accounts land badly when the person taking them is already full. This shows each person’s workload now and over the next six weeks, so the next account goes to someone with room.',

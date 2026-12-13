@@ -1,0 +1,390 @@
+// Cases spreadsheet on Activity mapping: every case as a row, with the period
+// picker (30/90/180/360 days, YTD or From/To dates) and multi-select filter
+// dropdowns on top, and a metrics panel on the right that recalculates from
+// whatever the filters leave in view.
+
+import { RECORDS, DIMENSIONS, SETTLED_STAGES } from './cases-data.js';
+import { bindDateRange, presetRange, rangeLabel } from './date-range.js';
+import { downloadCsv } from '../../js/shared.js';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = (v) => (v == null ? '' : `$${Math.round(v).toLocaleString('en-US')}`);
+const short = (v) => (v == null ? '–' : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}k` : `$${Math.round(v)}`);
+const num = (v, d = 0) => (v == null || Number.isNaN(v) ? '–' : v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }));
+const avg = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
+const dateFmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+// Filters: every grouping field except the month (the period covers that).
+const FILTER_FIELDS = Object.keys(DIMENSIONS).filter((f) => f !== 'month');
+
+const COLUMNS = [
+  ['id', 'Case ID', 'text'], ['opened', 'Opened', 'date'],
+  ['injuryDate', 'Injury date', 'date'],
+  ['practiceGroup', 'Practice group', 'text'], ['caseType', 'Case type', 'text'],
+  ['injuryType', 'Injury type', 'text'], ['injury', 'Injury', 'text'], ['valueTier', 'Tier', 'text'],
+  ['clarity', 'Liability clarity', 'text'], ['coverage', 'Coverage', 'text'], ['stage', 'Stage', 'text'],
+  ['solDate', 'SOL deadline', 'date'], ['solDays', 'Days to SOL', 'sol'], ['solStatus', 'SOL status', 'text'],
+  ['role', 'Handled by', 'text'], ['caseManager', 'Case manager', 'text'], ['department', 'Department', 'text'],
+  ['theory', 'Theory of liability', 'text'], ['liabilityBasis', 'Liability basis', 'text'],
+  ['duty', 'Duty', 'text'], ['breach', 'Breach', 'text'], ['causation', 'Causation', 'text'], ['damagesProof', 'Damages (proof)', 'text'], ['defendant', 'Defendant', 'text'], ['procedure', 'Procedure', 'text'],
+  ['claim', 'Claim type', 'text'], ['court', 'Court', 'text'], ['state', 'State', 'text'], ['source', 'Marketing source', 'text'],
+  ['medicals', 'Medical bills', 'money'], ['lostIncome', 'Lost income', 'money'], ['futureEarnings', 'Lost future earnings', 'money'],
+  ['painSuffering', 'Pain and suffering', 'money'], ['enjoyment', 'Loss of enjoyment', 'money'], ['familyImpact', 'Impact on family', 'money'], ['value', 'Expected value', 'money'], ['settlement', 'Settlement', 'money'],
+  ['fee', 'Fee', 'money'], ['marketingCost', 'Marketing cost', 'money'], ['daysOpen', 'Days open', 'num'],
+  ['daysToDemand', 'Intake → demand (days)', 'num'], ['daysToSettle', 'Demand → settlement (days)', 'num'],
+  ['touchpoints', 'Touchpoints', 'num'], ['responseHours', 'Avg response (hrs)', 'num1'],
+  ['solRule', 'SOL rule (sample)', 'text'],
+];
+
+// ---------- Metrics (right-hand panel) ----------
+
+const isSettled = (c) => SETTLED_STAGES.includes(c.stage);
+const isOpenPreLit = (c) => c.department === 'Pre-litigation' && !isSettled(c);
+
+function rowsHtml(rows, cols = 2) {
+  return `<table class="mt-table"><tbody>${rows.map((r) => `<tr>${r.slice(0, cols + 1).map((c, i) => `<${i ? 'td' : 'th'} scope="${i ? '' : 'row'}"${i ? ' class="num"' : ''}>${c}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+const METRICS = [
+  ['sol', 'Statute of limitations', (recs) => {
+    const open = recs.filter((c) => c.solDays != null);
+    const past = open.filter((c) => c.solDays < 0);
+    const u30 = open.filter((c) => c.solDays >= 0 && c.solDays < 30);
+    const u90 = open.filter((c) => c.solDays >= 0 && c.solDays < 90);
+    const by = {};
+    for (const c of [...u90, ...past]) by[c.caseManager] = (by[c.caseManager] || 0) + 1;
+    const list = Object.entries(by).sort((a, b) => b[1] - a[1]);
+    const max = Math.max(1, ...list.map(([, n]) => n));
+    return `
+      <div class="mt-trio">
+        <div class="${past.length ? 'sol-past' : ''}"><p class="mt-big">${past.length}</p><p class="mt-sub">Past due</p></div>
+        <div class="${u30.length ? 'sol-30' : ''}"><p class="mt-big">${u30.length}</p><p class="mt-sub">Under 30 days</p></div>
+        <div class="${u90.length ? 'sol-90' : ''}"><p class="mt-big">${u90.length}</p><p class="mt-sub">Under 90 days</p></div>
+      </div>
+      <p class="mt-sub">Open files not yet settled or filed · ${open.length} in view${open.length ? ` · closest deadline in ${num(Math.min(...open.map((c) => c.solDays)))} days` : ''}</p>
+      ${list.length ? `<p class="mt-sub mt-sublabel">Under 90 days or past due, by case manager</p><ul class="mt-bars">${list.map(([m, n]) => `<li><span>${esc(m)}</span><span class="mt-bar"><i class="hot" style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join('')}</ul>` : ''}
+      <p class="mt-sub">Simplified sample rules by state and claim. Real deadlines have exceptions (minors, discovery rule, tolling) and need an attorney's check.</p>`;
+  }],
+  ['caseload', 'Cases per case manager', (recs) => {
+    const open = recs.filter(isOpenPreLit);
+    const by = {};
+    for (const c of open) by[c.caseManager] = (by[c.caseManager] || 0) + 1;
+    const list = DIMENSIONS.caseManager.order.map((m) => [m, by[m] || 0]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+    const max = Math.max(1, ...list.map(([, n]) => n));
+    return `
+      <p class="mt-big">${num(avg(list.map(([, n]) => n)), 1)}<small> open pre-lit files per manager</small></p>
+      <ul class="mt-bars">${list.map(([m, n]) => `<li><span>${esc(m)}</span><span class="mt-bar"><i style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join('') || '<li class="mt-none">No open pre-lit files.</li>'}</ul>`;
+  }],
+  ['timing', 'Time to demand and to settlement', (recs) => {
+    const d = recs.map((c) => c.daysToDemand).filter((v) => v != null);
+    const s = recs.map((c) => c.daysToSettle).filter((v) => v != null);
+    return `
+      <div class="mt-pair">
+        <div><p class="mt-big">${num(avg(d))}<small> days</small></p><p class="mt-sub">Intake → demand · ${d.length} cases</p></div>
+        <div><p class="mt-big">${num(avg(s))}<small> days</small></p><p class="mt-sub">Demand → settlement · ${s.length} cases</p></div>
+      </div>`;
+  }],
+  ['settleTier', 'Average settlement by tier', (recs) => {
+    const rows = DIMENSIONS.valueTier.order.map((t) => {
+      const list = recs.filter((c) => c.valueTier === t && c.settlement != null).map((c) => c.settlement);
+      return [esc(t), list.length ? short(avg(list)) : '–', `${list.length}`];
+    });
+    return `${rowsHtml([['', '<span class="mt-h">Average</span>', '<span class="mt-h">Settled</span>'], ...rows])}`;
+  }],
+  ['multiple', 'Settlement ÷ medical specials', (recs) => {
+    const settled = recs.filter((c) => c.settlement != null);
+    const ratio = (list) => { const m = list.reduce((a, c) => a + c.medicals, 0); return m ? list.reduce((a, c) => a + c.settlement, 0) / m : null; };
+    const overall = ratio(settled);
+    const rows = DIMENSIONS.valueTier.order.map((t) => { const r = ratio(settled.filter((c) => c.valueTier === t)); return [esc(t), r ? `${num(r, 1)}×` : '–']; });
+    return `<p class="mt-big">${overall ? `${num(overall, 1)}×` : '–'}<small> settlement to medical bills</small></p>${rowsHtml(rows, 1)}`;
+  }],
+  ['litigation', 'Transfer-to-litigation rate', (recs) => {
+    const moved = recs.filter((c) => c.stage === 'Transferred to litigation').length;
+    const settled = recs.filter(isSettled).length;
+    const resolved = moved + settled;
+    const rate = resolved >= 10 ? moved / resolved : null;
+    return `
+      <p class="mt-big">${rate == null ? '–' : `${num(rate * 100, 1)}%`}<small> of resolved files</small></p>
+      ${resolved < 10 ? '<p class="mt-sub mt-warn">Too few resolved files in view to give a rate. Try a longer period.</p>' : ''}
+      <p class="mt-sub">${moved} transferred to litigation vs ${settled} settled · ${recs.length ? num((moved / recs.length) * 100, 1) : '–'}% of all cases in view</p>`;
+  }],
+  ['comms', 'Client communication', (recs) => {
+    const t = avg(recs.map((c) => c.touchpoints));
+    const r = avg(recs.map((c) => c.responseHours));
+    const fast = recs.length ? recs.filter((c) => c.responseHours <= 24).length / recs.length : null;
+    return `
+      <div class="mt-pair">
+        <div><p class="mt-big">${num(t, 1)}</p><p class="mt-sub">Touchpoints per case</p></div>
+        <div><p class="mt-big">${num(r, 1)}<small> hrs</small></p><p class="mt-sub">Average response time</p></div>
+      </div>
+      <p class="mt-sub">${fast == null ? '–' : `${num(fast * 100)}%`} of clients answered within 24 hours</p>`;
+  }],
+  ['source', 'Fee and cost per case by marketing source', (recs) => {
+    const rows = DIMENSIONS.source.order.map((s) => {
+      const list = recs.filter((c) => c.source === s);
+      if (!list.length) return null;
+      const fees = list.reduce((a, c) => a + (c.fee || 0), 0);
+      const cost = list.reduce((a, c) => a + c.marketingCost, 0);
+      return [esc(s), `${list.length}`, short(fees / list.length), short(cost / list.length)];
+    }).filter(Boolean);
+    return `${rowsHtml([['', '<span class="mt-h">Cases</span>', '<span class="mt-h">Fee / case</span>', '<span class="mt-h">Cost / case</span>'], ...rows], 3)}
+      <p class="mt-sub">Fee per case counts fees earned so far across every case from that source.</p>`;
+  }],
+];
+
+// ---------- State ----------
+
+const state = {
+  range: presetRange('90'),
+  filters: {},            // field -> array of chosen values (missing = all)
+  sort: { key: 'opened', dir: -1 },
+  metrics: METRICS.map(([k]) => k),
+  limit: 300,             // rows drawn so far; more are added with "Show more"
+};
+const PAGE = 300;
+
+function visible() {
+  const { from, to } = state.range;
+  const rows = RECORDS.filter((c) => c.opened >= from && c.opened <= to
+    && FILTER_FIELDS.every((f) => !state.filters[f] || state.filters[f].includes(c[f])));
+  const { key, dir } = state.sort;
+  const order = DIMENSIONS[key]?.order;
+  return rows.sort((a, b) => {
+    const x = a[key]; const y = b[key];
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;   // blanks last
+    if (y == null) return -1;
+    const c = order ? order.indexOf(x) - order.indexOf(y) : x < y ? -1 : x > y ? 1 : 0;
+    return c * dir;
+  });
+}
+
+// ---------- Rendering ----------
+
+function filterLabel(f) {
+  const sel = state.filters[f];
+  return sel ? `${sel.length} of ${DIMENSIONS[f].order.length}` : 'All';
+}
+
+function multiSelectHtml(id, label, options, chosen, countText) {
+  return `
+    <div class="ms" data-ms="${id}">
+      <button type="button" class="ms-btn${chosen ? ' on' : ''}" aria-haspopup="listbox" aria-expanded="false">
+        <span class="ms-label">${esc(label)}</span><span class="ms-count">${esc(countText)}</span>
+      </button>
+      <div class="ms-pop" hidden>
+        ${options.length > 8 ? `<input type="search" class="ms-search" placeholder="Search ${esc(label.toLowerCase())}…" aria-label="Search ${esc(label)}" />` : ''}
+        <div class="ms-actions"><button type="button" class="pv-link" data-ms-all>Select all</button><button type="button" class="pv-link" data-ms-none>Clear</button></div>
+        <div class="ms-list" role="listbox" aria-multiselectable="true" aria-label="${esc(label)}">
+          ${options.map(([v, text]) => `<label class="ms-opt"><input type="checkbox" value="${esc(v)}" ${!chosen || chosen.includes(v) ? 'checked' : ''} /> <span>${esc(text)}</span></label>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+function filtersHtml() {
+  const active = FILTER_FIELDS.filter((f) => state.filters[f]).length;
+  return `
+    ${FILTER_FIELDS.map((f) => multiSelectHtml(f, DIMENSIONS[f].label, DIMENSIONS[f].order.map((v) => [v, v]), state.filters[f], filterLabel(f))).join('')}
+    ${active ? `<button type="button" class="btn btn-small sh-clear">Clear ${active} filter${active > 1 ? 's' : ''}</button>` : ''}`;
+}
+
+function cell(c, [key, , type]) {
+  const v = c[key];
+  if (type === 'date') return `<td class="nowrap">${dateFmt(v)}</td>`;
+  if (type === 'money') return `<td class="num">${money(v)}</td>`;
+  if (type === 'num') return `<td class="num">${v == null ? '' : num(v)}</td>`;
+  if (type === 'sol') {
+    if (v == null) return '<td class="num sh-muted">Met</td>';
+    const cls = v < 0 ? ' sol-past' : v < 30 ? ' sol-30' : v < 90 ? ' sol-90' : '';
+    return `<td class="num${cls}">${num(v)}</td>`;
+  }
+  if (type === 'num1') return `<td class="num">${v == null ? '' : num(v, 1)}</td>`;
+  return `<td>${esc(v)}</td>`;
+}
+
+function sheetHtml(rows) {
+  const { key, dir } = state.sort;
+  const head = COLUMNS.map(([k, label, type]) => {
+    const sorted = k === key;
+    const aria = sorted ? (dir === 1 ? 'ascending' : 'descending') : 'none';
+    return `<th scope="col" aria-sort="${aria}" class="${type !== 'text' && type !== 'date' ? 'num' : ''}${k === 'id' ? ' sh-sticky' : ''}"><button type="button" data-sort="${k}">${esc(label)}<span class="sh-arrow" aria-hidden="true">${sorted ? (dir === 1 ? '▲' : '▼') : '↕'}</span></button></th>`;
+  }).join('');
+  const body = rows.slice(0, state.limit).map((c, i) => `<tr><td class="sh-rownum" aria-hidden="true">${i + 1}</td>${COLUMNS.map((col) => (col[0] === 'id' ? `<th scope="row" class="sh-sticky">${esc(c.id)}</th>` : cell(c, col))).join('')}</tr>`).join('');
+  return `
+    <table class="sh-table">
+      <caption class="sr">Cases ${esc(rangeLabel(state.range))}, sorted by ${esc(COLUMNS.find((c) => c[0] === key)[1])}</caption>
+      <thead><tr><th class="sh-rownum sh-corner" aria-hidden="true"></th>${head}</tr></thead>
+      <tbody>${body}</tbody>
+    </table>
+    ${rows.length ? '' : '<p class="sh-empty">No cases match this period and these filters.</p>'}
+    ${rows.length > state.limit ? `<div class="sh-more"><span>Showing ${state.limit.toLocaleString('en-US')} of ${rows.length.toLocaleString('en-US')} rows</span><button type="button" class="btn btn-small" data-more>Show ${Math.min(PAGE, rows.length - state.limit).toLocaleString('en-US')} more</button><button type="button" class="btn btn-small" data-all>Show all</button></div>` : ''}`;
+}
+
+function metricsHtml(rows) {
+  const chosen = METRICS.filter(([k]) => state.metrics.includes(k));
+  return `
+    <div class="mt-head">
+      <div>
+        <h3>Metrics</h3>
+        <p class="mt-count"><b>${rows.length.toLocaleString('en-US')}</b> cases in view</p>
+      </div>
+      ${multiSelectHtml('__metrics', 'Show', METRICS.map(([k, t]) => [k, t]), state.metrics.length === METRICS.length ? null : state.metrics, `${state.metrics.length} of ${METRICS.length}`)}
+    </div>
+    ${chosen.map(([k, title, fn]) => `<section class="mt-card" aria-label="${esc(title)}"><h4>${esc(title)}</h4>${fn(rows)}</section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
+    <p class="mt-foot">Calculated from the cases in the spreadsheet: the period and filters apply. Cases count by the date they were opened, so short periods show few settlements yet.</p>`;
+}
+
+// ---------- Mount ----------
+
+export function caseSheetView() {
+  return `
+    <section class="card sh-card" aria-labelledby="sh-title">
+      <div class="card-head">
+        <div>
+          <h2 id="sh-title">Cases</h2>
+          <p class="sub sh-sub"></p>
+        </div>
+        <button type="button" class="btn btn-small sh-csv">Download CSV</button>
+      </div>
+      <div class="sh-range"></div>
+      <div class="sh-filters" role="group" aria-label="Filters"></div>
+      <div class="sh-layout">
+        <div class="sh-main">
+          <p class="sh-meta" aria-live="polite"></p>
+          <div class="sh-scroll" tabindex="0" role="region" aria-label="Cases spreadsheet"></div>
+        </div>
+        <aside class="mt-panel" aria-label="Metrics"></aside>
+      </div>
+      <p class="note">Sample data. These numbers are hypothetical.</p>
+    </section>`;
+}
+
+export function bindCaseSheet(root) {
+  const card = root.querySelector('.sh-card');
+  if (!card) return;
+  const filtersEl = card.querySelector('.sh-filters');
+  const scroll = card.querySelector('.sh-scroll');
+  const panel = card.querySelector('.mt-panel');
+  const meta = card.querySelector('.sh-meta');
+  const sub = card.querySelector('.sh-sub');
+
+  const refresh = (keepLimit = false) => {
+    if (!keepLimit) state.limit = PAGE;
+    const rows = visible();
+    sub.textContent = `Every case opened ${rangeLabel(state.range)}. Click a column to sort.`;
+    meta.textContent = `${rows.length.toLocaleString('en-US')} cases · ${COLUMNS.length} columns${rows.length > state.limit ? ` · first ${state.limit.toLocaleString('en-US')} rows shown, the metrics and CSV use all of them` : ''}`;
+    scroll.innerHTML = sheetHtml(rows);
+    panel.innerHTML = metricsHtml(rows);
+  };
+  const redrawFilters = () => { filtersEl.innerHTML = filtersHtml(); };
+
+  bindDateRange(card.querySelector('.sh-range'), { get: () => state.range, set: (r) => { state.range = r; refresh(); } });
+
+  // ----- Multi-select dropdowns (filters and the metric picker) -----
+  const closeAll = (except) => card.querySelectorAll('.ms').forEach((ms) => {
+    if (ms === except) return;
+    ms.querySelector('.ms-pop').hidden = true;
+    ms.querySelector('.ms-btn').setAttribute('aria-expanded', 'false');
+  });
+
+  const applyMs = (ms) => {
+    const id = ms.dataset.ms;
+    const boxes = [...ms.querySelectorAll('.ms-opt input')];
+    const chosen = boxes.filter((b) => b.checked).map((b) => b.value);
+    const all = chosen.length === boxes.length;
+    if (id === '__metrics') {
+      state.metrics = chosen;
+      ms.querySelector('.ms-count').textContent = `${chosen.length} of ${boxes.length}`;
+      ms.querySelector('.ms-btn').classList.toggle('on', !all);
+      panel.querySelectorAll('.mt-card, .mt-none, .mt-foot').forEach((n) => n.remove());
+      const rows = visible();
+      const tmp = document.createElement('div');
+      tmp.innerHTML = metricsHtml(rows);
+      tmp.querySelectorAll('.mt-card, .mt-none, .mt-foot').forEach((n) => panel.appendChild(n));
+      return;
+    }
+    if (all) delete state.filters[id]; else state.filters[id] = chosen;
+    ms.querySelector('.ms-count').textContent = filterLabel(id);
+    ms.querySelector('.ms-btn').classList.toggle('on', !all);
+    const active = FILTER_FIELDS.filter((f) => state.filters[f]).length;
+    let clear = filtersEl.querySelector('.sh-clear');
+    if (active && !clear) { filtersEl.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-small sh-clear"></button>'); clear = filtersEl.querySelector('.sh-clear'); }
+    if (clear) { if (active) clear.textContent = `Clear ${active} filter${active > 1 ? 's' : ''}`; else clear.remove(); }
+    refresh();
+  };
+
+  card.addEventListener('click', (e) => {
+    const btn = e.target.closest('.ms-btn');
+    if (btn) {
+      const ms = btn.closest('.ms');
+      const pop = ms.querySelector('.ms-pop');
+      const opening = pop.hidden;
+      closeAll(ms);
+      pop.hidden = !opening;
+      btn.setAttribute('aria-expanded', String(opening));
+      if (opening) {
+        // Keep the list inside the window.
+        pop.style.transform = '';
+        const r = pop.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
+        // Rects are in zoomed pixels, the transform is not, so undo the site zoom.
+        const scale = r.width / pop.offsetWidth || 1;
+        const shift = r.right > vw - 8 ? vw - 8 - r.right : 0;
+        pop.style.transform = `translateX(${Math.max(shift, 8 - r.left) / scale}px)`;
+        (pop.querySelector('.ms-search') || pop.querySelector('input'))?.focus();
+      }
+      return;
+    }
+    const all = e.target.closest('[data-ms-all], [data-ms-none]');
+    if (all) {
+      const ms = all.closest('.ms');
+      ms.querySelectorAll('.ms-opt input').forEach((b) => { if (!b.closest('.ms-opt').hidden) b.checked = all.hasAttribute('data-ms-all'); });
+      applyMs(ms);
+      return;
+    }
+    if (e.target.closest('.sh-clear')) { state.filters = {}; redrawFilters(); refresh(); return; }
+    const sort = e.target.closest('[data-sort]');
+    if (sort) {
+      const k = sort.dataset.sort;
+      state.sort = state.sort.key === k ? { key: k, dir: -state.sort.dir } : { key: k, dir: COLUMNS.find((c) => c[0] === k)[2] === 'text' ? 1 : -1 };
+      refresh();
+      card.querySelector(`[data-sort="${k}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.closest('.sh-csv')) { saveCsv(); return; }
+    if (e.target.closest('[data-more]')) { const top = scroll.scrollTop; state.limit += PAGE; refresh(true); scroll.scrollTop = top; return; }
+    if (e.target.closest('[data-all]')) { const top = scroll.scrollTop; state.limit = Infinity; refresh(true); scroll.scrollTop = top; }
+  });
+
+  card.addEventListener('change', (e) => {
+    const ms = e.target.closest('.ms');
+    if (ms && e.target.matches('.ms-opt input')) applyMs(ms);
+  });
+
+  card.addEventListener('input', (e) => {
+    if (!e.target.matches('.ms-search')) return;
+    const q = e.target.value.trim().toLowerCase();
+    e.target.closest('.ms').querySelectorAll('.ms-opt').forEach((o) => { o.hidden = q && !o.textContent.toLowerCase().includes(q); });
+  });
+
+  card.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const ms = e.target.closest('.ms');
+    if (ms && !ms.querySelector('.ms-pop').hidden) { e.stopPropagation(); closeAll(); ms.querySelector('.ms-btn').focus(); }
+  });
+
+  const outside = (e) => {
+    if (!card.isConnected) { document.removeEventListener('mousedown', outside); return; }
+    if (!e.target.closest('.ms')) closeAll();
+  };
+  document.addEventListener('mousedown', outside);
+
+  function saveCsv() {
+    const text = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : v);
+    downloadCsv(`cases-${new Date().toISOString().slice(0, 10)}.csv`, COLUMNS.map(([, l]) => l), visible().map((c) => COLUMNS.map(([k]) => text(c[k]))));
+  }
+
+  redrawFilters();
+  refresh();
+}
