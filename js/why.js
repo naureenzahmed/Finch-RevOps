@@ -15,7 +15,14 @@ const WHY = {
   accounts: 'This page demonstrates the leads at a company level rather than an individual level. This will also help run analytics for activity mapping across the different companies that Finch is reaching out to, in order to draw better conclusions about the sales cycle, market trends, and activity within the ICP.',
   matrix: 'This page will allow you to see a heat map of the territories that we’re going after and where there are potential leads for Finch’s growth. We can segment it with different filters to understand what profile of company we should outreach to next for the highest hit rates. We can see the different correlations and qualifications that will allow us to maximize the opportunity. Then we can see what each GTM lead is accomplishing so that we can fill in any gaps in strategy and in location by state.',
   enrichment: 'This page allows everyone to have a full view of the information that we do have and quick access to mass-enrolling people into different sequences, whether it’s on email or LinkedIn. This will also allow the team to see what level of capacity their accounts are at to better optimize for the largest outreach.',
-  performance: 'This page tracks how the overall strategy is working and if it’s leading to any results in meetings booked, contracting, pricing discussions, negotiations, and sales.',
+  performance: `<p>This page tracks how the overall strategy is working and if it is leading to any results in engagement through MQLs, SQLs, meetings booked, discovery meetings, security meetings, pricing meetings, contract review, negotiations, sales and expected revenue.</p>
+    <p>It also shows:</p>
+    <ul>
+      <li>Any correlation between the fields</li>
+      <li>How the accounts we’re reaching out to are changing in terms of awareness and engagement</li>
+      <li>What the GTM activity is across the team, and who we are meeting</li>
+      <li>Discovery meetings and what earned them, to better understand how the top of funnel is being increased</li>
+    </ul>`,
   admin: `<p>This page allows for easy connections among the other software used within the company, as well as having a full-picture view of:</p>
       <ul>
         <li>What accounts are linked to what</li>

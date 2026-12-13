@@ -27,8 +27,8 @@ const BANDS = {
   searches: { label: 'Google searches', bands: [['None', 0], ['1', 1], ['2 or more', Infinity]] },
   social: { label: 'Interaction with a social media post', bands: [['None', 0], ['1', 1], ['2 or more', Infinity]] },
 };
-// What the table can add up. MQL and SQL count the times an account was marked as one.
-const VALUES = { meetings: 'Meetings booked', mql: 'MQL', sql: 'SQL' };
+// What the table can add up, in the order "Why this is built" lists them. MQL and SQL count the times an account was marked as one.
+const VALUES = { mql: 'MQL', sql: 'SQL', meetings: 'Meetings booked' };
 // Where each account is now, the same as on Accounts. Unlike the rest, it does not depend on the period.
 const NO_STATUS = 'No status';
 // The SaaS price on the home page, $200 per user per month, for a year.
