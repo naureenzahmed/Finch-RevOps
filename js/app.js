@@ -59,7 +59,6 @@ function route() {
 const HOME_CARDS = [
   { label: 'Sales Operations', href: '#sales-queue', bird: 'reading-chart', notes: 'finch-card-gtm', about: ABOUT.sales },
   { label: 'Revenue Operations', href: '#revenue', bird: 'giving-presentation', notes: 'finch-card-revenue', about: ABOUT.revenue },
-  { label: 'Deck Builder', href: '#deck', bird: 'reviewing-presentation', notes: 'finch-card-deck', about: ABOUT.deck },
 ];
 
 // The link stretches over the whole box in css, with the notes above it so they can be typed in.
@@ -87,7 +86,10 @@ function render() {
     root.innerHTML = `
       <header class="topbar">${siteLogo()}</header>
       <div class="home">
-        <h1 class="home-title">Finch Sales and Revenue Operations Platform Prototype</h1>
+        <div class="home-head">
+          ${birdIcon('reviewing-presentation')}
+          <h1 class="home-title">Finch Sales and Revenue Operations Platform Prototype</h1>
+        </div>
         ${whyHtml('home')}
         ${HOME_CARDS.map(homeCard).join('')}
         ${assumptionsView({ stack: true })}

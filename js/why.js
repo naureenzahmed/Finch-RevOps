@@ -4,12 +4,11 @@
 export const ABOUT = {
   sales: 'Sales Operations houses all the workflows and automations to go to market on outbound.',
   revenue: 'Revenue Operations holds all the work for maintaining and reporting done for our current clients, their account expansions, and how we can upsell for our services further through the new product launches, as well as supporting them to intake more cases.',
-  deck: 'For Deck Builder, this allows building all the external-facing material in the form of slide decks, one-pagers, and others.',
 };
 
 const WHY = {
   // Finch RevOps
-  home: [ABOUT.sales, ABOUT.revenue, ABOUT.deck].join('</p><p>'),
+  home: [ABOUT.sales, ABOUT.revenue].join('</p><p>'),
   deck: 'Decks get rebuilt from scratch for every meeting. This is the place for building them alongside the account and revenue information they draw on. The builder itself is still to come.',
 
   // Sales Operations
@@ -18,7 +17,12 @@ const WHY = {
   matrix: 'This page will allow you to see a heat map of the territories that we’re going after and where there are potential leads for Finch’s growth. We can segment it with different filters to understand what profile of company we should outreach to next for the highest hit rates. We can see the different correlations and qualifications that will allow us to maximize the opportunity. Then we can see what each GTM lead is accomplishing so that we can fill in any gaps in strategy and in location by state.',
   enrichment: 'This page allows everyone to have a full view of the information that we do have and quick access to mass-enrolling people into different sequences, whether it’s on email or LinkedIn. This will also allow the team to see what level of capacity their accounts are at to better optimize for the largest outreach.',
   performance: 'Activity alone does not show whether it is working. This tracks how accounts are moving, stage by stage and rep by rep, and what is earning meetings, so the team can do more of what works.',
-  admin: 'Every other page is only as good as the data behind it. This shows connected software, who is sending and data quality in one place, so problems are caught before they mislead anyone.',
+  admin: `<p>This page allows for easy connections among the other software used within the company, as well as having a full-picture view of:</p>
+      <ul>
+        <li>What accounts are linked to what</li>
+        <li>The quality of the data</li>
+        <li>How much we need to enrich, and a flag if our outbound issues are more of an administrative oversight</li>
+      </ul>`,
 
   // Revenue Operations
   'revenue-home': 'A forecast is only useful if people trust what is behind it. This sets out the pricing and fee assumptions up front, so everyone reads the revenue numbers the same way.',
@@ -34,6 +38,6 @@ export function whyHtml(page) {
   return `
     <section class="why" aria-labelledby="why-title">
       <h2 id="why-title">Why this is built</h2>
-      <p>${WHY[page]}</p>
+      ${WHY[page].startsWith('<') ? WHY[page] : `<p>${WHY[page]}</p>`}
     </section>`;
 }
