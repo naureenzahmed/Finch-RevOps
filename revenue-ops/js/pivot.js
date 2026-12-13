@@ -669,7 +669,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
   return { view, bind };
 }
 
-// The fields in the pivot table, by what they tell you. The rest of DIMENSIONS is only in the spreadsheet
+// The fields in the Case Analysis Table, by what they tell you. The rest of DIMENSIONS is only in the spreadsheet
 // below it: those fields either repeat one of these (the case type already gives the theory of liability,
 // liability basis and kind of defendant) or are the same for nearly every case (court, claim type, procedure).
 const SECTIONS = {
@@ -689,6 +689,8 @@ const cases = createPivot({
   measures: MEASURES,
   start: { filterFields: ['stage', 'source'], rows: ['practiceGroup'], cols: ['valueTier'], value: { measure: 'cases', agg: 'count' } },
   noun: 'cases',
+  title: 'Case Analysis Table',
+  fieldsTitle: 'Case Analysis Table fields',
   intro: 'Slice personal injury cases by the kind of case, how strong it is, how far along it is, and where it came from and who is handling it, the way you would in Excel',
   note: 'Sample data. These numbers are hypothetical.',
   topNote: 'This is auto-generated based on backend calculations of the correlations between the different groups, and is constantly updated with every new case added to our CRM.',

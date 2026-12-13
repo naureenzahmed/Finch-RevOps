@@ -1,5 +1,5 @@
 // All cases and Cases by phase, at the top of Activity Mapping by Cases: the totals, then how many cases
-// sit in each phase and what they are worth. Picking a phase shows its cases in the spreadsheet below.
+// sit in each phase and what they are worth. Picking a phase shows its cases in the spreadsheet.
 
 import { RECORDS, DIMENSIONS, SETTLED_STAGES } from './cases-data.js';
 
@@ -46,7 +46,7 @@ const phasesHtml = (picked) => `
       ${PHASES.map((p) => `<span style="width:${(worth(p.cases) / worth(RECORDS)) * 100}%;background:${p.color}" title="${p.label}: ${money(worth(p.cases))}"></span>`).join('')}
     </div>`;
 
-export function casePhasesView() {
+export function allCasesView() {
   return `
     <section class="card">
       <div class="card-head">
@@ -56,13 +56,16 @@ export function casePhasesView() {
         </div>
       </div>
       ${kpisHtml()}
-    </section>
+    </section>`;
+}
 
+export function casePhasesView() {
+  return `
     <section class="card">
       <div class="card-head">
         <div>
           <h2>Cases by phase</h2>
-          <p class="sub">The number of cases and their value at each phase. Pick a phase to see its cases in the spreadsheet below.</p>
+          <p class="sub">The number of cases and their value at each phase. Pick a phase to see its cases in the spreadsheet at the bottom of the page.</p>
         </div>
       </div>
       <div class="cs-phase-wrap">${phasesHtml()}</div>

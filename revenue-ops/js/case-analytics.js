@@ -1,4 +1,4 @@
-// Pull analytics, above the Cases spreadsheet on Activity Mapping: type what to compare and get it
+// Pull analytics, on Activity Mapping by Cases: type what to compare and get it
 // back from all of the cases. The box is the one on Accounts (js/analytics.js), and it reads questions
 // the same way as the one above Customers (customer-analytics.js): it looks for words it knows, and
 // says so when it doesn't know one. It is not an AI and never guesses.

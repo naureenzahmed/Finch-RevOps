@@ -80,12 +80,12 @@ const WHY = {
     ],
   },
   'revenue-activity': {
-    goal: 'Know which cases bring in revenue, and which firms to go after.',
+    goal: 'Know which cases bring in revenue, allowing us to target the right firms, cover the gaps in different states, and understand where our clients see the most value from the Finch product.',
     points: [
-      ['Correlations across every case', 'We target the right firms'],
+      ['Correlations across every case', 'We target the firms with the right types of cases'],
       ['Our case types compared to the market', 'We close gaps in our coverage'],
-      ['Every case, one by one', 'Quick answers on any case'],
-      ['Time and resources from intake to litigation', 'Faster, leaner operations'],
+      ['Every case, one by one', 'We understand all the factors that allow us to bring the most value to each case'],
+      ['Time and resources from intake to litigation', 'We reach scale faster, with leaner operations and better resource allocation to drive impact on our revenue'],
     ],
   },
   'revenue-users': {

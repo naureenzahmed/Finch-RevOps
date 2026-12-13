@@ -1,7 +1,7 @@
-// Cases spreadsheet on Activity mapping: every case as a row, with the period
-// picker (30/90/180/360 days, YTD or From/To dates) and multi-select filter
-// dropdowns on top, and a metrics panel on the right that recalculates from
-// whatever the filters leave in view.
+// Three sections of Activity Mapping by Cases that share one period and one set of filters: Metrics,
+// Timeline metrics, and the Cases spreadsheet with every case as a row. The period picker (30/90/180/360
+// days, YTD or From/To dates) and the multi-select filters are in both Metrics and Cases, since the two
+// are far apart on the page, and a change in one shows in the other.
 
 import { RECORDS, DIMENSIONS, SETTLED_STAGES, PARALEGALS, TIMELINE } from './cases-data.js';
 import { bindDateRange, presetRange, rangeLabel } from './date-range.js';
@@ -292,18 +292,43 @@ function sheetHtml(rows) {
 function metricsHtml(rows) {
   const chosen = METRICS.filter(([k]) => state.metrics.includes(k));
   return `
-    <div class="mt-head">
-      <div>
-        <h3>Metrics</h3>
-        <p class="mt-count"><b>${rows.length.toLocaleString('en-US')}</b> cases in view</p>
-      </div>
-      ${multiSelectHtml('__metrics', 'Show', METRICS.map(([k, t]) => [k, t]), state.metrics.length === METRICS.length ? null : state.metrics, `${state.metrics.length} of ${METRICS.length}`)}
-    </div>
-    ${chosen.map(([k, title, fn]) => `<section class="mt-card" data-metric="${k}" aria-label="${esc(title)}"><h4>${esc(title)}</h4><div class="mt-body">${fn(rows)}</div></section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
-    <p class="mt-foot">These are calculated from the cases in the spreadsheet, so the period and filters apply here too. Cases are counted by the date they were opened, so shorter periods will only show a few settlements.</p>`;
+    ${chosen.map(([k, title, fn]) => `<section class="mt-card" data-metric="${k}" aria-label="${esc(title)}"><h3>${esc(title)}</h3><div class="mt-body">${fn(rows)}</div></section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
+    <p class="mt-foot">The period and filters above also apply to the Cases spreadsheet at the bottom of the page. Cases are counted by the date they were opened, so shorter periods will only show a few settlements.</p>`;
 }
 
 // ---------- Mount ----------
+
+const controlsHtml = (label) => `
+      <div class="sh-range"></div>
+      <div class="sh-filters" role="group" aria-label="${label}"></div>`;
+
+export function metricsView() {
+  return `
+    <section class="card mt-section" aria-labelledby="mt-title">
+      <div class="card-head">
+        <div>
+          <h2 id="mt-title">Metrics</h2>
+          <p class="sub mt-count" aria-live="polite"></p>
+        </div>
+        ${multiSelectHtml('__metrics', 'Show', METRICS.map(([k, t]) => [k, t]), state.metrics.length === METRICS.length ? null : state.metrics, `${state.metrics.length} of ${METRICS.length}`)}
+      </div>
+      ${controlsHtml('Filters for the metrics')}
+      <div class="mt-panel"></div>
+    </section>`;
+}
+
+export function timelineView() {
+  return `
+    <section class="card tl" aria-labelledby="tl-title">
+      <div class="card-head">
+        <div>
+          <h2 id="tl-title">Timeline metrics</h2>
+          <p class="sub">How long each step takes, from intake to settlement</p>
+        </div>
+      </div>
+      <div class="tl-body"></div>
+    </section>`;
+}
 
 export function caseSheetView() {
   return `
@@ -315,16 +340,9 @@ export function caseSheetView() {
         </div>
         <button type="button" class="btn btn-small sh-csv">Download CSV</button>
       </div>
-      <div class="sh-range"></div>
-      <div class="sh-filters" role="group" aria-label="Filters"></div>
-      <div class="sh-layout">
-        <div class="sh-main">
-          <p class="sh-meta" aria-live="polite"></p>
-          <div class="sh-scroll" tabindex="0" role="region" aria-label="Cases spreadsheet"></div>
-        </div>
-        <aside class="mt-panel" aria-label="Metrics"></aside>
-      </div>
-      <section class="tl" aria-labelledby="tl-title"><h3 id="tl-title" data-toc="Timeline metrics">Timeline metrics</h3><div class="tl-body"></div></section>
+      ${controlsHtml('Filters for the spreadsheet')}
+      <p class="sh-meta" aria-live="polite"></p>
+      <div class="sh-scroll" tabindex="0" role="region" aria-label="Cases spreadsheet"></div>
       <p class="note">Sample data. These numbers are hypothetical.</p>
     </section>`;
 }
@@ -332,10 +350,13 @@ export function caseSheetView() {
 export function bindCaseSheet(root) {
   const card = root.querySelector('.sh-card');
   if (!card) return;
-  const filtersEl = card.querySelector('.sh-filters');
+  const metricsCard = root.querySelector('.mt-section');
+  const cards = [metricsCard, card]; // the two with the period and filters
+  const filterBars = cards.map((c) => c.querySelector('.sh-filters'));
   const scroll = card.querySelector('.sh-scroll');
-  const panel = card.querySelector('.mt-panel');
-  const timeline = card.querySelector('.tl-body');
+  const panel = metricsCard.querySelector('.mt-panel');
+  const count = metricsCard.querySelector('.mt-count');
+  const timeline = root.querySelector('.tl-body');
   const meta = card.querySelector('.sh-meta');
   const sub = card.querySelector('.sh-sub');
 
@@ -347,6 +368,7 @@ export function bindCaseSheet(root) {
     sub.textContent = `Every case opened ${rangeLabel(state.range)}. Click a column to sort.`;
     meta.textContent = `${rows.length.toLocaleString('en-US')} cases · ${COLUMNS.length} columns${rows.length > state.limit ? ` · first ${state.limit.toLocaleString('en-US')} rows shown, the metrics and CSV use all of them` : ''}`;
     scroll.innerHTML = sheetHtml(rows);
+    count.textContent = `${rows.length.toLocaleString('en-US')} cases opened ${rangeLabel(state.range)}`;
     panel.innerHTML = metricsHtml(rows);
     timeline.innerHTML = timelineHtml();
     changed();
@@ -356,12 +378,16 @@ export function bindCaseSheet(root) {
     body.innerHTML = columnHtml(visible());
     body.querySelector(focus)?.focus({ preventScroll: true });
   };
-  const redrawFilters = () => { filtersEl.innerHTML = filtersHtml(); };
+  // The one being used is left alone, so its open list stays open.
+  const redrawFilters = (except) => filterBars.forEach((bar) => { if (bar !== except) bar.innerHTML = filtersHtml(); });
 
-  const redrawRange = bindDateRange(card.querySelector('.sh-range'), { get: () => state.range, set: (r) => { state.range = r; refresh(); } });
+  const redrawRanges = cards.map((c, i) => bindDateRange(c.querySelector('.sh-range'), {
+    get: () => state.range,
+    set: (r) => { state.range = r; redrawRanges[1 - i](); refresh(); },
+  }));
 
   // ----- Multi-select dropdowns (filters and the metric picker) -----
-  const closeAll = (except) => card.querySelectorAll('.ms').forEach((ms) => {
+  const closeAll = (except) => cards.flatMap((c) => [...c.querySelectorAll('.ms')]).forEach((ms) => {
     if (ms === except) return;
     ms.querySelector('.ms-pop').hidden = true;
     ms.querySelector('.ms-btn').setAttribute('aria-expanded', 'false');
@@ -376,24 +402,24 @@ export function bindCaseSheet(root) {
       state.metrics = chosen;
       ms.querySelector('.ms-count').textContent = `${chosen.length} of ${boxes.length}`;
       ms.querySelector('.ms-btn').classList.toggle('on', !all);
-      panel.querySelectorAll('.mt-card, .mt-none, .mt-foot').forEach((n) => n.remove());
-      const rows = visible();
-      const tmp = document.createElement('div');
-      tmp.innerHTML = metricsHtml(rows);
-      tmp.querySelectorAll('.mt-card, .mt-none, .mt-foot').forEach((n) => panel.appendChild(n));
+      panel.innerHTML = metricsHtml(visible());
       return;
     }
     if (all) delete state.filters[id]; else state.filters[id] = chosen;
     ms.querySelector('.ms-count').textContent = filterLabel(id);
     ms.querySelector('.ms-btn').classList.toggle('on', !all);
     const active = FILTER_FIELDS.filter((f) => state.filters[f]).length;
-    let clear = filtersEl.querySelector('.sh-clear');
-    if (active && !clear) { filtersEl.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-small sh-clear"></button>'); clear = filtersEl.querySelector('.sh-clear'); }
+    const bar = ms.closest('.sh-filters');
+    let clear = bar.querySelector('.sh-clear');
+    if (active && !clear) { bar.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-small sh-clear"></button>'); clear = bar.querySelector('.sh-clear'); }
     if (clear) { if (active) clear.textContent = `Clear ${active} filter${active > 1 ? 's' : ''}`; else clear.remove(); }
+    redrawFilters(bar);
     refresh();
   };
 
-  card.addEventListener('click', (e) => {
+  const on = (type, fn) => cards.forEach((c) => c.addEventListener(type, fn));
+
+  on('click', (e) => {
     const btn = e.target.closest('.ms-btn');
     if (btn) {
       const ms = btn.closest('.ms');
@@ -437,19 +463,19 @@ export function bindCaseSheet(root) {
     if (e.target.closest('[data-all]')) { const top = scroll.scrollTop; state.limit = Infinity; refresh(true); scroll.scrollTop = top; }
   });
 
-  card.addEventListener('change', (e) => {
+  on('change', (e) => {
     if (e.target.matches('[data-column]')) { state.column = e.target.value; state.columnAll = false; redrawColumn('[data-column]'); return; }
     const ms = e.target.closest('.ms');
     if (ms && e.target.matches('.ms-opt input')) applyMs(ms);
   });
 
-  card.addEventListener('input', (e) => {
+  on('input', (e) => {
     if (!e.target.matches('.ms-search')) return;
     const q = e.target.value.trim().toLowerCase();
     e.target.closest('.ms').querySelectorAll('.ms-opt').forEach((o) => { o.hidden = q && !o.textContent.toLowerCase().includes(q); });
   });
 
-  card.addEventListener('keydown', (e) => {
+  on('keydown', (e) => {
     if (e.key !== 'Escape') return;
     const ms = e.target.closest('.ms');
     if (ms && !ms.querySelector('.ms-pop').hidden) { e.stopPropagation(); closeAll(); ms.querySelector('.ms-btn').focus(); }
@@ -476,7 +502,7 @@ export function bindCaseSheet(root) {
     showStage(stage) {
       state.filters = stage ? { stage: [stage] } : {};
       state.range = stage ? { preset: null, from: RECORDS[RECORDS.length - 1].opened, to: presetRange('30').to } : presetRange('90');
-      redrawRange();
+      redrawRanges.forEach((redraw) => redraw());
       redrawFilters();
       refresh();
       if (stage) card.scrollIntoView({ block: 'start' }); // a jump, since it is a long way down the page
