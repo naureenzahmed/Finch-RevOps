@@ -302,6 +302,8 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
     account.delta = rand() < 0.5 ? int(3, 10) : 0;
     account.deltaTag = pick(['website intent', 'pricing page', 'webinar signup', 'case study download']);
     if (rand() < 0.2) { account.visits = 0; account.highIntent = 0; account.delta = 0; }
+    // Recent points are part of the total, and what is left must be a score the rules allow (see points.js).
+    if (account.delta && points - account.delta < 2) account.delta = points;
   } else if (kind === 'quiet') {
     account.wasStage = pick(['Engaged', 'Aware']);
     account.wasPoints = account.wasStage === 'Engaged' ? int(12, 20) : int(4, 11);
@@ -326,6 +328,27 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
   // Something the account did recently with our email, if anything.
   if (kind !== 'cold' || account.history || rand() < 0.03) {
     if (rand() < 0.75) account.activity = { what: pick(['Opened an email', 'Opened an email', 'Clicked an email', 'Replied to an email']), daysAgo: int(0, 29) };
+  }
+
+  // Points but nothing recent behind them is not intent. An account that got somewhere before
+  // went quiet; otherwise nobody has started on it. Uses idx, not rand(), so other accounts stay the same.
+  if (kind === 'intent' && !account.visits) {
+    if (points >= 12 || account.activity) {
+      const now = idx % Math.min(5, points);
+      Object.assign(account, {
+        kind: 'quiet',
+        points: now,
+        stage: now >= 3 ? 'Aware' : 'Unaware',
+        wasStage: stage,
+        wasPoints: points,
+        wasDaysAgo: 3 + ((idx * 7) % 38),
+        drop: points - now,
+        dropTags: ['website intent'],
+        wasQualified: idx % 5 < 2,
+      });
+    } else {
+      account.kind = 'cold';
+    }
   }
 
   // Previous stage, for "moved up".

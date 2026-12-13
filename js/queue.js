@@ -1,7 +1,7 @@
 import { ACCOUNTS, ACCOUNT_BY_ID, ME, fmtDate, isoDate } from './data.js';
 import { load, save } from './store.js';
 import { companyLink } from './companyPanel.js';
-import { openCall, openCampaigns, openSnooze, localIso, fromIso, inDays } from './queueDialogs.js';
+import { openCall, openCampaigns, openPoints, openSnooze, localIso, fromIso, inDays } from './queueDialogs.js';
 import { whyHtml } from './why.js';
 
 const SHARE = '<svg class="share" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="13.5" cy="4" r="2"/><circle cx="4.5" cy="9" r="2"/><circle cx="13.5" cy="14" r="2"/><path d="m6.3 8 5.4-3M6.3 10l5.4 3"/></svg>';
@@ -21,6 +21,9 @@ function isSnoozed(mem, id) {
 }
 
 const ui = { book: 'mine', shown: {} };
+
+// The person to reach at an account. This list shows a stand-in name with their real job title.
+const leadOf = (a) => ({ ...a.people[0], name: 'Lead name' });
 
 export function renderQueue(el, { search, toast }) {
   const mem = load();
@@ -90,9 +93,10 @@ export function renderQueue(el, { search, toast }) {
     save(mem);
     redraw();
   }));
+  el.querySelectorAll('[data-points]').forEach((b) => b.addEventListener('click', () => openPoints(ACCOUNT_BY_ID.get(b.dataset.points))));
   el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
     const a = ACCOUNT_BY_ID.get(b.dataset.id);
-    const p = a.people[0];
+    const p = leadOf(a);
     const { act } = b.dataset;
     if (act === 'call') {
       openCall(a, p, (from) => toast(`Call to ${p.name} from ${from} (sample data, no call placed)`));
@@ -147,16 +151,17 @@ function lastEnrolled(mem, p, channel, fromData) {
   return d ? ` <span class="sub">last enrolled ${fmtDate(d)}</span>` : '';
 }
 
+const pointsButton = (a, n, cls) => `<button class="${cls}" type="button" data-points="${a.id}" aria-haspopup="dialog" title="See how these points add up">${n} pts</button>`;
+
 function card(a, i, mem) {
-  const p = a.people[0];
+  const p = leadOf(a);
   const done = mem.done[a.id];
   const right = a.kind === 'quiet'
     ? `<span class="chip outline">Re-engage${a.wasQualified ? ' · was qualified' : ''}</span>`
-    : `<span class="badge ${a.stage}">${a.stage}</span><span class="pts">${a.points} pts</span>`;
+    : `<span class="badge ${a.stage}">${a.stage}</span>${pointsButton(a, a.points, 'pts')}`;
 
   const chips = [
     a.unsequenced ? `<span class="chip amber">${a.unsequenced} of ${a.people.length} mapped people not in a recent sequence</span>` : '',
-    a.emptySeats ? `<span class="chip dashed">${a.emptySeats} committee seat${a.emptySeats > 1 ? 's' : ''} still empty</span>` : '',
   ].join('');
 
   return `
@@ -201,14 +206,15 @@ function body(a) {
     if (a.visits) lines.push(`<li>${a.visits} visit${a.visits > 1 ? 's' : ''} in the last 30 days, the most recent ${isoDate(a.lastVisit)}</li>`);
     if (a.highIntent) lines.push(`<li>${a.highIntent} high-intent view${a.highIntent > 1 ? 's' : ''} in the window, the most recent ${isoDate(a.lastVisit)}</li>`);
     const delta = a.delta ? `<p><b>+${a.delta} points</b> in the last 14 days, after <span class="chip teal">${a.deltaTag}</span></p>` : '';
-    if (!lines.length && !delta) return '<p>Scored above Unaware with nothing specific to point at. Worth a look before calling.</p>';
     return `${delta}${lines.length ? `<ul>${lines.join('')}</ul>` : ''}`;
   }
   if (a.kind === 'quiet') {
     const tags = a.dropTags.map((t) => `<span class="chip amber">${t}</span>`).join(' and ');
     return `
-      <p>Was ${a.wasStage}, ${a.wasPoints} pts, ${a.wasDaysAgo} days ago</p>
+      <p>Was ${a.wasStage}, ${pointsButton(a, a.wasPoints, 'link-btn')}, ${a.wasDaysAgo} days ago</p>
       <p><b>−${a.drop} points</b> in the last 14 days, gone quiet on ${tags} ${a.wasStage} → ${a.stage}</p>`;
   }
-  return '<p>No visits or replies yet. Nobody here is in a sequence.</p>';
+  return a.points
+    ? '<p>Some early engagement, but nobody has worked this account yet.</p>'
+    : '<p>No visits or replies yet. Nobody here is in a sequence.</p>';
 }

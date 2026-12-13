@@ -114,6 +114,9 @@ button, select, input { font: inherit; color: inherit; }
 .badge.Aware { background: var(--aware-bg); color: var(--aware-fg); }
 .badge.Unaware { background: var(--unaware-bg); color: var(--unaware-fg); }
 .pts { border: 1px solid var(--line); border-radius: 999px; padding: 2px 11px; font-size: 15px; }
+button.pts { background: none; color: inherit; font-family: inherit; cursor: pointer; }
+button.pts:hover { border-color: var(--ink); }
+button.pts:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .chip { display: inline-block; border-radius: 999px; padding: 2px 12px; font-size: 15px; }
 .chip.amber { background: var(--amber-bg); color: var(--amber-fg); }
 .chip.dashed { border: 1px dashed #a9b0ad; color: var(--muted); }
@@ -159,6 +162,7 @@ button, select, input { font: inherit; color: inherit; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .done-note { color: var(--muted); font-size: 14px; }
 .link-btn { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); font-size: 14px; }
+.qbody .link-btn { font: inherit; color: inherit; }
 .snoozed { color: var(--muted); font-size: 15px; margin: 10px 0 0; }
 
 /* ---------- Queue pop-ups ---------- */
@@ -168,6 +172,15 @@ button, select, input { font: inherit; color: inherit; }
 }
 .q-dialog::backdrop { background: rgba(20,30,32,.35); }
 .q-dialog form { padding: 26px 28px 24px; }
+.q-points { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.q-points th, .q-points td { padding: 12px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400; vertical-align: top; }
+.q-points th:first-child { text-align: left; }
+.q-points td, .q-points thead th + th { padding-left: 20px; }
+.q-points thead th { border-top: 0; padding: 0 0 8px; font-size: 14px; color: var(--muted); }
+.q-points small { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); }
+.q-points .none { color: var(--muted); }
+.q-points tfoot th, .q-points tfoot td { font-weight: 600; }
+.q-points .lost th, .q-points .lost td { font-weight: 400; }
 .q-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .q-head h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
 .q-who { color: var(--muted); font-size: 15px; margin: 2px 0 0; }

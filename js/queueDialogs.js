@@ -1,6 +1,7 @@
 import { slotById, fmtDate } from './data.js';
+import { SCORING, pointsFor } from './points.js';
 
-// The pop-ups behind the Queue's buttons: Call, Email sequence, LinkedIn sequence and Snooze.
+// The pop-ups behind the Queue's buttons: Call, Email sequence, LinkedIn sequence, Snooze and points.
 // Each calls onContinue with what was picked, and does nothing if it is closed instead.
 
 /* ---------- Dates, in the viewer's own time zone ---------- */
@@ -13,6 +14,7 @@ export function inDays(n) {
 const daysUntil = (d) => Math.round((d - inDays(0)) / 864e5);
 
 /* ---------- Shared pop-up ---------- */
+// Without onContinue it is only for reading, so it has a single Close button.
 function openDialog({ title, who, body, onContinue }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'q-dialog';
@@ -25,8 +27,8 @@ function openDialog({ title, who, body, onContinue }) {
       </div>
       ${body}
       <div class="q-foot">
-        <button class="btn" type="button" data-cancel>Cancel</button>
-        <button class="btn dark" type="submit" disabled>Continue</button>
+        ${onContinue ? `<button class="btn" type="button" data-cancel>Cancel</button>
+        <button class="btn dark" type="submit" disabled>Continue</button>` : '<button class="btn dark" type="button" data-cancel>Close</button>'}
       </div>
     </form>`;
   document.body.appendChild(dlg);
@@ -36,7 +38,7 @@ function openDialog({ title, who, body, onContinue }) {
   dlg.querySelector('[data-cancel]').addEventListener('click', close);
   // A press that starts on the backdrop closes it; dragging out of a field does not.
   dlg.addEventListener('mousedown', (e) => { if (e.target === dlg) close(); });
-  dlg.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); close(); onContinue(); });
+  dlg.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); close(); onContinue?.(); });
   window.addEventListener('hashchange', close);
   dlg.addEventListener('close', () => { window.removeEventListener('hashchange', close); dlg.remove(); });
   dlg.showModal();
@@ -93,6 +95,36 @@ export function openCampaigns(channel, a, p, onContinue) {
     onContinue: () => onContinue(picked.name),
   });
   dlg.addEventListener('change', (e) => { picked = list[e.target.value]; ready(true); });
+}
+
+/* ---------- How the points add up ---------- */
+const plural = (n) => `${n} point${n === 1 ? '' : 's'}`;
+
+export function openPoints(a) {
+  // A company that went quiet shows the points it had before that.
+  const before = a.kind === 'quiet';
+  const total = before ? a.wasPoints : a.points;
+  // Points the card says were added lately get a row of their own; the rest come from SCORING.
+  const recent = before ? 0 : a.delta || 0;
+  const counts = pointsFor(a, total - recent);
+  const tag = (t) => t[0].toUpperCase() + t.slice(1);
+  openDialog({
+    title: `${plural(total)}${before ? `, ${a.wasDaysAgo} days ago` : ''}`,
+    who: a.name,
+    body: `
+      <table class="q-points">
+        <thead><tr><th scope="col">How points are earned</th><th scope="col">Times</th><th scope="col">Points</th></tr></thead>
+        <tbody>${SCORING.map((s) => `
+          <tr class="${counts[s.key] ? '' : 'none'}"><th scope="row">${s.label}<small>${s.each} points each</small></th><td>${counts[s.key]}</td><td>${counts[s.key] * s.each}</td></tr>`).join('')}
+          ${recent ? `<tr><th scope="row">${tag(a.deltaTag)}<small>Added in the last 14 days</small></th><td>1</td><td>${recent}</td></tr>` : ''}
+        </tbody>
+        <tfoot>
+          <tr><th scope="row" colspan="2">Total${before ? ` ${a.wasDaysAgo} days ago` : ''}</th><td>${total}</td></tr>
+          ${before ? `<tr class="lost"><th scope="row" colspan="2">Gone quiet on ${a.dropTags.join(' and ')}</th><td>−${a.drop}</td></tr>
+          <tr><th scope="row" colspan="2">Points now</th><td>${a.points}</td></tr>` : ''}
+        </tfoot>
+      </table>`,
+  });
 }
 
 /* ---------- Call ---------- */
