@@ -2,7 +2,7 @@ import { slotById, fmtDate } from './data.js';
 import { SCORING, pointsFor } from './points.js';
 
 // The pop-ups behind the Queue's buttons: Call, Email sequence, LinkedIn sequence, Snooze and points,
-// and the buying committee on My Accounts.
+// and the buying committee on Accounts.
 // Each calls onContinue with what was picked, and does nothing if it is closed instead.
 
 /* ---------- Dates, in the viewer's own time zone ---------- */

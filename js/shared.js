@@ -1,18 +1,9 @@
-import { committee } from './data.js';
 import { companyLink } from './companyPanel.js';
 
 export const STAGE_RANK = { Hot: 0, Engaged: 1, Aware: 2, Unaware: 3 };
 
 export function stageHtml(a) {
   return `<span class="stage-cell"><span class="badge ${a.stage}">${a.stage}</span><span class="pts">${a.points}</span></span>`;
-}
-
-export function committeeHtml(a) {
-  return `<span class="committee">${committee(a).map((r) => {
-    if (r.state === 'filled') return `<span class="role filled" title="${r.name}">${r.short}</span>`;
-    if (r.state === 'fallback') return `<span class="role fallback" title="${r.name}, closest title we have">${r.short} · fallback</span>`;
-    return `<span class="role gap" title="No ${r.name} found">${r.short} · gap</span>`;
-  }).join('')}</span>`;
 }
 
 export function activityText(a) {

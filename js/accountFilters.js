@@ -1,8 +1,8 @@
 import { INDUSTRY_NAMES, SIZES, STAGES, REPS, committee } from './data.js';
 import { activityText, historyShort, matchesSearch, downloadCsv } from './shared.js';
 
-// The row of filters above a list of accounts, shared by All Accounts and My Accounts.
-// Each page keeps its own copy of NO_FILTERS with what is picked.
+// The row of filters above a list of accounts, on the Accounts page, which keeps
+// its own copy of NO_FILTERS with what is picked.
 export const NO_FILTERS = { industry: '', size: '', stage: '', owner: '', coverage: '', engagement: '', q: '' };
 const COVERAGE = { full: 'Full committee', gap: 'Has a gap', nodm: 'No decision maker' };
 const ENGAGEMENT = { active: 'Active in 30 days', quiet: 'No recent activity' };

@@ -1,47 +1,142 @@
-import { ACCOUNTS } from './data.js';
-import { STAGE_RANK, stageHtml, committeeHtml, activityText, historyHtml, companyCell, matchesSearch } from './shared.js';
-import { NO_FILTERS, filterBar, matchesFilters, bindFilters } from './accountFilters.js';
+import { ACCOUNTS, ACCOUNT_BY_ID, ME, bestContact, committee } from './data.js';
+import { load, save } from './store.js';
+import { STAGE_RANK, stageHtml, activityText, historyHtml, companyCell, matchesSearch } from './shared.js';
 import { whyHtml } from './why.js';
+import { anonName } from './names.js';
+import { NO_FILTERS, filterBar, isFiltered, matchesFilters, bindFilters } from './accountFilters.js';
+import { analyticsBox, bindAnalytics } from './analytics.js';
+import { openCommitteeRole } from './queueDialogs.js';
+import { actionsHtml, bindActions, isSnoozed, runAction } from './leadActions.js';
 
-const ui = { ...NO_FILTERS, limit: 50 };
+const ui = { ...NO_FILTERS, book: 'mine', limit: 25 };
 
-function filtered(search) {
-  return ACCOUNTS.filter((a) => matchesFilters(a, ui) && matchesSearch(a, search)).sort((x, y) => STAGE_RANK[x.stage] - STAGE_RANK[y.stage]
-    || (x.activity ? x.activity.daysAgo : 99) - (y.activity ? y.activity.daysAgo : 99)
-    || y.points - x.points);
-}
+// The two views of this page. Each keeps its own analytics chat, since the answers come from different accounts.
+const BOOKS = {
+  mine: { label: 'My Accounts', top: 'Your top accounts', count: 'Accounts in your book', from: 'in your book', file: 'my-accounts.csv', chat: [], draft: '' },
+  all: { label: 'All Accounts', top: 'Top accounts', count: 'Accounts on the target list', from: 'on the target list', file: 'all-accounts.csv', chat: [], draft: '' },
+};
 
-export function renderAccounts(el, { search }) {
-  const rows = filtered(search);
+const ROLE_NAMES = { dm: 'Decision Maker', buyer: 'Buyer', inf: 'Influencer' };
+const roleKey = (p) => p.slotId.split('-').pop();
+
+const coverage = (a) => committee(a).filter((r) => r.state !== 'gap').length;
+// This page shows best contacts with titles from a personal injury law office, by their role in
+// the decision. The same person always gets the same one.
+const LAW_TITLES = {
+  dm: ['Managing Partner', 'Founding Partner', 'Head of Litigation', 'Lead Trial Attorney', 'Director of Operations', 'Senior Partner'],
+  buyer: ['Law Firm Administrator', 'Litigation Manager', 'Intake Manager', 'Case Management Director', 'Pre-Litigation Manager'],
+  inf: ['Personal Injury Attorney', 'Senior Paralegal', 'Case Manager', 'Legal Assistant', 'Demand Writer', 'Medical Records Specialist'],
+};
+const lawTitle = (p) => {
+  const titles = LAW_TITLES[roleKey(p)];
+  return titles[Number(p.id.slice(1)) % titles.length];
+};
+
+// How this page shows a person: a made-up name and a law office title.
+const shown = (p) => ({ ...p, name: anonName(p.id), title: lawTitle(p) });
+
+// Whoever fills a role, a direct match before a fallback, or undefined when it is empty.
+const memberFor = (a, key) => a.people.filter((p) => roleKey(p) === key).sort((x, y) => x.fallback - y.fallback)[0];
+
+const committeePills = (a) => `<span class="committee">${committee(a).map((r) => `<button type="button" class="role ${r.state === 'gap' ? 'gap' : 'filled'}" data-role="${a.id}|${r.key}" aria-haspopup="dialog" title="${r.state === 'gap' ? 'Nobody found yet' : 'See who this is'}">${ROLE_NAMES[r.key]}</button>`).join('')}</span>`;
+
+const movedUp = (a) => a.prevStage && STAGE_RANK[a.stage] < STAGE_RANK[a.prevStage];
+const warm = (a) => a.stage !== 'Unaware';
+
+// Every list on this page uses the same table. showMove adds the stage each account came from.
+// All Accounts also has the industry, size and owner, since those differ from one account to the next.
+const accountTable = (accounts, mem, none, showMove = false) => `
+          <table class="data">
+            <thead><tr><th>Company</th>${ui.book === 'all' ? '<th>Industry</th><th>Size</th><th>Owner</th>' : ''}<th>Stage</th><th>Why now</th><th>Best contact</th><th>Buying Committee</th><th>History</th><th>Enrollment</th></tr></thead>
+            <tbody>
+              ${accounts.map((a) => {
+                const p = shown(bestContact(a));
+                return `<tr>
+                  <td>${companyCell(a)}</td>
+                  ${ui.book === 'all' ? `<td>${a.industry}</td><td class="nowrap">${a.size}</td><td class="nowrap">${a.owner}</td>` : ''}
+                  <td>${stageHtml(a)}${showMove ? `<span class="moved-from">Up from ${a.prevStage}</span>` : ''}</td>
+                  <td class="muted">${activityText(a) || '—'}</td>
+                  <td><span class="co"><b class="n">${p.name}</b><span>${p.title}${p.fallback ? ' <span class="role fallback">Fallback</span>' : ''}</span></span></td>
+                  <td>${committeePills(a)}</td>
+                  <td>${historyHtml(a)}</td>
+                  <td><div class="actions">${actionsHtml(a, p, mem, { small: true })}</div></td>
+                </tr>`;
+              }).join('') || `<tr><td colspan="${ui.book === 'all' ? 10 : 7}" class="empty-row">${none}</td></tr>`}
+            </tbody>
+          </table>`;
+
+export function renderAccounts(el, { search, toast }) {
+  const mem = load();
+  const view = BOOKS[ui.book];
+  const book = ACCOUNTS.filter((a) => (ui.book === 'all' || a.owner === ME) && a.people.length); // the numbers and analytics use all of it, the filters only change the tables
+  const none = isFiltered(ui) || search ? 'No accounts match.' : null;
+  const ranked = book
+    .filter((a) => matchesFilters(a, ui) && !isSnoozed(mem, a.id) && (matchesSearch(a, search) || a.people.some((p) => anonName(p.id).toLowerCase().includes(search))))
+    .sort((x, y) => STAGE_RANK[x.stage] - STAGE_RANK[y.stage]
+      || (y.activity ? 30 - y.activity.daysAgo : -1) - (x.activity ? 30 - x.activity.daysAgo : -1)
+      || coverage(y) - coverage(x)
+      || y.points - x.points);
+  const moved = book.filter(movedUp);
+  const warmGaps = book.filter((a) => warm(a) && committee(a).some((r) => r.state === 'gap'));
+  const snoozedN = book.filter((a) => isSnoozed(mem, a.id)).length;
 
   el.innerHTML = `
-    <h1>All Accounts</h1>
+    <h1>Accounts</h1>
     ${whyHtml('accounts')}
-    <p class="lede">${ACCOUNTS.length.toLocaleString()} accounts in the target list with at least one contact.</p>
-    ${filterBar(ui)}
-    <p class="section-desc">Committee: DM decision maker, B buyer, I influencer. Filled, fallback and gap are shown on each. ${rows.length.toLocaleString()} shown.</p>
-    <div class="table-wrap">
-      <table class="data">
-        <thead><tr><th>Company</th><th>Industry</th><th>Size</th><th>Stage</th><th>Top signal</th><th>Committee</th><th>Owner</th><th>History</th></tr></thead>
-        <tbody>
-          ${rows.length ? rows.slice(0, ui.limit).map((a) => `
-            <tr>
-              <td>${companyCell(a)}</td>
-              <td>${a.industry}</td>
-              <td>${a.size}</td>
-              <td>${stageHtml(a)}</td>
-              <td>${activityText(a) || '<span class="dash">—</span>'}</td>
-              <td>${committeeHtml(a)}</td>
-              <td>${a.owner}</td>
-              <td>${historyHtml(a)}</td>
-            </tr>`).join('') : '<tr><td colspan="8" class="empty-row">No accounts match these filters.</td></tr>'}
-        </tbody>
-      </table>
-      ${rows.length > ui.limit ? `<div class="table-foot"><button class="btn" type="button" data-more>Show ${Math.min(50, rows.length - ui.limit)} more</button></div>` : ''}
+    <div class="seg" role="group" aria-label="Whose accounts">
+      ${Object.entries(BOOKS).map(([key, b]) => `<button type="button" data-book="${key}" class="${ui.book === key ? 'on' : ''}" aria-pressed="${ui.book === key}">${b.label}</button>`).join('')}
+    </div>
+    ${analyticsBox(view)}
+
+    <div class="stat-row">
+      <div class="stat"><span>${view.count}</span><b>${book.length.toLocaleString()}</b><small>With at least one contact</small></div>
+      <div class="stat"><span>Aware or above</span><b>${book.filter(warm).length}</b><small>Scored here, not in HubSpot</small></div>
+      <div class="stat"><span>Moved up in the last 15 days</span><b>${moved.length}</b><small>Reasons to reach out now</small></div>
+      <div class="stat"><span>Warm accounts with information gaps</span><b>${warmGaps.length}</b><small>Need enrichment</small></div>
+    </div>
+
+    ${filterBar(ui, { owners: ui.book === 'all' })}
+    <div class="ma-layout">
+      <section>
+        <h2 class="h2">${view.top}</h2>
+        <p class="section-desc">Click a role in the Buying Committee to see who it is. A dashed outline means nobody has been found yet.</p>
+        <div class="table-wrap">
+          ${accountTable(ranked.slice(0, ui.limit), mem, 'No accounts match.')}
+          ${ranked.length > ui.limit ? `<div class="table-foot"><button class="btn" type="button" data-more>Show 25 more</button></div>` : ''}
+        </div>
+        ${snoozedN ? `<p class="snoozed">${snoozedN} account${snoozedN === 1 ? '' : 's'} snoozed · <button class="link-btn" type="button" data-unsnooze>Bring ${snoozedN === 1 ? 'it' : 'them'} back</button></p>` : ''}
+      </section>
+
+      <section>
+        <h2 class="h2">Moved up in the last 15 days</h2>
+        <div class="table-wrap">
+          ${accountTable(ranked.filter(movedUp), mem, none || 'No account changed stage in the last 15 days.', true)}
+        </div>
+      </section>
     </div>
   `;
 
-  const redraw = () => renderAccounts(el, { search });
-  el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += 50; redraw(); });
-  bindFilters(el, ui, { onChange: () => { ui.limit = 50; redraw(); }, rows, filename: 'accounts.csv' });
+  const redraw = () => renderAccounts(el, { search, toast });
+  el.querySelectorAll('[data-book]').forEach((b) => b.addEventListener('click', () => {
+    ui.book = b.dataset.book;
+    ui.owner = ''; // My Accounts has no owner filter
+    ui.limit = 25;
+    redraw();
+    el.querySelector(`[data-book="${ui.book}"]`).focus();
+  }));
+  el.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => {
+    const [id, key] = b.dataset.role.split('|');
+    const a = ACCOUNT_BY_ID.get(id);
+    const member = memberFor(a, key);
+    const p = member && shown(member);
+    openCommitteeRole(a, ROLE_NAMES[key], p, member === bestContact(a), (act) => runAction(act, a, p, { mem, toast, redraw }));
+  }));
+  bindFilters(el, ui, { onChange: () => { ui.limit = 25; redraw(); }, rows: ranked, filename: view.file });
+  bindAnalytics(el, view, { accounts: book, from: view.from, redraw });
+  bindActions(el, {
+    mem, toast, redraw, personFor: (a) => shown(bestContact(a)),
+    doneText: (a) => `${a.name} marked done`,
+  });
+  el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += 25; redraw(); });
+  el.querySelector('[data-unsnooze]')?.addEventListener('click', () => { book.forEach((a) => delete mem.snoozed[a.id]); save(mem); redraw(); });
 }

@@ -2,7 +2,7 @@ import { ACCOUNT_BY_ID, fmtDate } from './data.js';
 import { save } from './store.js';
 import { openCall, openCampaigns, openSnooze, localIso, fromIso, inDays } from './queueDialogs.js';
 
-// Call, Email sequence, LinkedIn, Done and Snooze, as shown on the Priority Lead List and My Accounts.
+// Call, Email sequence, LinkedIn, Done and Snooze, as shown on the Priority Lead List and Accounts.
 // Both pages keep what was done in the same place (store.js), so they always agree.
 
 // Snoozed until a date. Older snoozes saved a number of days with no start, so they stay until brought back.

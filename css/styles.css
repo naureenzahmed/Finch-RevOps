@@ -289,7 +289,7 @@ button.role:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 .history { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .history .sub { color: var(--muted); font-size: 13px; }
 
-/* ---------- My accounts ---------- */
+/* ---------- Accounts ---------- */
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0 36px; }
 .stat { background: var(--card); border-radius: var(--radius); padding: 20px 18px; display: flex; flex-direction: column; gap: 6px; }
 .stat span { font-size: 13px; color: var(--muted); }
@@ -359,6 +359,7 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .data .actions > * { flex-shrink: 0; white-space: nowrap; }
 .data .actions .select { width: 104px; }
 .ma-layout .committee { flex-wrap: nowrap; }
+.ma-layout .nowrap { white-space: nowrap; }
 @media (max-width: 700px) { .stat-row.three { grid-template-columns: 1fr; } }
 
 /* ---------- Qualification ---------- */

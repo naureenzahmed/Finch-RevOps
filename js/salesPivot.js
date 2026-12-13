@@ -6,7 +6,7 @@ import { RECORDS as CASES, DIMENSIONS as CASE_FIELDS } from '../revenue-ops/js/c
 import { createPivot } from '../revenue-ops/js/pivot.js';
 
 // The pivot table on Activity Mapping in Sales Operations: one record per company.
-// Stage and size are the ones on All Accounts, and state is the one in the company panel.
+// Stage and size are the ones on Accounts, and state is the one in the company panel.
 // SAMPLE DATA: the rest is made up, starting from a sample case of the kind the company mostly handles.
 
 const EMPLOYEES = { '1–10': [2, 10], '11–50': [11, 50], '51–200': [51, 200], '201+': [201, 600] };

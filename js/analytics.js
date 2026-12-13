@@ -1,7 +1,7 @@
 import { SIZES, INDUSTRY_NAMES, STAGES, committee } from './data.js';
 import { STAGE_RANK } from './shared.js';
 
-// Pull analytics, on My Accounts: type what to compare and get it back from the accounts on the page.
+// Pull analytics, on Accounts: type what to compare and get it back from the accounts on the page.
 // It looks for words it knows, such as "points" and "company size". It is not an AI and never guesses:
 // if it can't tell what is being asked, it says what it can answer.
 
@@ -65,7 +65,7 @@ function correlation(xs, ys) {
 const strength = (r) => (Math.abs(r) < 0.3 ? 'weak' : Math.abs(r) < 0.6 ? 'moderate' : 'strong');
 
 // Answers one question about the accounts given. Returns { html }.
-export function answer(text, accounts) {
+export function answer(text, accounts, from) {
   const asked = understand(text);
   if (!asked) return { html: `<p>I can’t pull that from this page’s data. ${HELP}</p>` };
   if (!accounts.length) return { html: '<p>There are no accounts to compare.</p>' };
@@ -99,7 +99,7 @@ export function answer(text, accounts) {
         <thead><tr><th scope="col">${group.name[0].toUpperCase()}${group.name.slice(1)}</th><th scope="col"><span class="sr">Chart</span></th><th scope="col">${metric.count ? 'Accounts' : metric.share ? 'Share' : 'Average'}</th>${metric.count ? '' : '<th scope="col">Accounts</th>'}</tr></thead>
         <tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.label)}</th><td class="an-bar"><i style="width:${(r.value / max) * 100}%"></i></td><td>${show(r.value)}</td>${metric.count ? '' : `<td>${r.n}</td>`}</tr>`).join('')}</tbody>
       </table>
-      <p class="an-from">From ${accounts.length.toLocaleString()} account${accounts.length === 1 ? '' : 's'} in your book. Sample data.</p>`,
+      <p class="an-from">From ${accounts.length.toLocaleString()} account${accounts.length === 1 ? '' : 's'} ${from}. Sample data.</p>`,
   };
 }
 
@@ -119,8 +119,8 @@ export function analyticsBox(ui) {
     </section>`;
 }
 
-// accounts are the ones to answer from.
-export function bindAnalytics(el, ui, { accounts, redraw }) {
+// accounts are the ones to answer from, and from says which those are.
+export function bindAnalytics(el, ui, { accounts, from, redraw }) {
   const box = el.querySelector('.an');
   const input = box.querySelector('textarea');
   const log = box.querySelector('.an-log');
@@ -128,7 +128,7 @@ export function bindAnalytics(el, ui, { accounts, redraw }) {
   const ask = (text) => {
     const q = text.trim();
     if (!q) { input.focus(); return; }
-    ui.chat.push({ q, ...answer(q, accounts) });
+    ui.chat.push({ q, ...answer(q, accounts, from) });
     ui.draft = '';
     redraw();
     el.querySelector('.an textarea').focus({ preventScroll: true });

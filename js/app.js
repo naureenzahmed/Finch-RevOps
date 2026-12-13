@@ -1,7 +1,6 @@
 import { ME, ACCOUNTS, NO_CONTACT } from './data.js';
 import { renderQueue } from './queue.js';
 import { renderMatrix } from './matrix.js';
-import { renderMyAccounts } from './myAccounts.js';
 import { renderAccounts } from './accounts.js';
 import { renderEnrichment } from './enrichment.js';
 import { renderPerformance } from './performance.js';
@@ -24,9 +23,8 @@ setCompanyLookup((name) => {
 // Side menu icons. Their colour comes from --icon in css/site.css.
 const ICONS = {
   queue: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
-  myAccounts: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="13" y="3" width="6" height="6" rx="1"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/>',
+  accounts: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="13" y="3" width="6" height="6" rx="1"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/>',
   matrix: '<path d="M4 18.5 5.2 15A7.5 7.5 0 1 1 8 17.7Z"/>',
-  accounts: '<path d="M4 19V4h9v15"/><path d="M13 9h5v10"/><path d="M3 19h16"/><path d="M7 7h3M7 10.5h3M7 14h3"/>',
   enrichment: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>',
   performance: '<path d="M3 3v16h16"/><path d="M7 15v-3M11 15V8M15 15v-5"/>',
   admin: '<circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.2M11 17.3v2.2M2.5 11h2.2M17.3 11h2.2M5 5l1.6 1.6M15.4 15.4 17 17M5 17l1.6-1.6M15.4 6.6 17 5"/>',
@@ -35,9 +33,8 @@ const ICONS = {
 // The Sales Operations views. Those without a render function show their purpose only.
 const VIEWS = {
   queue: { label: 'Priority Lead List', render: renderQueue },
-  myAccounts: { label: 'My Accounts', render: renderMyAccounts },
+  accounts: { label: 'Accounts', render: renderAccounts },
   matrix: { label: 'Activity Mapping', render: renderMatrix },
-  accounts: { label: 'All Accounts', render: renderAccounts },
   enrichment: { label: 'Enrichment and Sequencing', render: renderEnrichment },
   performance: { label: 'Performance', render: renderPerformance },
   admin: { label: 'Admin', render: renderAdmin },
@@ -49,8 +46,9 @@ function route() {
   // Page names are plain, like #sales-queue, so links to them work on the published page too.
   // Older links looked like #/sales/queue, and before that #/gtm/queue.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);
-  // Qualification used to be its own page; it is now part of Activity Mapping.
-  if (page === 'sales') return { page, view: sub === 'qualification' ? 'matrix' : VIEWS[sub] ? sub : 'queue' };
+  // Two pages moved: Qualification is now part of Activity Mapping, and My Accounts part of Accounts.
+  const moved = { qualification: 'matrix', myAccounts: 'accounts' };
+  if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'queue') };
   if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'home' };
   if (page === 'deck') return { page };
   return { page: 'home' };
