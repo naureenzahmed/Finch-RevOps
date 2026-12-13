@@ -1,5 +1,5 @@
 import { ACCOUNTS, INDUSTRY_NAMES, SIZES, STAGES, REPS, committee } from './data.js';
-import { STAGE_RANK, stageHtml, committeeHtml, activityText, historyHtml, historyShort, howBuilt, companyCell, matchesSearch, downloadCsv } from './shared.js';
+import { STAGE_RANK, stageHtml, committeeHtml, activityText, historyHtml, historyShort, companyCell, matchesSearch, downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
 
 const COVERAGE = { full: 'Full committee', gap: 'Has a gap', nodm: 'No decision maker' };
@@ -44,7 +44,6 @@ export function renderAccounts(el, { search }) {
     <h1>All Accounts</h1>
     ${whyHtml('accounts')}
     <p class="lede">${ACCOUNTS.length.toLocaleString()} accounts in the target list with at least one contact.</p>
-    ${howBuilt('Stage is this app’s own score, worked out from visits and email activity. Accounts are ranked by that stage, then by what each one has actually done with our email in the last 30 days, then by committee coverage. Clients and accounts with a live deal are hidden. Lost deals are still here.')}
     <div class="filters" style="margin-top:22px">
       ${sel('industry', 'All industries', pairs(INDUSTRY_NAMES))}
       ${sel('size', 'All sizes', pairs(SIZES))}

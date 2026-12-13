@@ -33,10 +33,6 @@ export function historyHtml(a) {
   return `<span class="history"><span class="chip grey tiny">${historyShort(a.history)}</span><span class="sub">${a.history.furthest}</span></span>`;
 }
 
-export function howBuilt(text) {
-  return `<details class="how"><summary><span class="caret" aria-hidden="true">▶</span> How this list is built</summary><p>${text}</p></details>`;
-}
-
 export function companyCell(a) {
   return `<span class="co"><b>${companyLink(a.name)}</b><span>${a.domain}</span></span>`;
 }

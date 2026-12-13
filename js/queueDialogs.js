@@ -1,7 +1,8 @@
 import { slotById, fmtDate } from './data.js';
 import { SCORING, pointsFor } from './points.js';
 
-// The pop-ups behind the Queue's buttons: Call, Email sequence, LinkedIn sequence, Snooze and points.
+// The pop-ups behind the Queue's buttons: Call, Email sequence, LinkedIn sequence, Snooze and points,
+// and the buying committee on My Accounts.
 // Each calls onContinue with what was picked, and does nothing if it is closed instead.
 
 /* ---------- Dates, in the viewer's own time zone ---------- */
@@ -125,6 +126,27 @@ export function openPoints(a) {
         </tfoot>
       </table>`,
   });
+}
+
+/* ---------- One role on the buying committee ---------- */
+// p is the person in that role, or null when nobody has been found. onAction gets
+// 'linkedin' (HeyReach), 'email' (HubSpot) or 'call'.
+export function openCommitteeRole(a, role, p, isKey, onAction) {
+  const { dlg } = openDialog({
+    title: role,
+    who: a.name,
+    body: p ? `
+      <div class="q-member">
+        <div><b>${p.name}</b><small>${p.title}</small></div>
+        <span class="role ${isKey ? 'filled' : 'fallback'}">${isKey ? 'Key Contact' : 'Not Key Contact'}</span>
+      </div>
+      <div class="q-member-actions">
+        <button class="btn" type="button" data-do="linkedin">Enroll in HeyReach</button>
+        <button class="btn" type="button" data-do="email">Enroll in HubSpot</button>
+        <button class="btn" type="button" data-do="call">Call</button>
+      </div>` : '<p class="q-note">Nobody has been found for this role yet.</p>',
+  });
+  dlg.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => { dlg.close(); dlg.remove(); onAction(b.dataset.do); }));
 }
 
 /* ---------- Call ---------- */

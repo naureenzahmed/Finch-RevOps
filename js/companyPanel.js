@@ -1,5 +1,6 @@
 import { REPS, TODAY, fmtDate } from './data.js';
 import { rng } from './rng.js';
+import { FIRST_NAMES, INITIALS } from './names.js';
 import { isShared, openStore } from './companyStore.js';
 
 // The company panel. It slides in from the right wherever a company name is clicked, in both
@@ -34,7 +35,6 @@ const COMPETITORS = ['Competitor A', 'Competitor B', 'Competitor C', 'Competitor
 const ROLES = ['Head of Legal', 'Lead Attorney', 'Attorney', 'Lawyer', 'Paralegal'];
 const MORE_ROLES = ['Managing Partner', 'General Counsel', 'Associate Attorney', 'Case Manager', 'Legal Assistant', 'Office Manager'];
 const SENIORITY = ['Managing Partner', 'General Counsel', 'Head of Legal', 'Lead Attorney', 'Attorney', 'Lawyer', 'Associate Attorney', 'Case Manager', 'Paralegal', 'Legal Assistant', 'Office Manager'];
-const FIRST_NAMES = ['Alex', 'Avery', 'Blake', 'Cameron', 'Casey', 'Dana', 'Drew', 'Elliot', 'Emerson', 'Finley', 'Harper', 'Hayden', 'Jamie', 'Jordan', 'Kendall', 'Logan', 'Morgan', 'Parker', 'Quinn', 'Reese', 'Riley', 'Robin', 'Rowan', 'Sam', 'Skyler', 'Taylor'];
 
 // Made-up people with only a last initial. Addresses end in .example, which never belongs to anyone.
 const domain = (name) => `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.example`;
@@ -45,7 +45,7 @@ function sampleContacts(name) {
   const roles = [...ROLES, ...Array.from({ length: 1 + Math.floor(r() * 3) }, () => take(more))];
   return roles.sort((a, b) => SENIORITY.indexOf(a) - SENIORITY.indexOf(b)).map((role) => {
     const first = take(names);
-    const initial = 'ABCDEFGHJKLMNPRSTVW'[Math.floor(r() * 19)];
+    const initial = INITIALS[Math.floor(r() * INITIALS.length)];
     return { name: `${first} ${initial}.`, role, email: `${first}.${initial}@${domain(name)}`.toLowerCase() };
   });
 }
