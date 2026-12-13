@@ -65,6 +65,12 @@ const accountTable = (accounts, mem, none) => `
             </tbody>
           </table>`;
 
+// For links from other pages that lead to My Accounts, whichever view was open last.
+export function goToMyAccounts() {
+  Object.assign(ui, NO_FILTERS, { book: 'mine', limit: 25, coldLimit: 25 });
+  location.hash = '#sales-accounts';
+}
+
 export function renderAccounts(el, { search, toast }) {
   const mem = load();
   const view = BOOKS[ui.book];

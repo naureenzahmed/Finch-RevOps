@@ -1,5 +1,8 @@
-import { TODAY } from './data.js';
+import { TODAY, fmtDate } from './data.js';
 import { rng } from './rng.js';
+import { load, save } from './store.js';
+import { openRun, localIso, fromIso } from './queueDialogs.js';
+import { goToMyAccounts } from './accounts.js';
 
 // Sequencing: who is sending this week, how that has moved, and each rep's weekly run.
 // Every figure is generated sample data until HubSpot and HeyReach are connected.
@@ -106,7 +109,7 @@ const ui = { unit: 'week', metric: 'email' };
 const num = (n) => n.toLocaleString('en-US');
 const asOf = TODAY.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
-export function renderSequencing(el) {
+export function renderSequencing(el, { toast }) {
   el.innerHTML = `
     <div class="sq-top">
       <p class="lede">Who’s sending sequences this week, and what each rep’s weekly run will send next.</p>
@@ -118,6 +121,7 @@ export function renderSequencing(el) {
     <div class="sq-head"><h3 class="h2">Weekly run</h3></div>
     <div class="sq-runs">${TEAM.map(runRow).join('')}</div>`;
   drawOverTime(el.querySelector('[data-over-time]'));
+  el.querySelectorAll('[data-run]').forEach((b) => b.addEventListener('click', () => openRepRun(TEAM[b.dataset.run], toast)));
 }
 
 /* ---------- This week ---------- */
@@ -291,14 +295,37 @@ function repTable(periods) {
 /* ---------- Weekly run ---------- */
 const initials = (name) => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('');
 
-function runRow(r) {
+function runRow(r, i) {
   return `
     <div class="sq-run ${r.on ? 'on' : ''}">
       <span class="sq-avatar" aria-hidden="true">${initials(r.name)}</span>
-      <div class="sq-who"><b>${r.name}</b><span><em>${r.on ? 'On' : 'Off'}</em>${r.noLinkedin ? ' Email only: no LinkedIn sender' : ''}</span></div>
+      <div class="sq-who"><button type="button" data-run="${i}" aria-haspopup="dialog">${r.name}</button><span><em>${r.on ? 'On' : 'Off'}</em>${r.noLinkedin ? ' Email only: no LinkedIn sender' : ''}</span></div>
       <div class="sq-fact"><span>Email, 7 days</span><b>${num(email7([r]))}</b></div>
       <div class="sq-fact"><span>LinkedIn, last week</span><b>${num(linkedinLast([r]))}</b></div>
       <div class="sq-fact"><span>Next week’s list</span><b>${r.on ? `${listSize(r) * WORKDAYS} people` : '—'}</b></div>
       <span class="sq-cap">${EMAIL_CAP * WORKDAYS} email${r.noLinkedin ? '' : ` · ${LINKEDIN_CAP * WORKDAYS} LinkedIn`} a week</span>
     </div>`;
+}
+
+// The pop-up behind each row. What was enrolled is kept in this browser, like on the Priority Lead List.
+function openRepRun(r, toast) {
+  const mem = load();
+  const channel = (key, sent, cap) => {
+    const on = mem.runs?.[r.name]?.[key];
+    return { sent: num(sent), cap: cap * WORKDAYS, last: on ? `last enrolled ${fmtDate(fromIso(on))}` : '' };
+  };
+  openRun({
+    name: r.name,
+    on: r.on,
+    list: listSize(r) * WORKDAYS,
+    email: channel('email', email7([r]), EMAIL_CAP),
+    linkedin: r.noLinkedin ? null : channel('linkedin', linkedinLast([r]), LINKEDIN_CAP),
+  }, {
+    onAccounts: goToMyAccounts,
+    onEnroll: (key, campaign) => {
+      mem.runs = { ...mem.runs, [r.name]: { ...mem.runs?.[r.name], [key]: localIso(new Date()) } };
+      save(mem);
+      toast(`People enrolled in ${campaign}${key === 'email' ? ` for ${r.name}` : ''} (sample data, not sent to HubSpot)`);
+    },
+  });
 }

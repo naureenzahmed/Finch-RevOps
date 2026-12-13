@@ -57,7 +57,7 @@ export function renderEnrichment(el, { search, toast }) {
     ${section('sequencing', 'Sequencing', '')}`;
   const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
   drawEnrichment(body('enrichment'), { search, toast });
-  renderSequencing(body('sequencing'));
+  renderSequencing(body('sequencing'), { toast });
   // Remember only what was clicked; a search opens Enrichment just for as long as it lasts.
   el.querySelectorAll('[data-sec] > summary').forEach((s) => s.addEventListener('click', () => {
     ui.open[s.parentElement.dataset.sec] = !s.parentElement.open;
