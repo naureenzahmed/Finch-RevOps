@@ -31,16 +31,15 @@ const DEFAULTS = {
 // Pairs that are tied together by how the fields are defined (one is a
 // sub-group or a direct consequence of the other), so a high score says
 // nothing new. They stay in the map but are marked and left out of the list.
-const BY_DEFINITION = new Set([
-  'caseType|practiceGroup', 'caseType|liabilityBasis', 'practiceGroup|liabilityBasis', 'theory|liabilityBasis',
-  'claim|injuryType',
-  'stage|solStatus', 'practiceGroup|court', 'caseType|court',
-]);
+const BY_DEFINITION = new Set(['caseType|practiceGroup', 'stage|solStatus']);
+
 // Makes one pivot table. Each page has its own records (a function), fields, values and starting layout.
 // totalsChoice: false drops the Grand totals checkbox, and the totals always show.
 // toolbar is shown above the table ({ view, bind(card, redraw) }); recordsKey changes whenever it changes the records.
+// Fields and values can have a section, the heading they are listed under, and within, which indents a field under the one before.
+// topNote is shown under the Strongest relationships heading.
 // noun is what one record is, linkedExample a pair of fields tied together by definition.
-export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, linkedExample, linked = BY_DEFINITION, toolbar = null, recordsKey = () => '', totalsChoice = true, title = 'Pivot table', fieldsTitle = 'PivotTable fields' }) {
+export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, topNote = '', linkedExample, linked = BY_DEFINITION, toolbar = null, recordsKey = () => '', totalsChoice = true, title = 'Pivot table', fieldsTitle = 'PivotTable fields' }) {
   const DEFAULT = { ...DEFAULTS, ...start };
   let state = load();
 
@@ -154,7 +153,8 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
         </div>
         <div class="pv-corr-body">
           <div class="pv-top">
-            <h4>Strongest relationships</h4>
+            <h4>Strongest relationships${topNote ? '<span aria-hidden="true">*</span>' : ''}</h4>
+            ${topNote ? `<p class="pv-hint pv-topnote">* ${topNote}</p>` : ''}
             ${top.length ? '' : '<p class="pv-hint">No two fields are clearly linked.</p>'}
             <ol>${top.map(([a, b, x]) => `
               <li><button type="button" class="pv-pair" data-pair="${a}|${b}"><span>${esc(label(a))} <span aria-hidden="true">×</span><span class="sr"> and </span> ${esc(label(b))}</span><b style="--v:${vColor(x)}">${x.toFixed(2)}</b><small>${strength(x, a, b)}</small></button></li>`).join('')}
@@ -191,13 +191,15 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
     const add = (k, v) => {
       let a = cells.get(k);
       if (!a) { a = { n: 0, sum: 0, min: Infinity, max: -Infinity }; cells.set(k, a); }
+      if (value.agg === 'ratio') { a.sum += v[0]; a.n += v[1]; return; }
       a.n += 1; a.sum += v; a.min = Math.min(a.min, v); a.max = Math.max(a.max, v);
     };
 
+    const { of: from = (r) => r[value.measure] } = MEASURES[value.measure];
     for (const r of recs) {
       const rv = rows.map((f) => r[f]);
       const c = cols.length ? r[cols[0]] : null;
-      const v = r[value.measure];
+      const v = from(r);
       if (v == null) continue; // e.g. settlement on a case that hasn't settled
       if (rv.length) {
         if (!tree.has(rv[0])) tree.set(rv[0], new Set());
@@ -217,6 +219,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
         case 'count': return a.n;
         case 'sum': return a.sum;
         case 'average': return a.sum / a.n;
+        case 'ratio': return a.n ? a.sum / a.n : null;
         case 'min': return a.min;
         case 'max': return a.max;
         default: return null;
@@ -246,6 +249,8 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
     if (state.showAs === 'lift') return `${v.toFixed(2)}×`;
     if (state.showAs !== 'value') return `${(v * 100).toFixed(1)}%`;
     if (agg === 'count') return Math.round(v).toLocaleString('en-US');
+    if (MEASURES[measure].format === 'percent') return `${(v * 100).toFixed(1)}%`;
+    if (MEASURES[measure].format === 'cents') return `$${v.toFixed(2)}`;
     if (MEASURES[measure].format === 'money') {
       if (Math.abs(v) >= 1e9) return `$${(v / 1e9).toFixed(1)}B`;
       if (Math.abs(v) >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
@@ -394,6 +399,16 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
       </li>`;
   }
 
+  // Lists fields or values, with the ones in the same section together under its name.
+  function bySection(entries, item, wrap) {
+    const names = [...new Set(entries.map(([, d]) => d.section))];
+    return names.map((name) => {
+      const inner = entries.filter(([, d]) => d.section === name).map(item).join('');
+      return name ? wrap(name, inner) : inner;
+    }).join('');
+  }
+  const sectionHtml = (name, inner) => `<div class="pv-group-list" role="group" aria-label="${esc(name)}"><span class="pv-group-name" aria-hidden="true">${esc(name)}</span>${inner}</div>`;
+
   function addSelect(zone) {
     const full = MAX[zone] && state[zone].length >= MAX[zone];
     const free = Object.keys(DIMENSIONS).filter((f) => zoneOf(f) !== zone);
@@ -401,7 +416,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
     return `
       <select class="pv-add" data-add="${zone}" aria-label="Add a field to ${zone === 'filters' ? 'Filters' : zone === 'rows' ? 'Rows' : 'Columns'}">
         <option value="">${full ? '↻ Replace with…' : '+ Add field'}</option>
-        ${free.map((f) => `<option value="${f}">${esc(DIMENSIONS[f].label)}</option>`).join('')}
+        ${bySection(free.map((f) => [f, DIMENSIONS[f]]), ([f, d]) => `<option value="${f}">${d.within ? '&nbsp;&nbsp;&nbsp;' : ''}${esc(d.label)}</option>`, (name, inner) => `<optgroup label="${esc(name)}">${inner}</optgroup>`)}
       </select>`;
   }
 
@@ -417,18 +432,18 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
 
       <div class="pv-fieldlist" data-zone="list" aria-label="Fields">
         <span class="pv-zone-title">Fields</span>
-        ${Object.entries(DIMENSIONS).map(([f, d]) => `
-          <label class="pv-field" ${dragAttrs(f)}>
+        ${bySection(Object.entries(DIMENSIONS), ([f, d]) => `
+          <label class="pv-field${d.within ? ' within' : ''}" ${dragAttrs(f)}>
             <input type="checkbox" data-dim="${f}" ${usedDims().includes(f) ? 'checked' : ''} />
             <span>${esc(d.label)}</span>
             ${zoneOf(f) ? `<span class="pv-where">${{ rows: 'Rows', cols: 'Columns', filters: 'Filters' }[zoneOf(f)]}</span>` : ''}
-          </label>`).join('')}
+          </label>`, sectionHtml)}
         <span class="pv-zone-title pv-sub">Values (pick one)</span>
-        ${Object.entries(MEASURES).map(([f, d]) => `
+        ${bySection(Object.entries(MEASURES), ([f, d]) => `
           <label class="pv-field" ${dragAttrs(f)}>
             <input type="radio" name="pv-measure" data-measure="${f}" ${v.measure === f ? 'checked' : ''} />
             <span>${esc(d.label)}</span><span class="pv-sigma" aria-hidden="true">Σ</span>
-          </label>`).join('')}
+          </label>`, sectionHtml)}
       </div>
 
       <div class="pv-areas">
@@ -650,18 +665,28 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
   return { view, bind };
 }
 
-// These stay in the spreadsheet below the pivot table, but are not fields in the table.
-const { injury, duty, breach, damagesProof, role, department, month, ...CASE_FIELDS } = DIMENSIONS;
+// The fields in the pivot table, by what they tell you. The rest of DIMENSIONS is only in the spreadsheet
+// below it: those fields either repeat one of these (the case type already gives the theory of liability,
+// liability basis and kind of defendant) or are the same for nearly every case (court, claim type, procedure).
+const SECTIONS = {
+  'Kind of case': ['practiceGroup', 'caseType', 'injuryType'],
+  'Strength of the case': ['valueTier', 'clarity', 'causation', 'coverage'],
+  Progress: ['stage', 'solStatus'],
+  'Who and where': ['source', 'caseManager', 'state'],
+};
+const CASE_FIELDS = Object.fromEntries(Object.entries(SECTIONS).flatMap(([section, fields]) => fields.map((f) => [f, { ...DIMENSIONS[f], section }])));
+CASE_FIELDS.caseType.within = true; // each case type belongs to one practice group
 
 const cases = createPivot({
   storeKey: 'revops.pivot.cases',
   records: () => RECORDS,
   dimensions: CASE_FIELDS,
   measures: MEASURES,
-  start: { filterFields: ['stage', 'court'], rows: ['practiceGroup'], cols: ['valueTier'], value: { measure: 'cases', agg: 'count' } },
+  start: { filterFields: ['stage', 'source'], rows: ['practiceGroup'], cols: ['valueTier'], value: { measure: 'cases', agg: 'count' } },
   noun: 'cases',
-  intro: 'Slice personal injury cases by practice group, value, stage, liability, defendant, procedure, claim type and court, the way you would in Excel',
+  intro: 'Slice personal injury cases by the kind of case, how strong it is, how far along it is, and who and where it came from, the way you would in Excel',
   note: 'Sample data. These numbers are hypothetical.',
+  topNote: 'Auto-generated based on backend calculations of the correlations between the different groups, and constantly updated with every new case added to our CRM.',
   linkedExample: 'case type and practice group, or stage and SOL deadline',
 });
 export const pivotView = cases.view;

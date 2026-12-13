@@ -215,7 +215,7 @@ const MONTHS = (() => {
   return Array.from({ length: 24 }, (_, i) => monthLabel(new Date(t.getFullYear(), t.getMonth() - 23 + i, 1)));
 })();
 
-// ---------- Fields (shared by the pivot table and the spreadsheet) ----------
+// ---------- Fields (the spreadsheet's filters; the pivot table picks from them in pivot.js) ----------
 
 export const DIMENSIONS = {
   practiceGroup: { label: 'Practice group', order: GROUPS.map((g) => g[0]) },
@@ -245,18 +245,22 @@ export const DIMENSIONS = {
   month: { label: 'Month opened', order: MONTHS },
 };
 
+// The pivot table's values. Each one answers its own question, so none repeats another: settlement is
+// left out because the fee is always a third of it, and client touchpoints because they only follow how
+// long a case has been open. of: worked out from the case, where it isn't stored on it. With the agg
+// 'ratio' it gives [top, bottom], added up over the cases before dividing.
+const settled = (c) => SETTLED_STAGES.includes(c.stage);
 export const MEASURES = {
-  cases: { label: 'Cases', format: 'count', aggs: ['count'] },
-  value: { label: 'Expected value', format: 'money', aggs: ['sum', 'average', 'min', 'max', 'count'] },
-  settlement: { label: 'Settlement', format: 'money', aggs: ['sum', 'average', 'min', 'max', 'count'] },
-  fee: { label: 'Fee', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
-  marketingCost: { label: 'Marketing cost', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
-  daysOpen: { label: 'Days open', format: 'number', aggs: ['average', 'min', 'max', 'sum'] },
-  solDays: { label: 'Days to SOL (open files)', format: 'number', aggs: ['average', 'min', 'max', 'count'] },
-  daysToDemand: { label: 'Days intake → demand', format: 'number', aggs: ['average', 'min', 'max'] },
-  daysToSettle: { label: 'Days demand → settlement', format: 'number', aggs: ['average', 'min', 'max'] },
-  touchpoints: { label: 'Client touchpoints', format: 'number', aggs: ['sum', 'average', 'min', 'max'] },
-  responseHours: { label: 'Response time (hours)', format: 'number', aggs: ['average', 'min', 'max'] },
+  cases: { section: 'Cases', label: 'Number of cases', format: 'count', aggs: ['count'], plain: true },
+  settledShare: { section: 'Cases', label: 'Share of cases settled', format: 'percent', aggs: ['ratio'], plain: true, of: (c) => [settled(c) ? 1 : 0, 1] },
+  openValue: { section: 'Money', label: 'Expected value of open cases', format: 'money', aggs: ['sum', 'average', 'min', 'max'], of: (c) => (settled(c) ? null : c.value) },
+  fee: { section: 'Money', label: 'Fees earned on settled cases', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
+  settledVsExpected: { section: 'Money', label: 'Settlement as % of expected value', format: 'percent', aggs: ['ratio'], plain: true, of: (c) => (settled(c) ? [c.settlement, c.value] : null) },
+  marketingReturn: { section: 'Money', label: 'Fees earned per $1 of marketing', format: 'cents', aggs: ['ratio'], plain: true, of: (c) => [c.fee || 0, c.marketingCost] },
+  daysToDemand: { section: 'Speed', label: 'Days from intake to demand', format: 'number', aggs: ['average', 'min', 'max'] },
+  daysToSettle: { section: 'Speed', label: 'Days from demand to settlement', format: 'number', aggs: ['average', 'min', 'max'] },
+  openDays: { section: 'Speed', label: 'Age of open cases (days)', format: 'number', aggs: ['average', 'min', 'max'], of: (c) => (settled(c) ? null : c.daysOpen) },
+  responseHours: { section: 'Client service', label: 'Hours to reply to a client', format: 'number', aggs: ['average', 'min', 'max'] },
 };
 
 // Which practice group each case type belongs to.
