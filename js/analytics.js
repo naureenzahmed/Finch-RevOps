@@ -30,7 +30,7 @@ const GROUPS = {
   lost: { words: METRICS.lost.words, name: 'past deals', list: ['No lost deal', 'Has a lost deal'], of: (a) => (a.history ? 'Has a lost deal' : 'No lost deal'), ordered: true },
 };
 
-export const EXAMPLES = [
+const EXAMPLES = [
   'Points correlated to company size',
   'Email replies correlated to industry',
   'Activity correlated to Buying Committee coverage',
@@ -55,14 +55,14 @@ function understand(text) {
 const mean = (xs) => xs.reduce((n, x) => n + x, 0) / xs.length;
 
 // How closely two lists of numbers move together, from -1 to 1. null when one of them never changes.
-function correlation(xs, ys) {
+export function correlation(xs, ys) {
   const mx = mean(xs), my = mean(ys);
   const sum = (f) => xs.reduce((n, x, i) => n + f(x - mx, ys[i] - my), 0);
   const spread = Math.sqrt(sum((x) => x * x) * sum((_, y) => y * y));
   return spread ? sum((x, y) => x * y) / spread : null;
 }
 
-const strength = (r) => (Math.abs(r) < 0.3 ? 'weak' : Math.abs(r) < 0.6 ? 'moderate' : 'strong');
+export const strength = (r) => (Math.abs(r) < 0.3 ? 'weak' : Math.abs(r) < 0.6 ? 'moderate' : 'strong');
 
 // Answers one question about the accounts given. Returns { html }.
 export function answer(text, accounts, from) {
@@ -103,8 +103,9 @@ export function answer(text, accounts, from) {
   };
 }
 
+// The box, also used above Customers in Revenue Operations (revenue-ops/js/customer-analytics.js).
 // ui.chat is the conversation, ui.draft what is typed but not sent.
-export function analyticsBox(ui) {
+export function analyticsBox(ui, examples = EXAMPLES) {
   return `
     <section class="an" aria-labelledby="an-title">
       <div class="an-head"><h2 class="h2" id="an-title">Pull analytics</h2>${ui.chat.length ? '<button class="link-btn" type="button" data-an-clear>Clear</button>' : ''}</div>
@@ -115,12 +116,12 @@ export function analyticsBox(ui) {
         <textarea rows="2" maxlength="300" aria-label="What to pull analytics on" placeholder="Pull analytics that are correlated to…">${esc(ui.draft)}</textarea>
         <button class="btn dark" type="submit">Pull</button>
       </form>
-      <div class="an-examples"><span>Examples:</span>${EXAMPLES.map((x) => `<button type="button" data-an-example>${x}</button>`).join('')}</div>
+      <div class="an-examples"><span>Examples:</span>${examples.map((x) => `<button type="button" data-an-example>${x}</button>`).join('')}</div>
     </section>`;
 }
 
-// accounts are the ones to answer from, and from says which those are.
-export function bindAnalytics(el, ui, { accounts, from, redraw }) {
+// accounts are the ones to answer from, and from says which those are. reply answers in another way.
+export function bindAnalytics(el, ui, { accounts, from, redraw, reply = (q) => answer(q, accounts, from) }) {
   const box = el.querySelector('.an');
   const input = box.querySelector('textarea');
   const log = box.querySelector('.an-log');
@@ -128,7 +129,7 @@ export function bindAnalytics(el, ui, { accounts, from, redraw }) {
   const ask = (text) => {
     const q = text.trim();
     if (!q) { input.focus(); return; }
-    ui.chat.push({ q, ...answer(q, accounts, from) });
+    ui.chat.push({ q, ...reply(q) });
     ui.draft = '';
     redraw();
     el.querySelector('.an textarea').focus({ preventScroll: true });

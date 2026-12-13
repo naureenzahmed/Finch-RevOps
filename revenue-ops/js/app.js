@@ -1,6 +1,7 @@
 import { forecastingView, bindForecasting } from './forecasting.js';
 import { customersView, bindCustomers, CUSTOMERS } from './customers.js';
 import { casesOf } from './customer-cases.js';
+import { customerAnalyticsView, bindCustomerAnalytics } from './customer-analytics.js';
 import { activityView, bindActivity } from './activity.js';
 import { usersView, bindUsers } from './users.js';
 import { whyHtml } from '../../js/why.js';
@@ -72,7 +73,7 @@ export function renderRevenue(root, page) {
           <h1>${PAGES[page].label}</h1>
         </div>
         ${whyHtml(`revenue-${page}`)}
-        ${page === 'forecasting' ? forecastingView() + customersView()
+        ${page === 'forecasting' ? forecastingView() + customerAnalyticsView() + customersView()
           : page === 'activity' ? activityView()
           : page === 'users' ? usersView()
           : page === 'cases' ? casesView()
@@ -81,7 +82,7 @@ export function renderRevenue(root, page) {
       </main>
     </div>`;
 
-  if (page === 'forecasting') { bindForecasting(root); bindCustomers(root); }
+  if (page === 'forecasting') { bindForecasting(root); bindCustomerAnalytics(root); bindCustomers(root); }
   if (page === 'activity') bindActivity(root);
   if (page === 'users') bindUsers(root);
   if (page === 'cases') bindCases(root);

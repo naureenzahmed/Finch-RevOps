@@ -689,3 +689,8 @@ body .rev-top h2 { font-size: 22px; letter-spacing: -0.01em; }
 .cf-range label { font-size: 13px; }
 .cf-range input { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; }
 .cf-foot { display: flex; justify-content: space-between; margin-top: 16px; }
+
+/* ---------- Pull analytics, above Customers ---------- */
+.cust-an .an { margin: 24px 0 0; padding: 28px 28px 24px; }
+.cust-an .h2 { margin: 0 0 6px; }
+.link-btn { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); font-size: 14px; }
