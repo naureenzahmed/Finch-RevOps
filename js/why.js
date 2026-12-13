@@ -1,4 +1,5 @@
 // The blue "Why this is built" section under every page's title. Edit the wording here.
+// The table of contents beside it is filled in by js/toc.js.
 
 // What each section is for. Shown on the home page, in the blue section and in each box's notes.
 export const ABOUT = {
@@ -44,7 +45,10 @@ const WHY = {
 export function whyHtml(page) {
   return `
     <section class="why" aria-labelledby="why-title">
-      <h2 id="why-title">Why this is built</h2>
-      ${WHY[page].startsWith('<') ? WHY[page] : `<p>${WHY[page]}</p>`}
+      <div class="why-text">
+        <h2 id="why-title">Why this is built:</h2>
+        ${WHY[page].startsWith('<') ? WHY[page] : `<p>${WHY[page]}</p>`}
+      </div>
+      ${page === 'home' ? '' : '<nav class="toc" aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>'}
     </section>`;
 }

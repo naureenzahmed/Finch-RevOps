@@ -324,7 +324,7 @@ export function caseSheetView() {
         </div>
         <aside class="mt-panel" aria-label="Metrics"></aside>
       </div>
-      <section class="tl" aria-labelledby="tl-title"><h3 id="tl-title">Timeline metrics</h3><div class="tl-body"></div></section>
+      <section class="tl" aria-labelledby="tl-title"><h3 id="tl-title" data-toc="Timeline metrics">Timeline metrics</h3><div class="tl-body"></div></section>
       <p class="note">Sample data. These numbers are hypothetical.</p>
     </section>`;
 }

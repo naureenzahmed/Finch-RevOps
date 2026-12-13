@@ -29,11 +29,24 @@ body :is(.lede, .section-desc, .sec-desc, .card-head .sub, .home-card ~ .as-card
 .topbar .site-logo { margin-bottom: 0; }
 
 /* ---------- Why this is built, under every page's title ---------- */
-.why { background: var(--icon); color: #fff; border-radius: 18px; padding: 18px 22px; margin: 16px 0 26px; }
+.why { display: flex; justify-content: space-between; gap: 22px 48px; background: var(--icon); color: #fff; border-radius: 18px; padding: 18px 22px; margin: 16px 0 26px; }
+.why-text { min-width: 0; }
 .why h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; color: inherit; }
 .why p { font-size: 16px; line-height: 1.5; margin: 0; max-width: 900px; }
 .why p + p { margin-top: 10px; }
-.why ul { font-size: 16px; line-height: 1.5; margin: 6px 0 0; padding-left: 22px; max-width: 900px; }
+.why-text ul { font-size: 16px; line-height: 1.5; margin: 6px 0 0; padding-left: 22px; max-width: 900px; }
+/* The table of contents, at the top right (js/toc.js). */
+.toc { flex: 0 0 auto; width: 300px; max-width: 100%; border-left: 1px solid rgba(255,255,255,.35); padding-left: 24px; }
+.toc[hidden] { display: none; }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc a { display: inline-block; padding: 3px 0; color: #fff; font-size: 16px; line-height: 1.4; text-decoration: underline; text-decoration-color: rgba(255,255,255,.45); text-underline-offset: 4px; }
+.toc a:hover { text-decoration-color: #fff; }
+.toc a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+.main [tabindex="-1"]:focus { outline: none; }
+@media (max-width: 600px) {
+  .why { flex-direction: column; }
+  .toc { width: auto; border-left: 0; border-top: 1px solid rgba(255,255,255,.35); padding: 16px 0 0; }
+}
 
 /* ---------- Notes, in the home page cards ---------- */
 .notes { background: var(--card); border-radius: var(--radius); padding: 18px 22px; margin-top: 24px; }

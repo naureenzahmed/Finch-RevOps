@@ -167,7 +167,7 @@ function listHtml() {
 }
 
 export function usersView() {
-  return `${userTypesView()}${filterBar()}<div class="co-list">${listHtml()}</div>`;
+  return `${userTypesView()}${filterBar()}<div class="co-list" data-toc="Law firms">${listHtml()}</div>`;
 }
 
 export function bindUsers(root) {

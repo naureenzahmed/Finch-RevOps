@@ -381,6 +381,7 @@ button { font: inherit; color: inherit; }
 .bw-bar span { display: block; height: 100%; }
 .bw-bar .bw-free, .sw.bw-sw-free { background: #eef1f0; }
 .bw-over-note { margin: -4px 0 0; font-size: 12px; color: #a3223a; font-weight: 500; }
+.bw-role { margin: -4px 0 0; font-size: 12px; color: var(--muted); }
 .bw-lists p { margin: 0 0 6px; font-size: 13px; }
 .bw-label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
 .bw-date { color: var(--faint); white-space: nowrap; }

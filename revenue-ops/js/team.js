@@ -9,71 +9,90 @@ import { companyLink } from '../../js/companyPanel.js';
 // hours: a typical week's committed hours, split by kind of work.
 // weeks: committed hours for each of the next six weeks (WEEKS below). Add away: 2 to show someone as on
 // leave in the third of them.
-const TEAM = [
+const PEOPLE = [
   {
-    name: 'Mo Abdulla', role: 'Case management lead', capacity: 40,
+    name: 'Mo Abdulla', role: 'Case management lead',
     hours: { onboarding: 6, renewals: 12, support: 12, checkins: 8 },
     weeks: [38, 40, 30, 38, 36, 36],
     accounts: ['Northwind Injury Law', 'Cedar & Pine Trial Lawyers'],
     onboarding: [{ company: 'Harborline Injury Group', start: '2026-12-15' }],
   },
   {
-    name: 'Cole Rider', role: 'Intake lead', capacity: 40,
+    name: 'Cole Rider', role: 'Intake lead',
     hours: { onboarding: 4, renewals: 8, support: 10, checkins: 6 },
     weeks: [30, 32, 22, 30, 34, 32],
     accounts: ['Bluefin Injury Lawyers', 'Redwood Injury Lawyers'],
     onboarding: [{ company: 'Empire Injury Law', start: '2026-12-14' }],
   },
   {
-    name: 'Michelle Landazabal', role: 'Paralegal', capacity: 40,
+    name: 'Michelle Landazabal', role: 'Paralegal',
     hours: { onboarding: 2, renewals: 6, support: 12, checkins: 4 },
     weeks: [24, 24, 18, 26, 28, 28],
     accounts: ['Quarry Street Legal'],
     onboarding: [],
   },
   {
-    name: 'Stacey Matheson', role: 'Intake manager', capacity: 40,
+    name: 'Stacey Matheson', role: 'Intake manager',
     hours: { onboarding: 12, renewals: 10, support: 14, checkins: 8 },
     weeks: [44, 46, 32, 44, 42, 40],
     accounts: ['Halcyon Injury Group', 'Willowbrook Accident Law'],
     onboarding: [{ company: 'Lone Star Claims Law', start: '2027-01-05' }],
   },
   {
-    name: 'Jenifer June', role: 'Demands lead', capacity: 40,
+    name: 'Jenifer June', role: 'Demands lead',
     hours: { onboarding: 4, renewals: 10, support: 10, checkins: 6 },
     weeks: [30, 32, 24, 30, 30, 32],
     accounts: ['Saltmarsh Law Group', 'Orbital Accident Attorneys'],
     onboarding: [],
   },
   {
-    name: 'Chandler Kay', role: 'Liens & negotiations lead', capacity: 40,
+    name: 'Chandler Kay', role: 'Liens & negotiations lead',
     hours: { onboarding: 4, renewals: 12, support: 12, checkins: 8 },
     weeks: [36, 38, 28, 36, 36, 34],
     accounts: ['Lumen Injury Law'],
     onboarding: [{ company: 'Sunbelt Injury Attorneys', start: '2027-01-11' }],
   },
   {
-    name: 'Rachel Fuld Cohen', role: 'Case setup lead', capacity: 40,
+    name: 'Rachel Fuld Cohen', role: 'Case setup lead',
     hours: { onboarding: 14, renewals: 4, support: 6, checkins: 4 },
     weeks: [28, 30, 22, 34, 34, 30],
     accounts: ['Tidewater Injury Law'],
     onboarding: [{ company: 'Cascade Premises Injury Law', start: '2027-01-04' }],
   },
   {
-    name: 'Lissbeth Jimenez', role: 'Intake specialist', capacity: 40,
+    name: 'Lissbeth Jimenez', role: 'Intake specialist',
     hours: { onboarding: 6, renewals: 2, support: 8, checkins: 2 },
     weeks: [18, 20, 12, 22, 24, 26],
     accounts: ['Vantage Point Legal'],
     onboarding: [],
   },
   {
-    name: 'Scott Elliott', role: 'Records lead', capacity: 40,
+    name: 'Scott Elliott', role: 'Records lead',
     hours: { onboarding: 2, renewals: 8, support: 14, checkins: 6 },
     weeks: [30, 30, 20, 28, 30, 30],
     accounts: ['Peachtree Jobsite Injury Law'],
     onboarding: [],
   },
 ];
+
+// Each person's bandwidth depends on their role: a 40-hour week, less the hours the role itself needs, such
+// as leading other people. What is left is what they can give to accounts. ASSUMPTIONS: change the hours here.
+const FULL_WEEK = 40;
+const ROLE_TIME = {
+  'Intake manager': [6, 'managing the intake team'],
+  'Demands lead': [5, 'reviewing the team’s demands'],
+  'Case management lead': [4, 'coaching the case managers'],
+  'Intake lead': [4, 'reviewing new intakes'],
+  'Liens & negotiations lead': [3, 'reviewing liens and settlements'],
+  'Case setup lead': [3, 'training on case setup'],
+  'Records lead': [3, 'reviewing record requests'],
+  Paralegal: [2, 'training and admin'],
+  'Intake specialist': [1, 'training'],
+};
+const TEAM = PEOPLE.map((m) => {
+  const [kept, why] = ROLE_TIME[m.role];
+  return { ...m, capacity: FULL_WEEK - kept, kept, why };
+});
 
 // Monday of each of the next six weeks.
 const WEEKS = ['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-11', '2027-01-18'];
@@ -142,6 +161,7 @@ function memberHtml(m) {
         ${h > m.capacity ? '' : `<span class="bw-free" style="width:${((m.capacity - h) / m.capacity) * 100}%"></span>`}
       </div>
       ${h > m.capacity ? `<p class="bw-over-note">${h - m.capacity} hours a week over</p>` : ''}
+      <p class="bw-role">${m.capacity} hours for accounts, with ${m.kept} ${m.kept === 1 ? 'hour' : 'hours'} kept for ${esc(m.why)}</p>
       <dl class="ind-stats">
         <div><dt>Accounts</dt><dd>${m.accounts.length}</dd></div>
         <div><dt>Onboarding next 6 weeks</dt><dd>${m.onboarding.length}</dd></div>
@@ -204,7 +224,7 @@ export function teamView() {
       <div class="card-head">
         <div>
           <h2>Team at a glance</h2>
-          <p class="sub">Committed hours in a typical week compared to each person’s capacity</p>
+          <p class="sub">Committed hours in a typical week compared to each person’s bandwidth, which is adjusted to their role</p>
         </div>
       </div>
       ${kpisHtml()}
@@ -215,7 +235,7 @@ export function teamView() {
       <div class="card-head">
         <div>
           <h2>Team members</h2>
-          <p class="sub">Where each person’s week goes</p>
+          <p class="sub">Where each person’s week goes. Everyone starts from 40 hours, less the time their role needs</p>
         </div>
         <div class="legend">
           ${WORK.map((w) => `<span><i class="sw" style="background:${w.color}"></i>${w.label}</span>`).join('')}
