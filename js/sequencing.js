@@ -1,11 +1,11 @@
 import { TODAY } from './data.js';
 import { rng } from './rng.js';
 
-// Sequencing: who is sending this week, how that has moved, and each rep's daily run.
+// Sequencing: who is sending this week, how that has moved, and each rep's weekly run.
 // Every figure is generated sample data until HubSpot and HeyReach are connected.
 
 /* ---------- The team. Change names here. ---------- */
-// email and linkedin set how busy the sample data makes each rep; on is their daily run.
+// email and linkedin set how busy the sample data makes each rep; on is their weekly run.
 const TEAM = [
   { name: 'Remy Gordon', email: 5, linkedin: 16 },
   { name: 'Kelly Jacques', email: 3, linkedin: 9, on: true },
@@ -23,9 +23,8 @@ const TEAM = [
   { name: 'Rachel Fuld Cohen', email: 6, linkedin: 9 },
   { name: 'Cam Krystkowiak', email: 3, linkedin: 12 },
 ];
-const FORMER = ['Former rep 1', 'Former rep 2', 'Former rep 3'].map((name) => ({ name, email: 3, linkedin: 6, former: true }));
 const UNASSIGNED = { name: 'Unassigned', email: 0.4, linkedin: 0, unassigned: true };
-const EVERYONE = [...TEAM, ...FORMER, UNASSIGNED];
+const EVERYONE = [...TEAM, UNASSIGNED];
 
 // One colour per rep for the first eight, in the validated order; everyone after shares "Other".
 const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
@@ -44,8 +43,8 @@ const METRICS = {
   sent: 'LinkedIn requests sent',
   accepted: 'LinkedIn requests accepted',
   replies: 'LinkedIn replies',
-  would: 'Daily run: would send',
-  pulled: 'Daily run: pulled by the rep',
+  would: 'Weekly run: would send',
+  pulled: 'Weekly run: pulled by the rep',
 };
 const EMAIL_CAP = 15;
 const LINKEDIN_CAP = 15;
@@ -56,7 +55,6 @@ const day = (y, m, d) => new Date(y, m, d, 12);
 const addDays = (d, n) => day(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const monday = (d) => addDays(d, -((d.getDay() + 6) % 7));
 const START = day(2026, 0, 1);
-const FORMER_LEFT = day(2026, 5, 1);
 const RUN_LIVE = day(2026, 10, 16);
 
 const ACTIVITY = new Map(EVERYONE.map((rep) => {
@@ -67,9 +65,8 @@ const ACTIVITY = new Map(EVERYONE.map((rep) => {
     // Each week a rep is somewhere between idle and flat out, on each channel separately.
     if (d.getDay() === 1) busy = [0, 1].map(() => (r() < 0.25 ? 0 : 0.4 + r() * 1.2));
     if (d.getDay() === 0 || d.getDay() === 6) continue;
-    const gone = rep.former && d >= FORMER_LEFT;
-    const email = gone ? 0 : Math.round(rep.email * busy[0] * r());
-    const sent = gone ? 0 : Math.round(rep.linkedin * busy[1] * (0.5 + r()));
+    const email = Math.round(rep.email * busy[0] * r());
+    const sent = Math.round(rep.linkedin * busy[1] * (0.5 + r()));
     const accepted = Math.round(sent * (0.12 + r() * 0.22));
     const replies = Math.round(accepted * r() * 0.5);
     const would = rep.on && d >= RUN_LIVE ? listSize(rep) : 0;
@@ -110,16 +107,13 @@ const asOf = TODAY.toLocaleDateString('en-US', { weekday: 'short', month: 'short
 export function renderSequencing(el) {
   el.innerHTML = `
     <div class="sq-top">
-      <div>
-        <p class="lede">Who’s sending sequences this week, and what each rep’s daily run will send next.</p>
-        <p class="sq-sample"><span class="chip dashed">Sample data</span> These figures are made up. They are not anyone’s real activity.</p>
-      </div>
-      <div class="sq-notice"><b>Email is a dry run</b>LinkedIn goes out at 10am only for reps set to send for real in their Settings.</div>
+      <p class="lede">Who’s sending sequences this week, and what each rep’s weekly run will send next.</p>
+      <p class="sq-sample"><span class="chip dashed">Sample data</span> These figures are made up. They are not anyone’s real activity.</p>
     </div>
     <h3 class="h2 sq-h">This week</h3>
     <div class="sq-two">${emailCard()}${linkedinCard()}</div>
     <div data-over-time></div>
-    <div class="sq-head"><h3 class="h2">Daily run</h3><p>Each rep’s list goes to them in Slack at 2pm to pull from. The rest goes out at 10am the next working day.</p></div>
+    <div class="sq-head"><h3 class="h2">Weekly run</h3></div>
     <div class="sq-runs">${TEAM.map(runRow).join('')}</div>`;
   drawOverTime(el.querySelector('[data-over-time]'));
 }
@@ -181,7 +175,7 @@ function drawOverTime(el) {
     </div>
     <div class="pf-legend sq-legend">${SERIES.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>
     <div class="sq-two">
-      ${chartCard('email', 'HubSpot', periods, 'Counted from each HubSpot sequence start, and credited to whoever owned the contact when it started. Former reps count for the sequences they started while selling. Starts where the contact had no owner are shown as Unassigned.')}
+      ${chartCard('email', 'HubSpot', periods, 'Counted from each HubSpot sequence start, and credited to whoever owned the contact when it started. Starts where the contact had no owner are shown as Unassigned.')}
       ${chartCard('sent', 'HeyReach', periods, 'From each rep’s LinkedIn sender account in HeyReach, across all their campaigns. A quarter is the sum of its three months.')}
     </div>
     <section class="sq-card sq-table">
@@ -284,7 +278,7 @@ function repTable(periods) {
         <thead><tr><th>Rep</th>${periods.map((p) => `<th class="r">${p.full}${open(p) ? '*' : ''}</th>`).join('')}</tr></thead>
         <tbody>${rows.map(({ r, values }) => {
           const max = Math.max(1, ...values);
-          return `<tr><th scope="row"><i style="background:${colorOf(r)}"></i>${r.name}${r.former ? ' <span class="chip grey tiny">Former</span>' : ''}</th>
+          return `<tr><th scope="row"><i style="background:${colorOf(r)}"></i>${r.name}</th>
             ${values.map((v) => `<td class="r ${v ? '' : 'zero'}" style="${v ? `background:rgba(79,152,148,${((v / max) * 0.25).toFixed(2)})` : ''}">${num(v)}</td>`).join('')}</tr>`;
         }).join('')}</tbody>
         <tfoot><tr><th scope="row">Team</th>${periods.map((p, i) => `<td class="r">${num(rows.reduce((n, x) => n + x.values[i], 0))}</td>`).join('')}</tr></tfoot>
@@ -292,7 +286,7 @@ function repTable(periods) {
     </div>`;
 }
 
-/* ---------- Daily run ---------- */
+/* ---------- Weekly run ---------- */
 const initials = (name) => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('');
 const nextWorkday = [1, 2, 3].map((n) => addDays(TODAY, n)).find((d) => d.getDay() % 6 !== 0);
 
