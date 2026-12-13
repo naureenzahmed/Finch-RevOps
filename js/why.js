@@ -91,8 +91,8 @@ const WHY = {
   'revenue-users': {
     goal: 'Turn more users into more revenue.',
     points: [
-      ['Users onboarded at each law firm', 'We spot account expansions'],
-      ['Who uses Finch the most', 'We know where people find value'],
+      ['Users onboarded at each law firm', 'We spot account expansions and slow accounts to address the gaps'],
+      ['Who uses Finch the most', 'We know who finds the most value, allowing us to better drive adoption within our client base'],
       ['Analytics for each type of user', 'Better services'],
     ],
   },
