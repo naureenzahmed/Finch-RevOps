@@ -128,7 +128,7 @@ button.pts:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .progress span { display: block; height: 100%; background: var(--ink); border-radius: 99px; transition: width .3s; }
 .summary { color: var(--muted); font-size: 16px; margin-bottom: 28px; }
 .summary b { color: var(--text); font-weight: 600; }
-.section-head { display: flex; align-items: baseline; gap: 10px; margin: 36px 0 2px; }
+.section-head { display: flex; align-items: baseline; gap: 10px; margin: 36px 0 16px; }
 .section-head h2 { font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
 .section-head .n { color: var(--muted); font-size: 16px; }
 .section-desc { color: var(--muted); font-size: 16px; margin: 6px 0 20px; }
@@ -364,8 +364,6 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 /* ---------- Qualification ---------- */
 .q-filters { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin: 4px 0 26px; }
 .q-filter { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
-.q-headline { font-size: 17px; margin: 0 0 18px; }
-.q-headline b { font-weight: 600; }
 .stat-row.q-cards { margin: 0 0 12px; }
 .q-bar { display: flex; height: 7px; border-radius: 99px; overflow: hidden; background: var(--line-soft); margin: 8px 0 6px; }
 .q-bar i, .q-legend i { display: block; }

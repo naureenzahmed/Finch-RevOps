@@ -9,9 +9,9 @@ const SHARE = '<svg class="share" viewBox="0 0 18 18" fill="none" stroke="curren
 const LINKEDIN = '<svg class="li" viewBox="0 0 18 18" aria-label="LinkedIn profile" role="img"><rect x="1" y="1" width="16" height="16" rx="2" fill="currentColor"/><path d="M5 7.5v5.5M5 5v.01M8 13V7.5M8 10c0-1.6 1-2.5 2.2-2.5S12.5 8.2 12.5 10v3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 const SECTIONS = [
-  { kind: 'intent', title: 'Showing intent', desc: "Something has happened recently. This is today's work." },
-  { kind: 'quiet', title: 'Went quiet', desc: 'Showed intent once and does not now. They know who we are, which is a different opening from a cold one.' },
-  { kind: 'cold', title: 'Not started', desc: 'Nobody has worked these yet. Start with the ones that have the most people mapped.' },
+  { kind: 'intent', title: 'Showing intent' },
+  { kind: 'quiet', title: 'Went quiet' },
+  { kind: 'cold', title: 'Not started' },
 ];
 const PAGE = 10;
 
@@ -36,7 +36,6 @@ export function renderQueue(el, { search, toast }) {
   el.innerHTML = `
     <h1>Priority Lead List</h1>
     ${whyHtml('queue')}
-    <p class="lede">Your book, in the order to work it. Warmest first, then the ones that went quiet, then the ones nobody has started.</p>
     <div class="seg" role="group" aria-label="Whose accounts">
       <button type="button" data-book="mine" class="${ui.book === 'mine' ? 'on' : ''}" aria-pressed="${ui.book === 'mine'}">My book</button>
       <button type="button" data-book="all" class="${ui.book === 'all' ? 'on' : ''}" aria-pressed="${ui.book === 'all'}">All accounts</button>
@@ -80,7 +79,6 @@ function section(s, accounts, mem) {
   const showing = live.slice(0, limit);
   return `
     <div class="section-head"><h2>${s.title}</h2><span class="n">${live.length > limit ? `${limit} of ${live.length}` : live.length}</span></div>
-    <p class="section-desc">${s.desc}</p>
     ${showing.map((a, i) => card(a, i, mem)).join('')}
     ${live.length > limit ? `<button class="btn more" type="button" data-more="${s.kind}">Show ${Math.min(PAGE, live.length - limit)} more</button>` : ''}
     ${snoozed.length ? `<p class="snoozed">${snoozed.length} snoozed · <button class="link-btn" type="button" data-unsnooze="${s.kind}">Bring them back</button></p>` : ''}
@@ -95,7 +93,6 @@ function doneSection(accounts, mem) {
   const limit = ui.shown.done || PAGE;
   return `
     <div class="section-head"><h2>Done</h2><span class="n">${all.length > limit ? `${limit} of ${all.length}` : all.length}</span></div>
-    <p class="section-desc">Accounts you have marked done. Undo puts one back where it was.</p>
     ${all.slice(0, limit).map((a, i) => card(a, i, mem)).join('')}
     ${all.length > limit ? `<button class="btn more" type="button" data-more="done">Show ${Math.min(PAGE, all.length - limit)} more</button>` : ''}
   `;

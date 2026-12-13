@@ -52,10 +52,6 @@ export function renderQualification(el, { search }) {
   const list = deals(search);
   const answered = list.filter((d) => BANT.some((b) => d.answers[b].v !== 'blank'));
   const tallies = BANT.map((b) => ({ el: b, ...tally(answered, b) }));
-  const ranked = tallies.filter((t) => t.pct != null).sort((x, y) => x.pct - y.pct);
-  const low = ranked[0];
-  const high = ranked[ranked.length - 1];
-  const pipeWord = { live: 'live ', won: 'won ', lost: 'lost ', all: '' }[ui.pipeline];
 
   const reps = REPS.map((r) => ({ r, d: answered.filter((x) => x.rep === r) })).filter((x) => x.d.length);
   const byState = new Map();
@@ -77,10 +73,7 @@ export function renderQualification(el, { search }) {
       ${sel('reached', 'Reached', REACHED)}
     </div>
 
-    ${low && high && low !== high
-      ? `<p class="q-headline"><b>${low.el}</b> is the gap: established on ${low.pct}% of the ${pipeWord}deals that answered, against ${high.pct}% for ${high.el}.</p>`
-      : '<p class="q-headline">Not enough answered deals to compare.</p>'}
-
+    <h3 class="h2 q-h">Overall analytics</h3>
     <div class="stat-row q-cards">
       ${tallies.map((t) => {
         const total = t.yes + t.no + t.unclear || 1;

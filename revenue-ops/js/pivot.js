@@ -44,7 +44,7 @@ const BY_DEFINITION = new Set([
 // Makes one pivot table. Each page has its own records (a function), fields, values and starting layout.
 // totalsChoice: false drops the Grand totals checkbox, and the totals always show.
 // noun is what one record is, linkedExample a pair of fields tied together by definition.
-export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, linkedExample, linked = BY_DEFINITION, totalsChoice = true }) {
+export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, linkedExample, linked = BY_DEFINITION, totalsChoice = true, title = 'Pivot table', fieldsTitle = 'PivotTable fields' }) {
   const DEFAULT = { ...DEFAULTS, ...start };
   let state = load();
 
@@ -352,7 +352,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
         ${showAs === 'lift' ? '' : '<button type="button" class="pv-link" data-showlift>Show which values go together</button>'}
       </div>
       ${showAs === 'lift' && liftAllowed() ? '<p class="pv-liftnote"><i class="pv-sw up"></i>more common together than chance (above 1×) <i class="pv-sw down"></i>less common (below 1×). 1× means no link.</p>' : ''}` : ''}
-      <div class="pv-scroll" tabindex="0" role="region" aria-label="Pivot table">
+      <div class="pv-scroll" tabindex="0" role="region" aria-label="${title}">
         <table class="pv-table">
           <caption>${esc(caption)}${showAs !== 'value' && pctAllowed() ? ` · ${SHOW_AS[showAs]}` : ''}</caption>
           <thead><tr>
@@ -414,7 +414,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
     const m = MEASURES[v.measure];
     return `
       <div class="pv-panel-head">
-        <h3>PivotTable fields</h3>
+        <h3>${fieldsTitle}</h3>
         <button type="button" class="pv-link" data-reset>Reset</button>
       </div>
       <p class="pv-hint">Tick fields, drag them between areas, or use the menus.</p>
@@ -512,13 +512,13 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
       <section class="card pv-card" aria-labelledby="pv-title">
         <div class="card-head">
           <div>
-            <h2 id="pv-title">Pivot table</h2>
+            <h2 id="pv-title">${title}</h2>
             <p class="sub">${intro}</p>
           </div>
           <button type="button" class="btn btn-small pv-panel-toggle" aria-expanded="true" aria-controls="pv-panel">Hide fields</button>
         </div>
         <div class="pv-layout">
-          <aside class="pv-panel" id="pv-panel" aria-label="PivotTable fields"></aside>
+          <aside class="pv-panel" id="pv-panel" aria-label="${fieldsTitle}"></aside>
           <div class="pv-main"></div>
         </div>
         <div class="pv-corr-wrap"></div>
