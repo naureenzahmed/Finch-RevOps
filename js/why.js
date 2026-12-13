@@ -97,7 +97,7 @@ const WHY = {
     ],
   },
   'revenue-bandwidth': {
-    goal: 'Help everyone do their best work. This is not a competition.',
+    goal: 'Help everyone do their best work, adjusted to their role and responsibilities.',
     points: [
       ['Obstacles flagged in someone’s process', 'We remove what slows them down'],
       ['Bandwidth adjusted to each person and role', 'Fair, personalized workloads'],
