@@ -1,7 +1,8 @@
-import { ACCOUNTS, ACCOUNT_BY_ID, ME, fmtDate, isoDate } from './data.js';
+import { ACCOUNTS, ACCOUNT_BY_ID, ME, isoDate } from './data.js';
 import { load, save } from './store.js';
 import { companyLink } from './companyPanel.js';
-import { openCall, openCampaigns, openPoints, openSnooze, localIso, fromIso, inDays } from './queueDialogs.js';
+import { openPoints } from './queueDialogs.js';
+import { actionsHtml, bindActions, isSnoozed } from './leadActions.js';
 import { whyHtml } from './why.js';
 
 const SHARE = '<svg class="share" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="13.5" cy="4" r="2"/><circle cx="4.5" cy="9" r="2"/><circle cx="13.5" cy="14" r="2"/><path d="m6.3 8 5.4-3M6.3 10l5.4 3"/></svg>';
@@ -13,12 +14,6 @@ const SECTIONS = [
   { kind: 'cold', title: 'Not started', desc: 'Nobody has worked these yet. Start with the ones that have the most people mapped.' },
 ];
 const PAGE = 10;
-
-// Snoozed until a date. Older snoozes saved a number of days with no start, so they stay until brought back.
-function isSnoozed(mem, id) {
-  const v = mem.snoozed[id];
-  return Boolean(v) && (!v.includes('-') || v > localIso(new Date()));
-}
 
 const ui = { book: 'mine', shown: {} };
 
@@ -64,54 +59,16 @@ export function renderQueue(el, { search, toast }) {
     ui.shown[b.dataset.more] = (ui.shown[b.dataset.more] || PAGE) + PAGE;
     redraw();
   }));
-  el.querySelectorAll('[data-done]').forEach((b) => b.addEventListener('click', () => {
-    mem.done[b.dataset.done] = localIso(new Date());
-    save(mem);
-    toast(`${ACCOUNT_BY_ID.get(b.dataset.done).name} moved to Done, at the bottom of the list`);
-    redraw();
-  }));
-  el.querySelectorAll('[data-undo]').forEach((b) => b.addEventListener('click', () => {
-    delete mem.done[b.dataset.undo];
-    save(mem);
-    redraw();
-  }));
-  const snooze = (id, until) => {
-    mem.snoozed[id] = until;
-    save(mem);
-    toast(`${ACCOUNT_BY_ID.get(id).name} snoozed until ${fmtDate(fromIso(until))}`);
-    redraw();
-  };
-  el.querySelectorAll('[data-snooze]').forEach((s) => s.addEventListener('change', () => {
-    const { value } = s;
-    const id = s.dataset.snooze;
-    s.value = '';
-    if (value === 'pick') openSnooze(ACCOUNT_BY_ID.get(id), (until) => snooze(id, until));
-    else if (value) snooze(id, localIso(inDays(Number(value))));
-  }));
+  bindActions(el, {
+    mem, toast, redraw, personFor: leadOf,
+    doneText: (a) => `${a.name} moved to Done, at the bottom of the list`,
+  });
   el.querySelectorAll('[data-unsnooze]').forEach((b) => b.addEventListener('click', () => {
     inBook.filter((a) => a.kind === b.dataset.unsnooze).forEach((a) => delete mem.snoozed[a.id]);
     save(mem);
     redraw();
   }));
   el.querySelectorAll('[data-points]').forEach((b) => b.addEventListener('click', () => openPoints(ACCOUNT_BY_ID.get(b.dataset.points))));
-  el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
-    const a = ACCOUNT_BY_ID.get(b.dataset.id);
-    const p = leadOf(a);
-    const { act } = b.dataset;
-    if (act === 'call') {
-      openCall(a, p, (from) => toast(`Call to ${p.name} from ${from} (sample data, no call placed)`));
-    } else if (act === 'find') {
-      toast(`Looking up LinkedIn: ${p.name} (sample data, not sent to HubSpot)`);
-    } else {
-      openCampaigns(act, a, p, (campaign) => {
-        mem.enrolled = mem.enrolled || {};
-        mem.enrolled[p.id] = { ...mem.enrolled[p.id], [act]: localIso(new Date()) };
-        save(mem);
-        toast(`${p.name} enrolled in ${campaign} (sample data, not sent to HubSpot)`);
-        redraw();
-      });
-    }
-  }));
 }
 
 function section(s, accounts, mem) {
@@ -144,13 +101,6 @@ function doneSection(accounts, mem) {
   `;
 }
 
-// When this person was last enrolled: from the Queue if they were, otherwise from the data.
-function lastEnrolled(mem, p, channel, fromData) {
-  const here = mem.enrolled?.[p.id]?.[channel];
-  const d = here ? fromIso(here) : fromData;
-  return d ? ` <span class="sub">last enrolled ${fmtDate(d)}</span>` : '';
-}
-
 const pointsButton = (a, n, cls) => `<button class="${cls}" type="button" data-points="${a.id}" aria-haspopup="dialog" title="See how these points add up">${n} pts</button>`;
 
 function card(a, i, mem) {
@@ -178,23 +128,7 @@ function card(a, i, mem) {
       <div class="person">
         <span class="who">${p.name}, <span>${p.title}</span> ${p.linkedin ? LINKEDIN : ''} ${SHARE}</span>
         <div class="actions">
-          ${done
-            ? `<span class="done-note">Done ${fmtDate(fromIso(done))}</span> <button class="link-btn" type="button" data-undo="${a.id}">Undo</button>`
-            : `
-            <button class="btn" type="button" data-act="call" data-id="${a.id}">Call</button>
-            <button class="btn" type="button" data-act="email" data-id="${a.id}">Email sequence${lastEnrolled(mem, p, 'email', p.lastEmail)}</button>
-            ${p.linkedin
-              ? `<button class="btn" type="button" data-act="linkedin" data-id="${a.id}">LinkedIn sequence${lastEnrolled(mem, p, 'linkedin', p.lastLinkedin)}</button>`
-              : `<button class="btn" type="button" data-act="find" data-id="${a.id}">Find LinkedIn</button>`}
-            <button class="btn ${i === 0 && a.kind === 'intent' ? 'dark' : ''}" type="button" data-done="${a.id}">Done</button>
-            <select class="select small" data-snooze="${a.id}" aria-label="Snooze ${a.name}">
-              <option value="">Snooze…</option>
-              <option value="1">1 day</option>
-              <option value="3">3 days</option>
-              <option value="7">1 week</option>
-              <option value="14">2 weeks</option>
-              <option value="pick">Pick days or a date…</option>
-            </select>`}
+          ${actionsHtml(a, p, mem, { first: i === 0 && a.kind === 'intent' })}
         </div>
       </div>
     </article>`;
