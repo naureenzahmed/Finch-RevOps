@@ -75,7 +75,7 @@ const WHY = {
     goal: 'Know where our revenue comes from and how to get more.',
     points: [
       ['Revenue over any period', 'A full picture of our growth'],
-      ['The customers behind it', 'We know which accounts to grow'],
+      ['The customers behind it', 'We know which accounts have space to grow and how fast they have grown, and we flag the accounts with slow growth for further investigation'],
       ['Analytics on what drives revenue', 'We go after more of it'],
     ],
   },
