@@ -2,6 +2,7 @@ import { ACCOUNTS, INDUSTRY_NAMES, REPS, STAGES, TODAY, isoDate } from './data.j
 import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
 import { rng } from './rng.js';
+import { createPerformancePivot } from './performancePivot.js';
 
 // Scoring started on this day; there is no history before it.
 const SCORING_START = new Date('2026-10-25T12:00:00');
@@ -104,7 +105,11 @@ function history(key, now, step, drift, floor = 0) {
   return out;
 }
 
+// The Analysis Table, made the first time the page opens. It covers every GTM lead, whatever Book is set to.
+let pivot;
+
 export function renderPerformance(el) {
+  pivot ||= createPerformancePivot(bookedLast30('').reduce((a, b) => a + b, 0));
   const book = ACCOUNTS.filter((a) => !ui.book || a.owner === ui.book);
   const bookKey = ui.book || 'all';
 
@@ -137,7 +142,8 @@ export function renderPerformance(el) {
   el.innerHTML = `
     <h1>Performance</h1>
     ${whyHtml('performance')}
-    <p class="lede">How the book is moving, and where.</p>
+    ${pivot.view()}
+    <p class="lede pf-lede">How the book is moving, and where.</p>
     <div class="q-filters">
       <label class="q-filter"><span>Period</span>
         <select class="select small-sq" data-f="days">${Object.entries(PERIODS).map(([v, l]) => `<option value="${v}" ${Number(v) === ui.days ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -202,7 +208,7 @@ export function renderPerformance(el) {
       <summary><span class="caret" aria-hidden="true">▶</span> ${ACTIVITY[ui.act]} as a table</summary>
       <div class="table-wrap" data-bars-table></div>
     </details>
-    <p class="mx-foot" style="max-width:900px">Enrolments are presses of the two sequence buttons in this app, so somebody enrolled directly in HubSpot or another tool is not here. Warm and cold count accounts touched, not touches: the same account worked on three days of one week is one account that week, and warm means the app scores it above Unaware today rather than on the day it was touched. Gaps filled counts seats assigned by hand. Calls are not here on purpose: the dialer counts those, and this app only knows somebody pressed Call.</p>
+    <p class="mx-foot" style="max-width:900px">Enrolments are presses of the two sequence buttons in this app, so somebody enrolled directly in HubSpot or another tool is not here. Warm and cold count accounts touched, not touches: the same account worked on three days of one week is one account that week, and warm means the app scores it above Unaware today rather than on the day it was touched. Gaps filled counts seats assigned by hand. Calls are not in this chart: the dialer counts those, and this app only knows somebody pressed Call.</p>
 
     <h2 class="h2 q-h">Who we are meeting, by seat and sector</h2>
     <div class="pf-card pf-bars">
@@ -237,6 +243,8 @@ export function renderPerformance(el) {
     <p class="mx-foot">Run <b>Refresh campaign stats</b> on <a href="#sales-admin">Admin</a>. The LinkedIn sequencing tool answers one campaign per call, so this is read from a stored pull rather than live.</p>
   `;
 
+  pivot.bind(el);
+
   const reps = ui.book ? [ui.book] : REPS;
   const bs = buckets(ui.per);
   const cols = bs.map((b, i) => ({ label: b.label, values: reps.map((r) => repActivity(r, ui.act, b, bs[i + 1] ? bs[i + 1].start : new Date(TODAY.getTime() + 86400000))) }));
@@ -249,7 +257,7 @@ export function renderPerformance(el) {
   const disc = MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, values: discovery(ui.book, i) }));
   bandChart(el.querySelector('[data-disc]'), disc, ORIGINS, 'Discovery meetings booked per month by origin', (mi, si) => downloadCsv(`discovery-${MONTHS[mi].toLowerCase()}-${ORIGINS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
     ['Deal', 'Origin', 'Month'], Array.from({ length: disc[mi].values[si] }, (_, k) => [`Company ${((mi * 97 + si * 31 + k * 13) % 1500) + 1}`, ORIGINS[si].name, `${MONTHS[mi]} 2026`])));
-  const last30 = disc[disc.length - 1].values.map((v, k) => v + Math.round(disc[disc.length - 2].values[k] * 0.3));
+  const last30 = bookedLast30(ui.book);
   const judged = last30[0] + last30[1];
   el.querySelector('[data-disc-stats]').innerHTML = `
     <div class="stat"><span>SIGNAL-LED</span><b>${last30[0]}</b><small>${judged ? Math.round((last30[0] / judged) * 100) : 0}% of the ${judged} that could be judged</small></div>
@@ -373,6 +381,12 @@ function discovery(book, mi) {
   const signal = Math.round(total * (mi === 9 ? 0.02 : 0.12 + r() * 0.06));
   const cold = Math.round(total * (mi === 9 ? 0.04 : 0.15 + r() * 0.08));
   return [signal, cold, Math.max(0, total - signal - cold)];
+}
+
+// This month so far, and the last part of the month before.
+function bookedLast30(book) {
+  const before = discovery(book, MONTHS.length - 2);
+  return discovery(book, MONTHS.length - 1).map((v, k) => v + Math.round(before[k] * 0.3));
 }
 
 // Stacked monthly bars: one band per series, total on top, 2px surface gap between bands,
