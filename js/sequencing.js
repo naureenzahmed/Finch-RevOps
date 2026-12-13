@@ -46,8 +46,10 @@ const METRICS = {
   would: 'Weekly run: would send',
   pulled: 'Weekly run: pulled by the rep',
 };
+// The most each rep's run sends in a working day, and the working days in a week.
 const EMAIL_CAP = 15;
 const LINKEDIN_CAP = 15;
+const WORKDAYS = 5;
 const listSize = (r) => EMAIL_CAP + (r.noLinkedin ? 0 : LINKEDIN_CAP);
 
 /* ---------- Sample activity, one record per rep per working day ---------- */
@@ -288,17 +290,15 @@ function repTable(periods) {
 
 /* ---------- Weekly run ---------- */
 const initials = (name) => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('');
-const nextWorkday = [1, 2, 3].map((n) => addDays(TODAY, n)).find((d) => d.getDay() % 6 !== 0);
 
 function runRow(r) {
-  const list = `${nextWorkday.toLocaleDateString('en-US', { weekday: 'short' })}’s list`;
   return `
     <div class="sq-run ${r.on ? 'on' : ''}">
       <span class="sq-avatar" aria-hidden="true">${initials(r.name)}</span>
       <div class="sq-who"><b>${r.name}</b><span><em>${r.on ? 'On' : 'Off'}</em>${r.noLinkedin ? ' Email only: no LinkedIn sender' : ''}</span></div>
       <div class="sq-fact"><span>Email, 7 days</span><b>${num(email7([r]))}</b></div>
       <div class="sq-fact"><span>LinkedIn, last week</span><b>${num(linkedinLast([r]))}</b></div>
-      <div class="sq-fact"><span>${r.on ? list : 'Next list'}</span><b>${r.on ? `${listSize(r)} people` : '—'}</b></div>
-      <span class="sq-cap">${EMAIL_CAP} email${r.noLinkedin ? '' : ` · ${LINKEDIN_CAP} LinkedIn`} a day</span>
+      <div class="sq-fact"><span>Next week’s list</span><b>${r.on ? `${listSize(r) * WORKDAYS} people` : '—'}</b></div>
+      <span class="sq-cap">${EMAIL_CAP * WORKDAYS} email${r.noLinkedin ? '' : ` · ${LINKEDIN_CAP * WORKDAYS} LinkedIn`} a week</span>
     </div>`;
 }
