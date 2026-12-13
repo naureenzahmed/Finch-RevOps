@@ -89,8 +89,10 @@ function drawEnrichment(el, { search, toast }) {
   el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { ui.tab = b.dataset.tab; ui.limit = 50; redraw(); }));
   el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += 50; redraw(); });
   el.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => {
-    mem.linked[b.dataset.link] = true;
-    save(mem);
+    // Loaded again, since the weekly run further down saves to the same place.
+    const now = load();
+    now.linked = { ...now.linked, [b.dataset.link]: true };
+    save(now);
     toast(`Linked ${b.dataset.who} to ${b.dataset.acct} (sample data, not written to HubSpot)`);
     redraw();
   }));

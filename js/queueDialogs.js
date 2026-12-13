@@ -114,8 +114,8 @@ const runCampaigns = (rep, channel) => {
 
 // rep has a name, whether the run is on, next week's list size, and for email and linkedin what was
 // sent, the weekly limit and when people were last enrolled. linkedin is null without a sender.
-// onEnroll gets the channel and the campaign picked; onAccounts opens My Accounts.
-export function openRun(rep, { onEnroll, onAccounts }) {
+// onEnroll gets the channel and the campaign picked; onAccounts opens My Accounts; onSwitch turns the run on or off.
+export function openRun(rep, { onEnroll, onAccounts, onSwitch }) {
   const section = (title, fact, detail, button) => `
     <section class="q-run">
       <div><h3>${title}</h3><p><b>${fact}</b></p>${detail ? `<small>${detail}</small>` : ''}</div>
@@ -134,7 +134,8 @@ export function openRun(rep, { onEnroll, onAccounts }) {
           ? channel('linkedin', 'LinkedIn', `${rep.linkedin.sent} request${rep.linkedin.sent === '1' ? '' : 's'} sent last week`, 'LinkedIn sequence')
           : section('LinkedIn', 'No LinkedIn sender', 'This person only sends email.', '')}
         ${section('Next week’s list', rep.on ? `${rep.list} people` : 'No list yet', rep.on ? '' : 'The weekly run is off for this person.',
-          '<button class="btn dark" type="button" data-do="accounts">Continue to My Accounts</button>')}
+          `<span class="q-run-btns"><button class="btn" type="button" data-do="switch">${rep.on ? 'Turn off' : 'Turn on'}</button>
+          <button class="btn dark" type="button" data-do="accounts">Continue to My Accounts</button></span>`)}
       </div>`,
   });
   dlg.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => {
@@ -142,6 +143,7 @@ export function openRun(rep, { onEnroll, onAccounts }) {
     dlg.close();
     dlg.remove();
     if (key === 'accounts') { onAccounts(); return; }
+    if (key === 'switch') { onSwitch(!rep.on); return; }
     const tool = key === 'email' ? 'email sequences' : 'HeyReach campaigns';
     pickCampaign(key, rep.name,
       `Here are three ${tool} currently running. Select one, then click Continue to enroll up to ${rep[key].cap} people from the accounts ${rep.name} owns. All changes will be auto-updated on HubSpot.`,

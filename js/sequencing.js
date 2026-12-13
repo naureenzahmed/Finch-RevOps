@@ -8,7 +8,8 @@ import { goToMyAccounts } from './accounts.js';
 // Every figure is generated sample data until HubSpot and HeyReach are connected.
 
 /* ---------- The team. Change names here. ---------- */
-// email and linkedin set how busy the sample data makes each rep; on is their weekly run.
+// email and linkedin set how busy the sample data makes each rep; on is whether their weekly run starts
+// out on, until someone switches it on the page.
 const TEAM = [
   { name: 'Remy Gordon', email: 5, linkedin: 16 },
   { name: 'Kelly Jacques', email: 3, linkedin: 9, on: true },
@@ -119,9 +120,15 @@ export function renderSequencing(el, { toast }) {
     <div class="sq-two">${emailCard()}${linkedinCard()}</div>
     <div data-over-time></div>
     <div class="sq-head"><h3 class="h2">Weekly run</h3></div>
-    <div class="sq-runs">${TEAM.map(runRow).join('')}</div>`;
+    <div class="sq-runs"></div>`;
   drawOverTime(el.querySelector('[data-over-time]'));
-  el.querySelectorAll('[data-run]').forEach((b) => b.addEventListener('click', () => openRepRun(TEAM[b.dataset.run], toast)));
+  const runs = el.querySelector('.sq-runs');
+  const drawRuns = () => { const mem = load(); runs.innerHTML = TEAM.map((r, i) => runRow(r, i, isOn(r, mem))).join(''); };
+  runs.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-run]');
+    if (b) openRepRun(TEAM[b.dataset.run], { toast, drawRuns });
+  });
+  drawRuns();
 }
 
 /* ---------- This week ---------- */
@@ -295,36 +302,46 @@ function repTable(periods) {
 /* ---------- Weekly run ---------- */
 const initials = (name) => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('');
 
-function runRow(r, i) {
+// Whether a rep's weekly run is on. A switch made on the page is kept in this browser.
+const isOn = (r, mem) => mem.runOn?.[r.name] ?? Boolean(r.on);
+
+function runRow(r, i, on) {
   return `
-    <div class="sq-run ${r.on ? 'on' : ''}">
+    <div class="sq-run ${on ? 'on' : ''}">
       <span class="sq-avatar" aria-hidden="true">${initials(r.name)}</span>
-      <div class="sq-who"><button type="button" data-run="${i}" aria-haspopup="dialog">${r.name}</button><span><em>${r.on ? 'On' : 'Off'}</em>${r.noLinkedin ? ' Email only: no LinkedIn sender' : ''}</span></div>
+      <div class="sq-who"><button type="button" data-run="${i}" aria-haspopup="dialog">${r.name}</button><span><em>${on ? 'On' : 'Off'}</em>${r.noLinkedin ? ' Email only: no LinkedIn sender' : ''}</span></div>
       <div class="sq-fact"><span>Email, 7 days</span><b>${num(email7([r]))}</b></div>
       <div class="sq-fact"><span>LinkedIn, last week</span><b>${num(linkedinLast([r]))}</b></div>
-      <div class="sq-fact"><span>Next week’s list</span><b>${r.on ? `${listSize(r) * WORKDAYS} people` : '—'}</b></div>
+      <div class="sq-fact"><span>Next week’s list</span><b>${on ? `${listSize(r) * WORKDAYS} people` : '—'}</b></div>
       <span class="sq-cap">${EMAIL_CAP * WORKDAYS} email${r.noLinkedin ? '' : ` · ${LINKEDIN_CAP * WORKDAYS} LinkedIn`} a week</span>
     </div>`;
 }
 
 // The pop-up behind each row. What was enrolled is kept in this browser, like on the Priority Lead List.
-function openRepRun(r, toast) {
+// Enrolling people or going on to their accounts turns the weekly run on.
+function openRepRun(r, { toast, drawRuns }) {
   const mem = load();
+  const turn = (on) => {
+    mem.runOn = { ...mem.runOn, [r.name]: on };
+    save(mem);
+    drawRuns();
+  };
   const channel = (key, sent, cap) => {
     const on = mem.runs?.[r.name]?.[key];
     return { sent: num(sent), cap: cap * WORKDAYS, last: on ? `last enrolled ${fmtDate(fromIso(on))}` : '' };
   };
   openRun({
     name: r.name,
-    on: r.on,
+    on: isOn(r, mem),
     list: listSize(r) * WORKDAYS,
     email: channel('email', email7([r]), EMAIL_CAP),
     linkedin: r.noLinkedin ? null : channel('linkedin', linkedinLast([r]), LINKEDIN_CAP),
   }, {
-    onAccounts: goToMyAccounts,
+    onAccounts: () => { turn(true); goToMyAccounts(); },
+    onSwitch: (on) => { turn(on); openRepRun(r, { toast, drawRuns }); },
     onEnroll: (key, campaign) => {
       mem.runs = { ...mem.runs, [r.name]: { ...mem.runs?.[r.name], [key]: localIso(new Date()) } };
-      save(mem);
+      turn(true);
       toast(`People enrolled in ${campaign}${key === 'email' ? ` for ${r.name}` : ''} (sample data, not sent to HubSpot)`);
     },
   });
