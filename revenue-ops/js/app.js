@@ -1,5 +1,6 @@
 import { forecastingView, bindForecasting } from './forecasting.js';
 import { customersView, bindCustomers, CUSTOMERS } from './customers.js';
+import { casesOf } from './customer-cases.js';
 import { activityView, bindActivity } from './activity.js';
 import { usersView, bindUsers } from './users.js';
 import { whyHtml } from '../../js/why.js';
@@ -13,7 +14,7 @@ import { SAMPLE_COMPANIES } from './sample-cases-data.js';
 // Incoming firms are real, so the panel never makes up details about them.
 export function lookupCustomer(name) {
   const c = CUSTOMERS.find((x) => x.company === name);
-  if (c) return { phone: c.phone };
+  if (c) return { phone: c.phone, cases: () => casesOf(c) };
   const firm = COMPANIES.find((x) => x.company === name);
   if (firm) return { real: true, place: STATE_NAMES[firm.state] };
   const s = SAMPLE_COMPANIES.find((x) => x.company === name);
@@ -28,7 +29,7 @@ export const PAGES = {
   },
   activity: {
     label: 'Activity Mapping',
-    icon: '<circle cx="5" cy="6" r="2"/><circle cx="17" cy="6" r="2"/><circle cx="11" cy="16" r="2"/><path d="M6.6 7.4 9.6 14.4M15.4 7.4 12.4 14.4M7 6h8"/>',
+    icon: '<path d="M2.5 4h17M4 4v9.5h14V4M11 13.5V16M7.5 19l3.5-3 3.5 3"/><path d="M8 10.5V9M11 10.5V7M14 10.5V8"/>',
   },
   users: {
     label: 'Incoming Users',

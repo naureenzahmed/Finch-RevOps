@@ -61,7 +61,8 @@ const ACTIVITIES = {
   responded: { label: 'Responded to a LinkedIn message', text: ({ who }) => `${who} responded to a LinkedIn message.` },
 };
 
-// Each app says what it already knows about a company: { owner, place, phone, notStarted, real }.
+// Each app says what it already knows about a company: { owner, place, phone, notStarted, real, cases }.
+// cases is a function giving a customer's cases, the most revenue first. Other companies have none.
 // A company nobody has started on has no sample activities, only what people add.
 // A real company has no sample details at all.
 let lookup = () => ({});
@@ -100,6 +101,42 @@ export function companySample(name) {
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const showDate = (s) => fmtDate(new Date(`${s}T12:00:00`));
+
+/* ---------- A customer's cases ---------- */
+const TOP_CASES = 5;
+const money = (v) => (v >= 999500 ? `$${(v / 1e6).toFixed(2)}M` : v >= 9950 ? `$${Math.round(v / 1000)}k` : `$${Math.round(v).toLocaleString('en-US')}`);
+
+function casesHtml(cases) {
+  if (!cases?.length) return '';
+  const sum = (list) => list.reduce((s, c) => s + c.revenue, 0);
+  const total = sum(cases);
+  const top = cases.slice(0, TOP_CASES);
+  return `
+    <section class="ci-section" aria-labelledby="ci-cases">
+      <h3 id="ci-cases">Cases Driving the Most Revenue</h3>
+      <p class="ci-cases-sub">The top ${top.length} bring in ${Math.round((sum(top) / total) * 100)}% of the ${money(total)} expected from this client’s cases.</p>
+      <ol class="ci-top">
+        ${top.map((c) => `
+        <li>
+          <div><b>${esc(c.type)}</b><span>${money(c.revenue)}</span></div>
+          <p>${esc(c.about)}</p>
+          <small>${esc(c.id)} · ${esc(c.stage)} · ${money(c.value)} case value</small>
+          <i aria-hidden="true"><i style="width:${((c.revenue / top[0].revenue) * 100).toFixed(1)}%"></i></i>
+        </li>`).join('')}
+      </ol>
+      <details class="ci-all">
+        <summary><span class="ci-caret" aria-hidden="true">▶</span>All cases<span class="ci-count">${cases.length}</span></summary>
+        <div class="ci-all-scroll" tabindex="0" role="region" aria-label="All cases">
+          <table>
+            <thead><tr><th scope="col">Case</th><th scope="col">Stage</th><th scope="col" class="r">Case value</th><th scope="col" class="r">Revenue</th></tr></thead>
+            <tbody>${cases.map((c) => `
+              <tr><td><b>${esc(c.type)}</b><small>${esc(c.id)}</small></td><td>${esc(c.stage)}</td><td class="r">${money(c.value)}</td><td class="r">${money(c.revenue)}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>`;
+}
 
 /* ---------- The panel ---------- */
 let panel = null;
@@ -145,7 +182,7 @@ function panelHtml() {
         ${options('ci-competitors', COMPETITORS)}${options('ci-territories', TERRITORIES)}${options('ci-places', PLACES.map((p) => p.place))}
       </form>
     </section>
-
+    ${casesHtml(current.cases)}
     <section class="ci-section" aria-labelledby="ci-people">
       <h3 id="ci-people">Contact List</h3>
       <ul class="ci-contacts">
@@ -348,7 +385,7 @@ export function openCompany(name) {
   if (!panel) build();
   if (panel.open) return;
   finish();
-  current = { name, ...companySample(name) };
+  current = { name, ...companySample(name), cases: lookup(name)?.cases?.() };
   closed = new Set();
   editing = null;
   unsaved = {};

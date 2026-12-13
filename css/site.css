@@ -146,6 +146,33 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
 .ci-error { margin: 0; font-size: 14px; color: #a3223a; }
 .ci-panel :disabled { opacity: .6; cursor: not-allowed; }
 
+/* A customer's cases in the panel. */
+.ci-cases-sub { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.ci-top { list-style: none; margin: 14px 0 0; padding: 0; }
+.ci-top li { padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 15px; }
+.ci-top li > div { display: flex; justify-content: space-between; gap: 14px; font-weight: 600; }
+.ci-top b { font-weight: 600; }
+.ci-top p { margin: 2px 0 0; font-size: 14px; }
+.ci-top small { font-size: 13px; color: var(--muted); }
+.ci-top li > i { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: #eef0ee; overflow: hidden; }
+.ci-top li > i > i { display: block; height: 100%; border-radius: 3px; background: var(--icon); }
+.ci-all { border: 1px solid var(--line); border-radius: 12px; }
+.ci-all summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 600; }
+.ci-all summary::-webkit-details-marker { display: none; }
+.ci-all summary:focus-visible { outline: 2px solid var(--icon); border-radius: 12px; }
+.ci-count { margin-left: auto; font-weight: 400; color: var(--muted); }
+.ci-all-scroll { max-height: 420px; overflow: auto; border-top: 1px solid var(--line); }
+.ci-all table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ci-all th { position: sticky; top: 0; background: #f7f8f7; text-align: left; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.ci-all th, .ci-all td { padding: 9px 10px; vertical-align: top; }
+.ci-all :is(th, td):first-child { padding-left: 14px; }
+.ci-all :is(th, td):last-child { padding-right: 14px; }
+.ci-all td { border-top: 1px solid var(--line); }
+.ci-all tbody tr:first-child td { border-top: 0; }
+.ci-all td b { display: block; font-weight: 600; }
+.ci-all td small { font-size: 13px; color: var(--muted); }
+.ci-all .r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 /* ---------- Page switcher ---------- */
 .switcher { position: relative; margin-bottom: 26px; }
 .switcher .brand { margin-bottom: 0; }
@@ -165,3 +192,25 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
   .switcher .brand { padding-right: 10px; }
   .site-logo { margin-bottom: 14px; }
 }
+
+/* ---------- Time period buttons and calendar (js/period.js) ---------- */
+.pd { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin: 18px 0 4px; }
+.pd-presets, .pd-dates { display: flex; flex-wrap: wrap; gap: 8px; }
+.pd-dates { position: relative; }
+.pd-date span { color: var(--muted); }
+.pd-date b { font-weight: 600; }
+.pd-date[aria-expanded="true"] { border-color: var(--icon); }
+.pd-cal { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 312px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 34px rgba(20,30,32,.16); }
+.pd-cal-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.pd-cal-head select { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); cursor: pointer; }
+.pd-cal-head [data-year] { flex: 0 0 96px; }
+.pd-cal-head button { flex: none; width: 32px; height: 34px; border: 0; border-radius: 8px; background: none; font-size: 20px; line-height: 1; cursor: pointer; }
+.pd-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 0; text-align: center; }
+.pd-days span { color: var(--muted); font-size: 12px; padding: 4px 0; }
+.pd-days button { border: 0; border-radius: 8px; background: none; padding: 0; height: 38px; font: inherit; font-size: 15px; color: var(--text); cursor: pointer; }
+.pd-days button:hover, .pd-cal-head button:hover { background: var(--line-soft, #eef0ee); }
+.pd-days button.today { font-weight: 700; }
+.pd-days button.in { background: rgba(62,54,238,.1); border-radius: 0; }
+.pd-days button.end { background: var(--icon); color: #fff; }
+.pd-cal button:disabled { color: var(--faint); opacity: .55; background: none; cursor: default; }
+@media (max-width: 760px) { .pd-cal { right: auto; left: 0; max-width: 100%; } }

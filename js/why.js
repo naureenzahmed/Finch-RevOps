@@ -31,7 +31,7 @@ const WHY = {
       </ul>`,
 
   // Revenue Operations
-  'revenue-forecasting': 'Revenue and customer health are often tracked apart. This puts actuals against forecast next to each customer’s usage, revenue and champion, so a gap can be traced to the account behind it.',
+  'revenue-forecasting': 'This page allows a full picture view on revenue over a set period of time and the customers driving it.',
   'revenue-activity': 'Personal injury cases can be grouped in many ways, and it is hard to see which groups matter. This pivot table shows how cases break down, which factors go together, and how each case is moving, so Finch can focus on the work its law firm clients need most.',
   'revenue-users': 'New law firms go more smoothly when the team knows them before day one. This gathers each incoming firm’s size, locations, case types and the way it runs cases, so onboarding starts prepared.',
   'revenue-meetings': 'Meetings are easy to lose between calendars, email and the CRM. This is the place for planning and tracking them next to the accounts they belong to. The page itself is still to come.',

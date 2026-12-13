@@ -3,7 +3,7 @@ import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
 import { rng } from './rng.js';
 import { createPerformancePivot } from './performancePivot.js';
-import { createPeriod, dayNumber } from './period.js';
+import { createPeriod, dayNumber, bars } from './period.js';
 import { LEAD_SOURCES } from './salesPivot.js';
 
 // The stage charts and GTM team activity cover these days, and each has its own period buttons.
@@ -19,23 +19,6 @@ const ui = { book: '', act: 'emails', source: '' };
 const ACTIVITY = { emails: 'Email sequences', linkedin: 'LinkedIn sequences', warm: 'Warm accounts touched', cold: 'Cold accounts touched' };
 // One colour per GTM lead, in fixed order (validated: CVD and normal-vision separation pass on white).
 const REP_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600'];
-
-// The period picked, split into bars: days for about two weeks, weeks for up to four months, then months.
-function bars([from, to]) {
-  const first = dayNumber(from);
-  const last = dayNumber(to);
-  const per = last - first < 16 ? 'Day' : last - first < 120 ? 'Week' : 'Month';
-  const out = [];
-  for (let n = first; n <= last; n++) {
-    const d = new Date(n * 86400000);
-    const day = d.toISOString().slice(0, 10);
-    if (!out.length || per === 'Day' || (per === 'Week' && !d.getUTCDay()) || (per === 'Month' && d.getUTCDate() === 1)) {
-      const withYear = !out.length || !d.getUTCMonth();
-      out.push({ range: [day, day], label: d.toLocaleDateString('en-GB', per === 'Month' ? { month: 'short', year: withYear ? 'numeric' : undefined, timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' }) });
-    } else out[out.length - 1].range[1] = day;
-  }
-  return { per, list: out };
-}
 
 // The bars and their table, for the activity and period picked.
 function drawTeam(el) {

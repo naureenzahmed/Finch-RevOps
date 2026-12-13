@@ -29,20 +29,41 @@ const COLUMNS = [
   { key: 'company', label: 'Company', type: 'text' },
   { key: 'currentUsers', label: 'Current users', type: 'num' },
   { key: 'allUsers', label: 'All users', type: 'num' },
-  { key: 'expected', label: 'Expected revenue', type: 'num' },
-  { key: 'current', label: 'Current revenue', type: 'num' },
+  { key: 'expected', label: 'Expected revenue', type: 'num', money: true },
+  { key: 'current', label: 'Current revenue', type: 'num', money: true },
   { key: 'champion', label: 'Champion', type: 'text' },
   { key: 'championType', label: 'Champion type', type: 'text' },
 ];
 
 let sort = { key: 'expected', dir: -1 };
 
+// What each heading is filtered by: a list of names for words, { min, max } as typed for numbers.
+let filters = {};
+let open = null; // the heading whose menu is open
+
+// "1.2M", "$500k" and "500,000" all work. Anything else that isn't a number is ignored.
+function amount(text) {
+  const m = /^\$?\s*([\d,]*\.?\d+)\s*([km]?)$/i.exec((text || '').trim());
+  return m ? Number(m[1].replace(/,/g, '')) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1) : null;
+}
+
+const isOn = ({ key, type }) => {
+  const f = filters[key];
+  return Boolean(f) && (type === 'text' ? f.length > 0 : amount(f.min) != null || amount(f.max) != null);
+};
+
+const matches = (c) => COLUMNS.filter(isOn).every(({ key, type }) => {
+  const f = filters[key];
+  if (type === 'text') return f.includes(c[key]);
+  return c[key] >= (amount(f.min) ?? -Infinity) && c[key] <= (amount(f.max) ?? Infinity);
+});
+
 const money = (v) => '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : Math.round(v / 1000) + 'k');
 const num = (v) => v.toLocaleString('en-US');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function rows() {
-  return [...CUSTOMERS].sort((a, b) => {
+  return CUSTOMERS.filter(matches).sort((a, b) => {
     const x = a[sort.key], y = b[sort.key];
     return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sort.dir;
   });
@@ -50,7 +71,7 @@ function rows() {
 
 function tableHtml() {
   const list = rows();
-  const tot = (k) => CUSTOMERS.reduce((s, c) => s + c[k], 0);
+  const tot = (k) => list.reduce((s, c) => s + c[k], 0);
   return `
     <table class="cust-table">
       <thead><tr>
@@ -59,6 +80,7 @@ function tableHtml() {
           const aria = on ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none';
           return `<th class="${c.type}" aria-sort="${aria}">
             <button type="button" data-key="${c.key}">${c.label}<span class="arrow">${on ? (sort.dir === 1 ? '↑' : '↓') : ''}</span></button>
+            <button type="button" class="cf-btn${isOn(c) ? ' on' : ''}" data-menu="${c.key}" aria-haspopup="dialog" aria-expanded="${open === c.key}" aria-label="Sort and filter ${c.label}${isOn(c) ? ', filtered' : ''}" title="Sort and filter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13l-3-1.5v-3z"/></svg></button>
           </th>`;
         }).join('')}
       </tr></thead>
@@ -75,10 +97,10 @@ function tableHtml() {
             <td class="text nowrap"><button class="champ-btn" type="button" data-champ="${esc(c.company)}" aria-haspopup="dialog">${esc(c.champion)}</button></td>
             <td class="text"><span class="pill">${esc(c.championType)}</span></td>
           </tr>`;
-        }).join('')}
+        }).join('') || `<tr><td class="text cf-none" colspan="${COLUMNS.length}">No companies match these filters.</td></tr>`}
       </tbody>
       <tfoot><tr>
-        <td class="text">Total · ${CUSTOMERS.length} companies</td>
+        <td class="text">Total · ${list.length === CUSTOMERS.length ? '' : `${list.length} of `}${CUSTOMERS.length} companies</td>
         <td class="num">${num(tot('currentUsers'))}</td>
         <td class="num">${num(tot('allUsers'))}</td>
         <td class="num">${money(tot('expected'))}</td>
@@ -88,7 +110,27 @@ function tableHtml() {
     </table>`;
 }
 
+// The menu under a heading: the two ways to sort, then what to show.
+function menuHtml({ key, label, type, money: isMoney }) {
+  const f = filters[key];
+  const asc = type === 'text' ? 'A to Z' : 'Lowest first';
+  const desc = type === 'text' ? 'Z to A' : 'Highest first';
+  const way = (dir, text) => `<button type="button" data-dir="${dir}" class="${sort.key === key && sort.dir === dir ? 'on' : ''}" aria-pressed="${sort.key === key && sort.dir === dir}">${text}</button>`;
+  const values = CUSTOMERS.map((c) => c[key]);
+  const show = (v) => (isMoney ? '$' : '') + num(v);
+  const field = (end, text, eg) => `<label>${text}<input type="text" data-end="${end}" value="${esc(f?.[end] || '')}" placeholder="${show(eg)}" autocomplete="off" /></label>`;
+  return `
+    <p class="cf-title">Sort ${label.toLowerCase()}</p>
+    <div class="cf-sort">${way(1, asc)}${way(-1, desc)}</div>
+    <p class="cf-title">Filter</p>
+    ${type === 'text'
+      ? `<div class="cf-list">${[...new Set(values)].sort((a, b) => a.localeCompare(b)).map((v) => `<label><input type="checkbox" value="${esc(v)}" ${f?.includes(v) ? 'checked' : ''} /> ${esc(v)}</label>`).join('')}</div>`
+      : `<div class="cf-range">${field('min', 'At least', Math.min(...values))}${field('max', 'At most', Math.max(...values))}</div>`}
+    <div class="cf-foot"><button type="button" class="btn btn-small" data-clear>Clear filter</button><button type="button" class="btn btn-small dark" data-done>Done</button></div>`;
+}
+
 export function customersView() {
+  open = null;
   return `
     <section class="card cust-card">
       <div class="card-head">
@@ -96,15 +138,59 @@ export function customersView() {
           <h2>Customers</h2>
           <p class="sub">Users, revenue and champion for each customer company</p>
         </div>
+        <button type="button" class="btn btn-small" data-clear-all ${COLUMNS.some(isOn) ? '' : 'hidden'}>Clear all filters</button>
       </div>
       <div class="table-scroll">${tableHtml()}</div>
-      <p class="note">Sample data. Click a column heading to sort, current users to see who they are, expected revenue to see where it comes from, or a champion to contact them.</p>
+      <div class="cf-menu" role="dialog" hidden></div>
+      <p class="note">Sample data. Click a column heading to sort, the funnel beside it to filter, current users to see who they are, expected revenue to see where it comes from, or a champion to contact them.</p>
     </section>`;
 }
 
 export function bindCustomers(root) {
-  const box = root.querySelector('.cust-card .table-scroll');
-  if (!box) return;
+  const card = root.querySelector('.cust-card');
+  if (!card) return;
+  const box = card.querySelector('.table-scroll');
+  const menu = card.querySelector('.cf-menu');
+  const clearAll = card.querySelector('[data-clear-all]');
+  const column = (key) => COLUMNS.find((c) => c.key === key);
+  const opener = (key) => box.querySelector(`[data-menu="${key}"]`);
+
+  const draw = () => {
+    box.innerHTML = tableHtml();
+    clearAll.hidden = !COLUMNS.some(isOn);
+  };
+  const outside = (e) => {
+    if (!card.isConnected) document.removeEventListener('pointerdown', outside);
+    else if (!e.target.closest('.cf-menu, [data-menu]')) close();
+  };
+  const close = (focus) => {
+    if (!open) return;
+    const b = opener(open);
+    open = null;
+    menu.hidden = true;
+    b.setAttribute('aria-expanded', 'false');
+    if (focus) b.focus();
+    document.removeEventListener('pointerdown', outside);
+  };
+  const show = (key) => {
+    close();
+    open = key;
+    menu.innerHTML = menuHtml(column(key));
+    menu.setAttribute('aria-label', `Sort and filter ${column(key).label}`);
+    menu.hidden = false;
+    const b = opener(key);
+    b.setAttribute('aria-expanded', 'true');
+    // Rects are in zoomed pixels, style and offsetWidth are not, so undo the site zoom.
+    const r = b.getBoundingClientRect();
+    const cr = card.getBoundingClientRect();
+    const scale = cr.width / card.offsetWidth || 1;
+    const left = (r.right - cr.left) / scale - menu.offsetWidth / 2;
+    menu.style.left = `${Math.max(12, Math.min(left, card.offsetWidth - menu.offsetWidth - 12))}px`;
+    menu.style.top = `${(r.bottom - cr.top) / scale + 8}px`;
+    menu.querySelector('button').focus({ preventScroll: true });
+    document.addEventListener('pointerdown', outside);
+  };
+
   box.addEventListener('click', (e) => {
     const users = e.target.closest('[data-users]');
     if (users) { openUsers(CUSTOMERS.find((c) => c.company === users.dataset.users)); return; }
@@ -112,12 +198,41 @@ export function bindCustomers(root) {
     if (expected) { openExpected(CUSTOMERS.find((c) => c.company === expected.dataset.expected)); return; }
     const champ = e.target.closest('[data-champ]');
     if (champ) { openContact(CUSTOMERS.find((c) => c.company === champ.dataset.champ)); return; }
+    const menuBtn = e.target.closest('[data-menu]');
+    if (menuBtn) { if (open === menuBtn.dataset.menu) close(); else show(menuBtn.dataset.menu); return; }
     const btn = e.target.closest('th button');
     if (!btn) return;
     const key = btn.dataset.key;
-    const isText = COLUMNS.find((c) => c.key === key).type === 'text';
-    sort = sort.key === key ? { key, dir: -sort.dir } : { key, dir: isText ? 1 : -1 };
-    box.innerHTML = tableHtml();
+    sort = sort.key === key ? { key, dir: -sort.dir } : { key, dir: column(key).type === 'text' ? 1 : -1 };
+    draw();
     box.querySelector(`th button[data-key="${key}"]`).focus();
   });
+  box.addEventListener('scroll', () => close()); // the menu would no longer be under its heading
+
+  menu.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.dir) {
+      sort = { key: open, dir: Number(b.dataset.dir) };
+      draw();
+      menu.querySelectorAll('[data-dir]').forEach((x) => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+    } else if ('clear' in b.dataset) {
+      delete filters[open];
+      menu.querySelectorAll('input').forEach((i) => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
+      draw();
+    } else close(true);
+  });
+  menu.addEventListener('input', () => {
+    filters[open] = column(open).type === 'text'
+      ? [...menu.querySelectorAll('input:checked')].map((i) => i.value)
+      : Object.fromEntries([...menu.querySelectorAll('[data-end]')].map((i) => [i.dataset.end, i.value]));
+    draw();
+  });
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' || (e.key === 'Enter' && e.target.matches('input'))) { e.preventDefault(); close(true); }
+  });
+  clearAll.addEventListener('click', () => { close(); filters = {}; draw(); box.querySelector('th button').focus(); });
 }

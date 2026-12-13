@@ -27,7 +27,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const capitals = (title) => title.replace(/\b[a-z](?=[a-z]{2})/g, (c) => c.toUpperCase());
 
 // The same company always gets the same people, most cases first.
-function usersOf(c) {
+export function usersOf(c) {
   const r = rng(`users-${c.company}`);
   const between = (low, high) => low + Math.floor(r() * (high - low + 1));
   const people = [{ name: c.champion, title: capitals(c.title), cases: HANDLES_CASES.test(c.title) ? between(15, 40) : 0, champion: true }];

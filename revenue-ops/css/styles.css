@@ -654,3 +654,33 @@ thead .sh-sticky { z-index: 4; background: #eef2f1; }
   .us-scroll { padding: 0 18px; }
   .us-dialog > .note { padding: 0 18px 16px; }
 }
+
+/* ---------- Revenue: title with the time period beside it ---------- */
+.btn[hidden] { display: none; }
+.btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+.rev-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-bottom: 14px; }
+body .rev-top h2 { font-size: 22px; letter-spacing: -0.01em; }
+.rev-top .pd { flex: 1 1 0; min-width: min(100%, 640px); margin: 0; }
+.rev-body .sub b { color: var(--text); font-weight: 600; }
+
+/* ---------- Customers: sort and filter under each heading ---------- */
+.cust-card { position: relative; }
+.cust-table th .cf-btn { padding: 4px; margin-left: 2px; border-radius: 6px; vertical-align: middle; }
+.cf-btn svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.cust-table th .cf-btn:hover, .cf-btn[aria-expanded="true"] { background: #eef0ee; }
+.cust-table th .cf-btn.on { color: var(--icon); }
+.cf-btn.on svg { fill: currentColor; }
+.cf-none { color: var(--muted); }
+.cf-menu { position: absolute; z-index: 20; width: 290px; max-width: calc(100% - 24px); padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 34px rgba(20,30,32,.16); font-size: 14px; }
+.cf-title { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.cf-sort { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.cf-sort button { border: 1px solid var(--line); border-radius: 10px; background: none; padding: 8px; cursor: pointer; }
+.cf-sort button:hover { background: #f8f9f8; }
+.cf-sort button.on { background: rgba(62,54,238,.1); border-color: var(--icon); }
+.cf-list { max-height: 260px; overflow-y: auto; }
+.cf-list label { display: flex; align-items: center; gap: 8px; padding: 6px 2px; cursor: pointer; }
+.cf-list input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--icon); }
+.cf-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cf-range label { font-size: 13px; }
+.cf-range input { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; }
+.cf-foot { display: flex; justify-content: space-between; margin-top: 16px; }

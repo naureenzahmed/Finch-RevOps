@@ -172,3 +172,21 @@ export function createPeriod({ storeKey, today, first, start }) {
 
   return { view, bind, range };
 }
+
+// A period split into bars for a chart: days for about two weeks, weeks for up to four months, then months.
+// maxDays is the longest period shown by day. wholeWeeks counts weeks back from the last day, so the last one is never cut short.
+export function bars([from, to], { maxDays = 16, wholeWeeks = false } = {}) {
+  const first = dayNumber(from);
+  const last = dayNumber(to);
+  const per = last - first < maxDays ? 'Day' : last - first < 120 ? 'Week' : 'Month';
+  const out = [];
+  for (let n = first; n <= last; n++) {
+    const d = new Date(n * 86400000);
+    const day = d.toISOString().slice(0, 10);
+    if (!out.length || per === 'Day' || (per === 'Week' && (wholeWeeks ? (last - n) % 7 === 6 : !d.getUTCDay())) || (per === 'Month' && d.getUTCDate() === 1)) {
+      const withYear = !out.length || !d.getUTCMonth();
+      out.push({ range: [day, day], label: d.toLocaleDateString('en-GB', per === 'Month' ? { month: 'short', year: withYear ? 'numeric' : undefined, timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' }) });
+    } else out[out.length - 1].range[1] = day;
+  }
+  return { per, list: out };
+}

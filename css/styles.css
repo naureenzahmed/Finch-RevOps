@@ -375,26 +375,6 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 @media (max-width: 700px) { .stat-row.three { grid-template-columns: 1fr; } }
 
 /* ---------- Qualification ---------- */
-.pd { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin: 18px 0 4px; }
-.pd-presets, .pd-dates { display: flex; flex-wrap: wrap; gap: 8px; }
-.pd-dates { position: relative; }
-.pd-date span { color: var(--muted); }
-.pd-date b { font-weight: 600; }
-.pd-date[aria-expanded="true"] { border-color: var(--icon); }
-.pd-cal { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 312px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 34px rgba(20,30,32,.16); }
-.pd-cal-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
-.pd-cal-head select { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); cursor: pointer; }
-.pd-cal-head [data-year] { flex: 0 0 96px; }
-.pd-cal-head button { flex: none; width: 32px; height: 34px; border: 0; border-radius: 8px; background: none; font-size: 20px; line-height: 1; cursor: pointer; }
-.pd-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 0; text-align: center; }
-.pd-days span { color: var(--muted); font-size: 12px; padding: 4px 0; }
-.pd-days button { border: 0; border-radius: 8px; background: none; padding: 0; height: 38px; font: inherit; font-size: 15px; color: var(--text); cursor: pointer; }
-.pd-days button:hover, .pd-cal-head button:hover { background: var(--line-soft); }
-.pd-days button.today { font-weight: 700; }
-.pd-days button.in { background: rgba(62,54,238,.1); border-radius: 0; }
-.pd-days button.end { background: var(--icon); color: #fff; }
-.pd-cal button:disabled { color: var(--faint); opacity: .55; background: none; cursor: default; }
-@media (max-width: 760px) { .pd-cal { right: auto; left: 0; max-width: 100%; } }
 .pf-moves .section-desc { margin: 4px 0 0; }
 .pf-moves .pd { margin: 16px 0; }
 .q-filters { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin: 4px 0 26px; }

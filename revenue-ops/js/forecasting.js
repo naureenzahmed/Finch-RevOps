@@ -1,12 +1,14 @@
-// Forecasting & client management page: monthly revenue for the year so far,
-// drawn over a lighter forecast series. The chart follows the clock:
-// finished months show their full actual, the current month fills in as
-// it goes, later months show forecast only. It refreshes every minute.
+// Forecasting & client management page: revenue for the period picked,
+// drawn over a lighter forecast series, with a line for the same days a year
+// earlier. The chart follows the clock: today fills in as it goes, and the
+// page refreshes every minute.
+import { createPeriod, dayNumber, bars } from '../../js/period.js';
+import { rng } from '../../js/rng.js';
 
 // SAMPLE DATA (made up, hypothetical) — replace with real figures (USD).
-// `full` is the fake full-month actual; the current month shows the share
-// of it earned so far. Revenue grows 10x from January to November and
-// totals about $10M by Dec 10, 2026.
+// `full` is the fake full-month actual, shared out over the days of the month.
+// Revenue grows 10x from January to November and totals about $10M by
+// Dec 10, 2026.
 const MONTHS = [
   { m: 'Jan', full: 205000, forecast: 205000 },
   { m: 'Feb', full: 270000, forecast: 260000 },
@@ -22,8 +24,12 @@ const MONTHS = [
   { m: 'Dec', full: 2420000, forecast: 2360000 },
 ];
 
-// Revenue for the same month a year earlier (drawn as the red line).
+// Revenue for the same month a year earlier (drawn as the line).
 const LAST_YEAR = [95000, 100000, 108000, 112000, 118000, 125000, 130000, 138000, 145000, 152000, 160000, 170000];
+
+// What was forecast for last year, and revenue the year before that, for when last year is picked.
+const LAST_FORECAST = [92000, 103000, 105000, 115000, 116000, 122000, 134000, 135000, 148000, 150000, 163000, 167000];
+const TWO_YEARS_AGO = [48000, 51000, 53000, 57000, 60000, 62000, 66000, 70000, 75000, 80000, 86000, 91000];
 
 // Headline revenue to date, as annual recurring revenue.
 const ARR = 10000000;
@@ -31,24 +37,56 @@ const ARR = 10000000;
 const REFRESH_MS = 60 * 1000;
 let timer = null;
 
-// What the chart shows at a given moment.
-function snapshot(now = new Date()) {
-  const year = now.getFullYear();
-  const current = now.getMonth();
-  const start = new Date(year, current, 1);
-  const end = new Date(year, current + 1, 1);
-  const elapsed = (now - start) / (end - start); // share of this month gone by
-  const months = MONTHS.map((d, i) => ({
-    m: d.m,
-    forecast: d.forecast,
-    lastYear: LAST_YEAR[i],
-    actual: i < current ? d.full : i === current ? Math.round(d.full * elapsed) : null,
-  }));
-  return { year, current, months, now };
+const pad = (n) => String(n).padStart(2, '0');
+const isoLocal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const sum = (list, of) => list.reduce((s, d) => s + of(d), 0);
+
+// How a month's revenue falls on its days: a little up and down, always adding up to the month.
+const shares = new Map();
+function dayShare(year, month, day) {
+  const key = `${year}-${month}`;
+  if (!shares.has(key)) {
+    const rand = rng(`revenue-${key}`);
+    const weights = Array.from({ length: new Date(year, month + 1, 0).getDate() }, () => 0.75 + rand() * 0.5);
+    const total = sum(weights, (w) => w);
+    shares.set(key, weights.map((w) => w / total));
+  }
+  return shares.get(key)[day - 1] ?? 0;
 }
 
-const money = (v) => v === 0 ? '$0' : '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : Math.round(v / 1000) + 'k');
+// Actual and forecast revenue between two days, and revenue on the same days a year earlier.
+function revenueBetween([from, to], now) {
+  const today = isoLocal(now);
+  const out = { actual: 0, forecast: 0, lastYear: 0 };
+  for (let n = dayNumber(from); n <= dayNumber(to); n++) {
+    const iso = new Date(n * 86400000).toISOString().slice(0, 10);
+    const [y, m, d] = iso.split('-').map(Number);
+    const thisYear = y === now.getFullYear();
+    const i = m - 1;
+    const gone = iso === today ? (now.getHours() * 60 + now.getMinutes()) / 1440 : 1; // share of the day gone by
+    out.actual += (thisYear ? MONTHS[i].full : LAST_YEAR[i]) * dayShare(y, i, d) * gone;
+    out.forecast += (thisYear ? MONTHS[i].forecast : LAST_FORECAST[i]) / new Date(y, m, 0).getDate();
+    out.lastYear += (thisYear ? LAST_YEAR : TWO_YEARS_AGO)[i] * dayShare(y - 1, i, d);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v)]));
+}
+
+// What the page shows at a given moment, for the period picked.
+let period = null;
+function snapshot(now = new Date()) {
+  const { per, list } = bars(period.range(), { maxDays: 31, wholeWeeks: true });
+  const today = isoLocal(now);
+  const cols = list.map((b) => ({ ...b, ...revenueBetween(b.range, now), current: b.range[1] === today }));
+  return { per, cols, now };
+}
+
+const money = (v) => v === 0 ? '$0' : '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v < 1e4 ? Number((v / 1000).toFixed(1)) + 'k' : Math.round(v / 1000) + 'k');
 const moneyFull = (v) => '$' + v.toLocaleString('en-US');
+
+const dayText = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const rangeText = ([from, to]) => (from === to ? dayText(from) : `${dayText(from)} – ${dayText(to)}`);
+
+const isWholeMonth = ([from, to]) => from.endsWith('-01') && new Date(Date.parse(`${to}T00:00:00Z`) + 86400000).getUTCDate() === 1;
 
 function niceMax(v) {
   const mag = 10 ** Math.floor(Math.log10(v));
@@ -58,17 +96,19 @@ function niceMax(v) {
 
 // Drawn at the pixel width it is shown at, so text stays readable at
 // every window size; redrawn whenever that width changes.
-function chartSvg({ year, current, months }, W = 760) {
+function chartSvg({ per, cols }, W = 760) {
   const H = W < 480 ? 220 : W < 700 ? 260 : 300;
   const padL = 50, padR = 4, padT = 12, padB = 28;
   const plotW = W - padL - padR, plotH = H - padT - padB;
-  const max = niceMax(Math.max(...months.map((d) => Math.max(d.actual ?? 0, d.forecast))));
+  const max = niceMax(Math.max(1, ...cols.map((d) => Math.max(d.actual, d.forecast, d.lastYear))));
   const y = (v) => padT + plotH - (v / max) * plotH;
-  const slot = plotW / months.length;
+  const slot = plotW / cols.length;
   const fW = Math.min(44, slot * 0.72);  // forecast bar (lighter, wider)
   const aW = fW * 0.55;                   // actual bar (solid, inside it)
   const ticks = (H < 260 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((t) => t * max);
-  const short = slot < 30;                // too tight for "Jan": use "J"
+  // Too tight for "Jan 2026": use "Jan", then "J". Days and weeks skip some labels instead.
+  const label = (d) => (per !== 'Month' || slot >= 60 ? d.label : d.label.slice(0, slot < 30 ? 1 : 3));
+  const every = per === 'Month' ? 1 : Math.ceil(46 / slot);
 
   // Bar with 4px rounded top, square at the baseline.
   const bar = (x, w, v, cls) => {
@@ -78,50 +118,53 @@ function chartSvg({ year, current, months }, W = 760) {
   };
 
   return `
-  <svg class="rev-chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue by month for ${year}, actual against forecast">
+  <svg class="rev-chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue by ${per.toLowerCase()}, actual against forecast">
     ${ticks.map((t) => `
       <line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}"/>
       <text class="axis" x="${padL - 8}" y="${y(t) + 4}" text-anchor="end">${money(t)}</text>`).join('')}
-    ${months.map((d, i) => {
+    ${cols.map((d, i) => {
       const cx = padL + slot * i + slot / 2;
       return `
-      <g class="col${i > current ? ' future' : ''}${i === current ? ' current' : ''}" data-i="${i}">
+      <g class="col${d.current ? ' current' : ''}" data-i="${i}">
         <rect class="hit" x="${cx - slot / 2}" y="${padT}" width="${slot}" height="${plotH}"/>
         ${bar(cx - fW / 2, fW, d.forecast, 'fc')}
-        ${d.actual != null ? bar(cx - aW / 2, aW, d.actual, 'ac') : ''}
-        <text class="axis${i === current ? ' now' : ''}" x="${cx}" y="${H - 8}" text-anchor="middle">${short ? d.m[0] : d.m}</text>
+        ${bar(cx - aW / 2, aW, d.actual, 'ac')}
+        <text class="axis${d.current ? ' now' : ''}" x="${cx}" y="${H - 8}" text-anchor="middle">${i % every ? '' : label(d)}</text>
       </g>`;
     }).join('')}
     <g class="ly" aria-hidden="true">
-      <path class="ly-line" d="${months.map((d, i) => `${i ? 'L' : 'M'}${padL + slot * i + slot / 2},${y(d.lastYear)}`).join(' ')}"/>
-      ${months.map((d, i) => `<circle class="ly-dot" cx="${padL + slot * i + slot / 2}" cy="${y(d.lastYear)}" r="${slot < 30 ? 3.5 : 4.5}"/>`).join('')}
+      <path class="ly-line" d="${cols.map((d, i) => `${i ? 'L' : 'M'}${padL + slot * i + slot / 2},${y(d.lastYear)}`).join(' ')}"/>
+      ${cols.map((d, i) => `<circle class="ly-dot" cx="${padL + slot * i + slot / 2}" cy="${y(d.lastYear)}" r="${slot < 30 ? 3.5 : 4.5}"/>`).join('')}
     </g>
   </svg>`;
 }
 
-function cardInner(snap) {
-  const { year, current, months, now } = snap;
-  const closed = months.slice(0, current);
-  const closedActual = closed.reduce((s, d) => s + d.actual, 0);
-  const closedForecast = closed.reduce((s, d) => s + d.forecast, 0);
-  const fullYear = months.reduce((s, d) => s + d.forecast, 0);
-  const vs = closed.length ? (closedActual / closedForecast - 1) * 100 : null;
-  // Growth: last full month against January.
+// The four boxes are about the whole year, so they stay the same whatever period is picked.
+function yearFacts(now) {
+  const closed = MONTHS.slice(0, now.getMonth());
   const last = closed[closed.length - 1];
-  const growth = closed.length > 1 ? last.actual / months[0].actual : null;
-  const updated = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return {
+    last,
+    growth: closed.length > 1 ? last.full / MONTHS[0].full : null, // last full month against January
+    fullYear: sum(MONTHS, (d) => d.forecast),
+    vs: closed.length ? (sum(closed, (d) => d.full) / sum(closed, (d) => d.forecast) - 1) * 100 : null,
+  };
+}
 
+function bodyHtml(snap) {
+  const { cols, now } = snap;
+  const { last, growth, fullYear, vs } = yearFacts(now);
+  const updated = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   return `
       <div class="card-head">
         <div>
-          <h2>Revenue by month, ${year}</h2>
-          <p class="sub">Actual revenue to date against forecast</p>
+          <p class="sub" aria-live="polite"><b>${money(sum(cols, (d) => d.actual))}</b> actual against <b>${money(sum(cols, (d) => d.forecast))}</b> forecast, ${rangeText(period.range())}</p>
           <p class="hypo">* These numbers are hypothetical.</p>
         </div>
         <div class="legend">
           <span><i class="sw ac"></i>Actual</span>
           <span><i class="sw fc"></i>Forecast</span>
-          <span><i class="sw-line"></i>A year ago</span>
+          <span><i class="sw-line"></i>A year earlier</span>
         </div>
       </div>
 
@@ -138,17 +181,26 @@ function cardInner(snap) {
         ${chartSvg(snap)}
         <div class="tip" hidden></div>
       </div>
-      <p class="note">Sample data. ${months[current].m} is month to date · updated ${updated}</p>`;
+      <p class="note">Sample data.${cols.some((d) => d.current) ? ' Today is still filling in.' : ''} Updated ${updated}</p>`;
 }
 
 export function forecastingView() {
-  return `<section class="card rev-card">${cardInner(snapshot())}</section>`;
+  const now = new Date();
+  period = createPeriod({ storeKey: 'finch-revops-forecasting-period', today: isoLocal(now), first: `${now.getFullYear() - 1}-01-01`, start: 'ytd' });
+  return `
+    <section class="card rev-card">
+      <div class="rev-top">
+        <h2>Revenue</h2>
+        ${period.view()}
+      </div>
+      <div class="rev-body">${bodyHtml(snapshot(now))}</div>
+    </section>`;
 }
 
 let resizeObs = null;
 
 function bindChart(card, snap) {
-  const { year, current, months } = snap;
+  const { per, cols } = snap;
   const wrap = card.querySelector('.chart-wrap');
   const tip = wrap.querySelector('.tip');
   let drawnWidth = 0;
@@ -162,15 +214,17 @@ function bindChart(card, snap) {
   };
 
   const show = (g) => {
-    const i = Number(g.dataset.i);
-    const d = months[i];
-    const diff = i < current ? d.actual - d.forecast : null;
+    const d = cols[Number(g.dataset.i)];
+    const diff = d.actual - d.forecast;
+    const title = per === 'Month' && isWholeMonth(d.range)
+      ? new Date(`${d.range[0]}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      : rangeText(d.range);
     tip.innerHTML = `
-      <strong>${d.m} ${year}${i === current ? ' · month to date' : ''}</strong>
-      ${d.actual == null ? '' : `<div><i class="sw ac"></i>Actual <b>${moneyFull(d.actual)}</b></div>`}
+      <strong>${title}${d.current ? ' · so far' : ''}</strong>
+      <div><i class="sw ac"></i>Actual <b>${moneyFull(d.actual)}</b></div>
       <div><i class="sw fc"></i>Forecast <b>${moneyFull(d.forecast)}</b></div>
-      <div><i class="sw-line"></i>${d.m} ${year - 1} <b>${moneyFull(d.lastYear)}</b></div>
-      ${diff != null ? `<div class="muted">${diff >= 0 ? '+' : '−'}${moneyFull(Math.abs(diff))} vs forecast</div>` : ''}`;
+      <div><i class="sw-line"></i>A year earlier <b>${moneyFull(d.lastYear)}</b></div>
+      ${d.current ? '' : `<div class="muted">${diff >= 0 ? '+' : '−'}${moneyFull(Math.abs(diff))} vs forecast</div>`}`;
     tip.hidden = false;
     wrap.querySelectorAll('.col').forEach((c) => c.classList.toggle('dim', c !== g));
     const r = g.querySelector('.hit').getBoundingClientRect();
@@ -201,13 +255,17 @@ export function bindForecasting(root) {
   const card = root.querySelector('.rev-card');
   clearInterval(timer);
   if (!card) return;
-  bindChart(card, snapshot());
+  const body = card.querySelector('.rev-body');
+  const draw = () => {
+    const snap = snapshot();
+    body.innerHTML = bodyHtml(snap);
+    bindChart(body, snap);
+  };
+  draw();
+  period.bind(card, draw);
 
   timer = setInterval(() => {
     if (!card.isConnected) { clearInterval(timer); resizeObs?.disconnect(); return; } // left the page
-    if (!card.querySelector('.tip').hidden) return;          // don't redraw under a hover
-    const snap = snapshot();
-    card.innerHTML = cardInner(snap);
-    bindChart(card, snap);
+    if (card.querySelector('.tip').hidden) draw();           // don't redraw under a hover
   }, REFRESH_MS);
 }
