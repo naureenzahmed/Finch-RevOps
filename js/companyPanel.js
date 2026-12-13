@@ -5,6 +5,7 @@ import { isShared, openStore } from './companyStore.js';
 
 // The company panel. It slides in from the right wherever a company name is clicked, in both
 // Sales Operations and Revenue Operations. Use companyLink() to make a name clickable.
+// A button with data-company and data-glow="cases" opens it at the customer's cases, with that section glowing.
 // Starting details are made up. Edits and added activities go to companyStore.js.
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -103,7 +104,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const showDate = (s) => fmtDate(new Date(`${s}T12:00:00`));
 
 /* ---------- A customer's cases ---------- */
-const TOP_CASES = 5;
+export const TOP_CASES = 5;
 const money = (v) => (v >= 999500 ? `$${(v / 1e6).toFixed(2)}M` : v >= 9950 ? `$${Math.round(v / 1000)}k` : `$${Math.round(v).toLocaleString('en-US')}`);
 
 function casesHtml(cases) {
@@ -112,7 +113,7 @@ function casesHtml(cases) {
   const total = sum(cases);
   const top = cases.slice(0, TOP_CASES);
   return `
-    <section class="ci-section" aria-labelledby="ci-cases">
+    <section class="ci-section" data-part="cases" aria-labelledby="ci-cases">
       <h3 id="ci-cases">Cases Driving the Most Revenue</h3>
       <p class="ci-cases-sub">The top ${top.length} bring in ${Math.round((sum(top) / total) * 100)}% of the ${money(total)} expected from this client’s cases.</p>
       <ol class="ci-top">
@@ -381,7 +382,7 @@ function build() {
   panel.addEventListener('close', () => { if (!panel.open) finish(); });
 }
 
-export function openCompany(name) {
+export function openCompany(name, glow) {
   if (!panel) build();
   if (panel.open) return;
   finish();
@@ -395,11 +396,16 @@ export function openCompany(name) {
   panel.scrollTop = 0;
   panel.querySelector('.ci-close').focus();
   refresh(data);
+  const part = glow && panel.querySelector(`[data-part="${glow}"]`);
+  if (part) {
+    part.classList.add('ci-glow');
+    panel.scrollTop = part.offsetTop - panel.querySelector('.ci-head').offsetHeight - 24;
+  }
   store = openStore(name, refresh);
 }
 
 document.addEventListener('click', (e) => {
   const link = e.target.closest('[data-company]');
-  if (link) openCompany(link.dataset.company);
+  if (link) openCompany(link.dataset.company, link.dataset.glow);
 });
 window.addEventListener('hashchange', () => { if (panel?.open) closePanel(); });

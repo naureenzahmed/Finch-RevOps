@@ -4,7 +4,8 @@
 import { openContact } from './contact.js';
 import { openUsers } from './company-users.js';
 import { openExpected } from './expected-revenue.js';
-import { companyLink } from '../../js/companyPanel.js';
+import { casesOf } from './customer-cases.js';
+import { companyLink, TOP_CASES } from '../../js/companyPanel.js';
 
 // SAMPLE DATA (made up companies and people) — replace with real figures.
 // Emails use the reserved .example domain and phones the 555-01xx fiction
@@ -25,8 +26,12 @@ export const CUSTOMERS = [
   { company: 'Willowbrook Accident Law', currentUsers: 31, allUsers: 47, expected: 860000, current: 545000, champion: 'Ravi Patel', title: 'Legal systems manager', email: 'ravi.patel@willowbrook.example', phone: '(612) 555-0193', startDate: '2020-05-04', reportsTo: { name: 'Monica Reyes', title: 'Director of IT' }, championType: 'Technical champion' },
 ];
 
+// What each customer's top cases bring in together, for the column beside its name.
+CUSTOMERS.forEach((c) => { c.topCases = Math.round(casesOf(c).slice(0, TOP_CASES).reduce((s, x) => s + x.revenue, 0)); });
+
 const COLUMNS = [
   { key: 'company', label: 'Company', type: 'text' },
+  { key: 'topCases', label: 'Cases driving the most revenue', type: 'num', money: true },
   { key: 'currentUsers', label: 'Current users', type: 'num' },
   { key: 'allUsers', label: 'All users', type: 'num' },
   { key: 'expected', label: 'Expected revenue', type: 'num', money: true },
@@ -90,6 +95,7 @@ function tableHtml() {
           const rev = Math.round((c.current / c.expected) * 100);
           return `<tr>
             <td class="text company">${companyLink(c.company)}</td>
+            <td class="num"><button class="champ-btn" type="button" data-company="${esc(c.company)}" data-glow="cases" aria-haspopup="dialog" aria-label="${money(c.topCases)} from the top ${TOP_CASES} cases at ${esc(c.company)}">${money(c.topCases)}</button><span class="sub-val">top ${TOP_CASES} of ${casesOf(c).length} cases</span></td>
             <td class="num"><button class="champ-btn" type="button" data-users="${esc(c.company)}" aria-haspopup="dialog" aria-label="${num(c.currentUsers)} current users at ${esc(c.company)}">${num(c.currentUsers)}</button><span class="sub-val">${pct}% active</span></td>
             <td class="num">${num(c.allUsers)}</td>
             <td class="num"><button class="champ-btn" type="button" data-expected="${esc(c.company)}" aria-haspopup="dialog" aria-label="${money(c.expected)} expected revenue from ${esc(c.company)}">${money(c.expected)}</button></td>
@@ -101,6 +107,7 @@ function tableHtml() {
       </tbody>
       <tfoot><tr>
         <td class="text">Total · ${list.length === CUSTOMERS.length ? '' : `${list.length} of `}${CUSTOMERS.length} companies</td>
+        <td class="num">${money(tot('topCases'))}</td>
         <td class="num">${num(tot('currentUsers'))}</td>
         <td class="num">${num(tot('allUsers'))}</td>
         <td class="num">${money(tot('expected'))}</td>
@@ -142,7 +149,7 @@ export function customersView() {
       </div>
       <div class="table-scroll">${tableHtml()}</div>
       <div class="cf-menu" role="dialog" hidden></div>
-      <p class="note">Sample data. Click a column heading to sort, the funnel beside it to filter, current users to see who they are, expected revenue to see where it comes from, or a champion to contact them.</p>
+      <p class="note">Sample data. Click a column heading to sort, the funnel beside it to filter, the top cases to see what they are, current users to see who they are, expected revenue to see where it comes from, or a champion to contact them.</p>
     </section>`;
 }
 

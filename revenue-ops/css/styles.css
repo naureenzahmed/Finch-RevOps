@@ -122,7 +122,7 @@ button { font: inherit; color: inherit; }
 
 /* ---------- Customers table ---------- */
 .table-scroll { overflow-x: auto; margin-top: 18px; }
-.cust-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 860px; }
+.cust-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 1080px; }
 .cust-table th, .cust-table td { padding: 12px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .cust-table th:first-child, .cust-table td:first-child { padding-left: 0; }
 .cust-table th:last-child, .cust-table td:last-child { padding-right: 0; }
