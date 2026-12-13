@@ -32,6 +32,7 @@ const WHY = {
     goal: 'See the whole company, not just one lead.',
     points: [
       ['Leads grouped by company', 'A clearer view of the sales cycle'],
+      ['Factors that may influence the need for a product like Finch', 'We know who needs us most'],
       ['Activity compared across companies', 'Earlier sight of market trends'],
       ['Engagement within our ICP', 'Better targeting'],
     ],
