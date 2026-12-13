@@ -4,7 +4,7 @@ import { birdIcon } from '../../js/switcher.js';
 
 // Pricing: we take a share of the law firm's contingency fee, covering
 // intake, case management and medical records together.
-const PRICING = {
+export const PRICING = {
   share: 0.05,                                   // 5% of the contingency fee
   includes: ['Intake', 'Case management', 'Medical records'],
   example: { settlement: 100000, contingency: 1 / 3 }, // typical PI fee: one third
@@ -12,7 +12,7 @@ const PRICING = {
 
 // SaaS pricing: a subscription per user for the Demand engine in the app,
 // which includes treatment histories and client histories.
-const SAAS = {
+export const SAAS = {
   perUserMonthly: 200,
   includes: ['Demand engine', 'Treatment histories', 'Client histories'],
   example: { users: 40 },
