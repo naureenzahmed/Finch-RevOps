@@ -30,7 +30,7 @@ export function historyShort(h) {
 
 export function historyHtml(a) {
   if (!a.history) return '<span class="dash">—</span>';
-  return `<span class="history"><span class="chip grey tiny">${historyShort(a.history)}</span><span class="sub">${a.history.furthest}</span></span>`;
+  return `<span class="history"><span class="chip grey tiny">${historyShort(a.history)}</span><span class="sub">${a.history.furthest[0].toUpperCase()}${a.history.furthest.slice(1)}</span></span>`;
 }
 
 export function companyCell(a) {

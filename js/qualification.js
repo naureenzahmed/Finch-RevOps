@@ -1,11 +1,18 @@
 import { DEALS, BANT, DEAL_STAGES, REPS, ME, INDUSTRY_NAMES } from './data.js';
-import { companyLink } from './companyPanel.js';
+import { companySample, stateName } from './companyPanel.js';
 
 const PIPELINES = { live: 'Live pipeline', won: 'Closed won', lost: 'Closed lost', all: 'All deals' };
 const REACHED = { '': 'Any stage', Scoping: 'Scoping or later', Pricing: 'Pricing or later', Legal: 'Legal' };
 const SMALL = 10; // Below this many deals, show counts instead of a percentage.
 
 const ui = { pipeline: 'live', book: 'everyone', industry: '', reached: '' };
+
+// Where a company is, as its company panel shows it.
+const places = new Map();
+function stateOf(name) {
+  if (!places.has(name)) places.set(name, stateName(companySample(name).about.place));
+  return places.get(name);
+}
 
 function deals(search) {
   return DEALS.filter((d) => (ui.pipeline === 'all' || d.pipeline === ui.pipeline)
@@ -40,7 +47,7 @@ function rateCell(list, el) {
   return `<td class="r" style="background:${heat(t.pct)}">${t.pct == null ? '—' : `${t.pct}%`}</td>`;
 }
 
-// A section of Team Activity Mapping, so its headings start at h2.
+// A section of Activity Mapping, so its headings start at h2.
 export function renderQualification(el, { search }) {
   const list = deals(search);
   const answered = list.filter((d) => BANT.some((b) => d.answers[b].v !== 'blank'));
@@ -51,12 +58,9 @@ export function renderQualification(el, { search }) {
   const pipeWord = { live: 'live ', won: 'won ', lost: 'lost ', all: '' }[ui.pipeline];
 
   const reps = REPS.map((r) => ({ r, d: answered.filter((x) => x.rep === r) })).filter((x) => x.d.length);
-  const industries = [...INDUSTRY_NAMES, null].map((i) => ({ i, d: answered.filter((x) => x.industry === i) }))
-    .filter((x) => x.d.length).sort((x, y) => y.d.length - x.d.length);
-  const unclear = list.filter((d) => BANT.some((b) => d.answers[b].v === 'unclear'));
-  const waiting = list.filter((d) => BANT.some((b) => d.answers[b].v === 'blank'))
-    .map((d) => ({ d, n: BANT.filter((b) => d.answers[b].v === 'blank').length }))
-    .sort((x, y) => y.n - x.n || x.d.name.localeCompare(y.d.name, undefined, { numeric: true }));
+  const byState = new Map();
+  answered.forEach((d) => { const at = stateOf(d.name); byState.set(at, [...(byState.get(at) || []), d]); });
+  const states = [...byState].map(([i, d]) => ({ i, d })).sort((x, y) => y.d.length - x.d.length);
 
   const sel = (key, label, options) => `
     <label class="q-filter"><span>${label}</span>
@@ -97,7 +101,7 @@ export function renderQualification(el, { search }) {
     </div>
 
     <h3 class="h2 q-h">By rep</h3>
-    <p class="section-desc" style="max-width:860px">An element is counted only when its line opens with a yes or a no. The last column counts deals where it does not, which leaves them out of every rate above. Those lines are listed under <a href="#sales-matrix" data-jump="q-fix">lines to fix</a>, and a rep with a number there has written the qualification, not skipped it.</p>
+    <p class="section-desc" style="max-width:860px">An element is counted only when its line opens with a yes or a no. The last column counts deals where it does not, which leaves them out of every rate above. A rep with a number there has written the qualification, not skipped it.</p>
     <div class="table-wrap">
       <table class="data q-table">
         <thead><tr><th>Rep</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}<th class="r">Needs a verdict</th></tr></thead>
@@ -110,41 +114,17 @@ export function renderQualification(el, { search }) {
       </table>
     </div>
 
-    <h3 class="h2 q-h">By industry</h3>
+    <h3 class="h2 q-h">By state</h3>
     <div class="table-wrap">
       <table class="data q-table">
-        <thead><tr><th>Industry</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}</tr></thead>
+        <thead><tr><th>State</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}</tr></thead>
         <tbody>
-          ${industries.length ? industries.map(({ i, d }) => `<tr><td>${i || 'No industry set'}</td><td class="r muted">${d.length}</td>${BANT.map((b) => rateCell(d, b)).join('')}</tr>`).join('') : '<tr><td colspan="6" class="empty-row">No deals match.</td></tr>'}
+          ${states.length ? states.map(({ i, d }) => `<tr><td>${i}</td><td class="r muted">${d.length}</td>${BANT.map((b) => rateCell(d, b)).join('')}</tr>`).join('') : '<tr><td colspan="6" class="empty-row">No deals match.</td></tr>'}
         </tbody>
       </table>
     </div>
     <p class="mx-foot">Fewer than ${SMALL} deals shows the count instead of a percentage.</p>
-
-    <h3 class="h2 q-h" id="q-fix">Lines to fix</h3>
-    <div class="table-wrap">
-      <table class="data">
-        <thead><tr><th>Deal</th><th>Rep</th><th>Lines without a yes or no</th></tr></thead>
-        <tbody>
-          ${unclear.length ? unclear.map((d) => `<tr><td><b class="n">${companyLink(d.name)}</b></td><td>${d.rep}</td><td>${BANT.filter((b) => d.answers[b].v === 'unclear').join(', ')}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-row">Every written line opens with a yes or a no.</td></tr>'}
-        </tbody>
-      </table>
-    </div>
-
-    <h3 class="h2 q-h">Waiting on a rep</h3>
-    <div class="table-wrap">
-      <table class="data">
-        <thead><tr><th>Deal</th><th>Rep</th><th class="r">Fields waiting</th></tr></thead>
-        <tbody>
-          ${waiting.length ? waiting.map(({ d, n }) => `<tr><td><b class="n">${companyLink(d.name)}</b></td><td>${d.rep}</td><td class="r">${n}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-row">Nothing waiting.</td></tr>'}
-        </tbody>
-      </table>
-    </div>
   `;
 
   el.querySelectorAll('[data-f]').forEach((s) => s.addEventListener('change', () => { ui[s.dataset.f] = s.value; renderQualification(el, { search }); }));
-  el.querySelector('[data-jump]').addEventListener('click', (e) => {
-    e.preventDefault();
-    document.getElementById('q-fix').scrollIntoView({ behavior: 'smooth' });
-  });
 }

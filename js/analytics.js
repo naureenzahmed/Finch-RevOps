@@ -11,12 +11,12 @@ const filledRoles = (a) => committee(a).filter((r) => r.state !== 'gap').length;
 // What can be measured. share: the percentage of accounts where of() is true; otherwise an average.
 const METRICS = {
   points: { words: /\bpoints?\b|\bscor(e|es|ing)\b/, name: 'Average points', of: (a) => a.points },
-  replies: { words: /\brepl(y|ies|ied)\b|\brespon(se|ses|d|ded)\b|\banswer/, name: 'Replied to an email', share: true, of: (a) => a.activity?.what === 'Replied to an email' },
-  moved: { words: /\bmov(ed|ing|e)\b/, name: 'Moved up a stage', share: true, of: (a) => Boolean(a.prevStage) && STAGE_RANK[a.stage] < STAGE_RANK[a.prevStage] },
-  engaged: { words: /\bengaged\b|\bhot\b|\bwarm\b/, name: 'Engaged or Hot', share: true, of: (a) => a.stage === 'Engaged' || a.stage === 'Hot' },
-  active: { words: /\bactiv(e|ity)\b|\bengagement\b/, name: 'Active in the last 30 days', share: true, of: (a) => Boolean(a.activity) },
-  lost: { words: /\blost\b|\bpast deals?\b|\bhistory\b/, name: 'Has a lost deal', share: true, of: (a) => Boolean(a.history) },
-  committee: { words: /\bcommittees?\b|\bcoverage\b|\bgaps?\b|\broles?\b/, name: 'Buying Committee roles filled, out of 3', of: filledRoles },
+  replies: { words: /\brepl(y|ies|ied)\b|\brespon(se|ses|d|ded)\b|\banswer/, name: 'Accounts that replied to an email', share: true, of: (a) => a.activity?.what === 'Replied to an email' },
+  moved: { words: /\bmov(ed|ing|e)\b/, name: 'Accounts that moved up a stage', share: true, of: (a) => Boolean(a.prevStage) && STAGE_RANK[a.stage] < STAGE_RANK[a.prevStage] },
+  engaged: { words: /\bengaged\b|\bhot\b|\bwarm\b/, name: 'Accounts that are Engaged or Hot', share: true, of: (a) => a.stage === 'Engaged' || a.stage === 'Hot' },
+  active: { words: /\bactiv(e|ity)\b|\bengagement\b/, name: 'Accounts active in the last 30 days', share: true, of: (a) => Boolean(a.activity) },
+  lost: { words: /\blost\b|\bpast deals?\b|\bhistory\b/, name: 'Accounts with a lost deal', share: true, of: (a) => Boolean(a.history) },
+  committee: { words: /\bcommittees?\b|\bcoverage\b|\bgaps?\b|\broles?\b/, name: 'Average Buying Committee roles filled (out of 3)', of: filledRoles },
   count: { words: /\bhow many\b|\bnumber of\b|\bcount\b/, name: 'Number of accounts', count: true },
 };
 
@@ -34,7 +34,7 @@ export const EXAMPLES = [
   'Points correlated to company size',
   'Email replies correlated to industry',
   'Activity correlated to Buying Committee coverage',
-  'How many accounts are in each stage',
+  'How many accounts are in each stage?',
 ];
 
 const HELP = 'Try comparing points, replies, activity, engaged accounts, accounts that moved up, lost deals or Buying Committee coverage with industry, company size or stage.';
@@ -55,18 +55,20 @@ function understand(text) {
 const mean = (xs) => xs.reduce((n, x) => n + x, 0) / xs.length;
 
 // How closely two lists of numbers move together, from -1 to 1. null when one of them never changes.
-function correlation(xs, ys) {
+export function correlation(xs, ys) {
   const mx = mean(xs), my = mean(ys);
   const sum = (f) => xs.reduce((n, x, i) => n + f(x - mx, ys[i] - my), 0);
   const spread = Math.sqrt(sum((x) => x * x) * sum((_, y) => y * y));
   return spread ? sum((x, y) => x * y) / spread : null;
 }
 
+export const strength = (r) => (Math.abs(r) < 0.3 ? 'weak' : Math.abs(r) < 0.6 ? 'moderate' : 'strong');
+
 // Answers one question about the accounts given. Returns { html }.
 export function answer(text, accounts) {
   const asked = understand(text);
   if (!asked) return { html: `<p>I can’t pull that from this page’s data. ${HELP}</p>` };
-  if (!accounts.length) return { html: '<p>No accounts match your filters, so there is nothing to compare.</p>' };
+  if (!accounts.length) return { html: '<p>There are no accounts to compare.</p>' };
   const { metric, group } = asked;
   const rows = group.list.map((label) => {
     const inGroup = accounts.filter((a) => group.of(a) === label);
@@ -84,8 +86,7 @@ export function answer(text, accounts) {
   if (group.ordered && !metric.count && rows.length > 1) {
     const r = correlation(accounts.map((a) => group.list.indexOf(group.of(a))), accounts.map((a) => Number(metric.of(a))));
     if (r !== null) {
-      const size = Math.abs(r);
-      parts.push(`${size < 0.1 ? 'There is no clear link' : `There is a ${size < 0.3 ? 'weak' : size < 0.6 ? 'moderate' : 'strong'} ${r > 0 ? 'positive' : 'negative'} link`} between the two (correlation ${r.toFixed(2).replace('-', '−')}).`);
+      parts.push(`${Math.abs(r) < 0.1 ? 'There is no clear link' : `There is a ${strength(r)} ${r > 0 ? 'positive' : 'negative'} link`} between the two (correlation ${r.toFixed(2).replace('-', '−')}).`);
     }
   }
   if (!metric.count && [top, low].some((r) => r.n < 10) && top.value !== low.value) parts.push('Some groups have fewer than 10 accounts, so read those with care.');
@@ -118,7 +119,7 @@ export function analyticsBox(ui) {
     </section>`;
 }
 
-// accounts are the ones on the page now, after its filters.
+// accounts are the ones to answer from.
 export function bindAnalytics(el, ui, { accounts, redraw }) {
   const box = el.querySelector('.an');
   const input = box.querySelector('textarea');

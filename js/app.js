@@ -36,7 +36,7 @@ const ICONS = {
 const VIEWS = {
   queue: { label: 'Priority Lead List', render: renderQueue },
   myAccounts: { label: 'My Accounts', render: renderMyAccounts },
-  matrix: { label: 'Team Activity Mapping', render: renderMatrix },
+  matrix: { label: 'Activity Mapping', render: renderMatrix },
   accounts: { label: 'All Accounts', render: renderAccounts },
   enrichment: { label: 'Enrichment and Sequencing', render: renderEnrichment },
   performance: { label: 'Performance', render: renderPerformance },
@@ -49,7 +49,7 @@ function route() {
   // Page names are plain, like #sales-queue, so links to them work on the published page too.
   // Older links looked like #/sales/queue, and before that #/gtm/queue.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);
-  // Qualification used to be its own page; it is now part of Team Activity Mapping.
+  // Qualification used to be its own page; it is now part of Activity Mapping.
   if (page === 'sales') return { page, view: sub === 'qualification' ? 'matrix' : VIEWS[sub] ? sub : 'queue' };
   if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'home' };
   if (page === 'deck') return { page };

@@ -324,45 +324,26 @@ button.role:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 /* ---------- Matrix ---------- */
 .mx-controls { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
 .mx-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-.mx-legend { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; margin: 18px 0 14px; }
-.mx-legend i { width: 13px; height: 13px; border-radius: 4px; border: 1px solid var(--line); display: inline-block; }
-.mx-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
-.mx-table-wrap { background: var(--card); border-radius: var(--radius); overflow-x: auto; }
-table.mx { font-size: 14px; }
-table.mx thead th { font-size: 13px; padding: 14px 12px 10px; white-space: nowrap; }
-table.mx .num-col { text-align: right; }
-table.mx tbody th { text-align: left; font-weight: 400; padding: 0 12px; border-top: 1px solid var(--line-soft); min-width: 190px; font-size: 14px; }
-.mx-cell { padding: 0; border-top: 1px solid #fff; }
-.mx-cell button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-end; width: 100%; padding: 9px 12px; cursor: pointer; border: 2px solid transparent; }
-.mx-cell button:hover { border-color: #9aa5a7; }
-.mx-cell button:focus-visible { border-color: var(--ink); }
-.mx-cell.sel button { border-color: var(--ink); }
-.mx-cell .v { font-size: 14px; }
-.mx-cell .s { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.mx-panel { background: var(--card); border-radius: var(--radius); padding: 18px; position: sticky; top: 20px; font-size: 13px; }
-.mx-hint { color: var(--muted); text-align: center; margin: 10px 0; }
-.mx-close { position: absolute; right: 14px; top: 12px; border: 1px solid var(--line); background: #fff; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; line-height: 1; }
-.mx-panel { position: sticky; }
-.mx-p-meta { color: var(--muted); padding-right: 26px; }
-.mx-p-meta u { color: var(--text); }
-.mx-panel h3 { font-size: 18px; font-weight: 600; margin: 8px 0 4px; }
-.mx-p-muted { color: var(--muted); margin: 4px 0 10px; }
-.mx-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
-.mx-tiles div { background: var(--line-soft); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
-.mx-tiles span { color: var(--muted); font-size: 12px; }
-.mx-tiles b { font-weight: 500; font-size: 15px; }
-.mx-p-label { color: var(--muted); margin: 14px 0 6px; }
-.mx-stages { display: flex; flex-wrap: wrap; gap: 5px; }
-.mx-stages .badge { font-size: 12px; padding: 1px 8px; }
-.mx-p-text { font-size: 14px; margin: 0 0 6px; }
-.mx-panel .btn { margin-top: 10px; font-size: 13px; }
+.pv tbody th, .pv tfoot th { padding: 13px 14px; font-weight: 400; font-size: 15px; color: var(--text); border-top: 1px solid var(--line-soft); }
+table.pv td { border-left: 2px solid var(--card); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.pv td:last-child { padding-right: 18px; }
+table.pv thead th { white-space: nowrap; }
+.pv .r { text-align: right; }
+.pv .pv-total, table.pv tfoot th, table.pv tfoot td { font-weight: 600; }
+.pv-box .table-wrap { margin-top: 18px; }
+.cr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+.cr-card { background: var(--card); border-radius: var(--radius); padding: 24px 26px; }
+.cr-card h3 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.cr-card b { font-size: 44px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; margin-right: 12px; }
+.cr-card span { color: var(--muted); font-size: 16px; }
+.cr-card p { margin: 0; font-size: 16px; }
+.cr-bar { height: 8px; margin: 16px 0 14px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
+.cr-bar i { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
 .mx-foot { color: var(--muted); font-size: 13px; margin-top: 14px; }
 .mx-qual { border-top: 1px solid var(--line); margin-top: 44px; }
 .mx-qual .section-head { margin: 32px 0 14px; }
 
 @media (max-width: 1200px) {
-  .mx-layout { grid-template-columns: 1fr; }
-  .mx-panel { position: static; }
   .stat-row { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 600px) {

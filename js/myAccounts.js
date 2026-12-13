@@ -48,7 +48,7 @@ const accountTable = (accounts, mem, none, showMove = false) => `
                   <td>${companyCell(a)}</td>
                   <td>${stageHtml(a)}${showMove ? `<span class="moved-from">Up from ${a.prevStage}</span>` : ''}</td>
                   <td class="muted">${activityText(a) || '—'}</td>
-                  <td><span class="co"><b class="n">${p.name}</b><span>${p.title}${p.fallback ? ' <span class="role fallback">fallback</span>' : ''}</span></span></td>
+                  <td><span class="co"><b class="n">${p.name}</b><span>${p.title}${p.fallback ? ' <span class="role fallback">Fallback</span>' : ''}</span></span></td>
                   <td>${committeePills(a)}</td>
                   <td>${historyHtml(a)}</td>
                   <td><div class="actions">${actionsHtml(a, p, mem, { small: true })}</div></td>
@@ -59,10 +59,10 @@ const accountTable = (accounts, mem, none, showMove = false) => `
 
 export function renderMyAccounts(el, { search, toast }) {
   const mem = load();
-  const book = ACCOUNTS.filter((a) => a.owner === ME && a.people.length && matchesFilters(a, ui));
+  const book = ACCOUNTS.filter((a) => a.owner === ME && a.people.length); // the numbers and analytics use all of it, the filters only change the tables
   const none = isFiltered(ui) || search ? 'No accounts match.' : null;
   const ranked = book
-    .filter((a) => !isSnoozed(mem, a.id) && (matchesSearch(a, search) || a.people.some((p) => anonName(p.id).toLowerCase().includes(search))))
+    .filter((a) => matchesFilters(a, ui) && !isSnoozed(mem, a.id) && (matchesSearch(a, search) || a.people.some((p) => anonName(p.id).toLowerCase().includes(search))))
     .sort((x, y) => STAGE_RANK[x.stage] - STAGE_RANK[y.stage]
       || (y.activity ? 30 - y.activity.daysAgo : -1) - (x.activity ? 30 - x.activity.daysAgo : -1)
       || coverage(y) - coverage(x)
@@ -74,16 +74,16 @@ export function renderMyAccounts(el, { search, toast }) {
   el.innerHTML = `
     <h1>My Accounts</h1>
     ${whyHtml('myAccounts')}
-    ${filterBar(ui, { owners: false })}
     ${analyticsBox(ui)}
 
     <div class="stat-row">
-      <div class="stat"><span>accounts in your book</span><b>${book.length.toLocaleString()}</b><small>${isFiltered(ui) ? 'matching your filters' : 'with at least one contact'}</small></div>
-      <div class="stat"><span>aware or above</span><b>${book.filter(warm).length}</b><small>scored here, not in HubSpot</small></div>
-      <div class="stat"><span>moved up in 15 days</span><b>${moved.length}</b><small>reasons to reach out now</small></div>
-      <div class="stat"><span>warm accounts with information gaps</span><b>${warmGaps.length}</b><small>needs enrichment</small></div>
+      <div class="stat"><span>Accounts in your book</span><b>${book.length.toLocaleString()}</b><small>With at least one contact</small></div>
+      <div class="stat"><span>Aware or above</span><b>${book.filter(warm).length}</b><small>Scored here, not in HubSpot</small></div>
+      <div class="stat"><span>Moved up in the last 15 days</span><b>${moved.length}</b><small>Reasons to reach out now</small></div>
+      <div class="stat"><span>Warm accounts with information gaps</span><b>${warmGaps.length}</b><small>Need enrichment</small></div>
     </div>
 
+    ${filterBar(ui, { owners: false })}
     <div class="ma-layout">
       <section>
         <h2 class="h2">Your top accounts</h2>
@@ -92,7 +92,7 @@ export function renderMyAccounts(el, { search, toast }) {
           ${accountTable(ranked.slice(0, ui.limit), mem, 'No accounts match.')}
           ${ranked.length > ui.limit ? `<div class="table-foot"><button class="btn" type="button" data-more>Show 25 more</button></div>` : ''}
         </div>
-        ${snoozedN ? `<p class="snoozed">${snoozedN} snoozed · <button class="link-btn" type="button" data-unsnooze>Bring them back</button></p>` : ''}
+        ${snoozedN ? `<p class="snoozed">${snoozedN} account${snoozedN === 1 ? '' : 's'} snoozed · <button class="link-btn" type="button" data-unsnooze>Bring ${snoozedN === 1 ? 'it' : 'them'} back</button></p>` : ''}
       </section>
 
       <section>

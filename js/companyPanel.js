@@ -28,6 +28,8 @@ const PLACES = [
   { place: 'Massachusetts', territory: 'Northeast', codes: ['617'] },
   { place: 'Canada', territory: 'International', codes: ['416'] },
 ];
+// For tables by state. Canada is the only place in the sample data that is not one.
+export const stateName = (place) => (place === 'Canada' ? 'Canada (outside the US)' : place);
 const TERRITORIES = [...new Set(PLACES.map((p) => p.territory))];
 const COMPETITORS = ['Competitor A', 'Competitor B', 'Competitor C', 'Competitor D'];
 
@@ -65,7 +67,7 @@ let lookup = () => ({});
 export function setCompanyLookup(fn) { lookup = fn; }
 
 // The same company always gets the same details, and anything the app already shows wins.
-function sample(name) {
+export function companySample(name) {
   const r = rng(`company-${name}`);
   const pick = (list) => list[Math.floor(r() * list.length)];
   const known = lookup(name) || {};
@@ -341,7 +343,7 @@ export function openCompany(name) {
   if (!panel) build();
   if (panel.open) return;
   finish();
-  current = { name, ...sample(name) };
+  current = { name, ...companySample(name) };
   closed = new Set();
   editing = null;
   unsaved = {};

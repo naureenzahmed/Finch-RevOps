@@ -5,11 +5,6 @@ import { whyHtml } from './why.js';
 
 const ui = { ...NO_FILTERS, limit: 50 };
 
-// Lets other pages open All Accounts on a particular set, clearing any filters left from before.
-export function setAccountsFilter(filter) {
-  Object.assign(ui, NO_FILTERS, { limit: 50 }, filter);
-}
-
 function filtered(search) {
   return ACCOUNTS.filter((a) => matchesFilters(a, ui) && matchesSearch(a, search)).sort((x, y) => STAGE_RANK[x.stage] - STAGE_RANK[y.stage]
     || (x.activity ? x.activity.daysAgo : 99) - (y.activity ? y.activity.daysAgo : 99)
