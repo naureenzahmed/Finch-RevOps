@@ -1,5 +1,6 @@
 import { ACCOUNTS, INDUSTRY_NAMES, REPS, STAGES, TODAY, isoDate } from './data.js';
 import { downloadCsv } from './shared.js';
+import { whyHtml } from './why.js';
 
 // Scoring started on this day; there is no history before it.
 const SCORING_START = new Date('2026-10-25T12:00:00');
@@ -85,7 +86,7 @@ function stackedBars(host, cols, reps, label) {
 }
 
 // Seeded random per series name, so each line looks the same on every load.
-function rng(key) {
+export function rng(key) {
   // FNV-1a hash of the key, then mulberry32, so near-identical keys give unrelated streams.
   let h = 2166136261;
   for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
@@ -147,6 +148,7 @@ export function renderPerformance(el) {
 
   el.innerHTML = `
     <h1>Performance</h1>
+    ${whyHtml('performance')}
     <p class="lede">How the book is moving, and where.</p>
     <div class="q-filters">
       <label class="q-filter"><span>Period</span>

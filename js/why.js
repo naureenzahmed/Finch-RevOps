@@ -1,0 +1,32 @@
+// The blue "Why this is built" section under every page's title. Edit the wording here.
+const WHY = {
+  // Finch RevOps
+  home: 'Revenue work is usually spread across a CRM, spreadsheets and slides. This brings it into one place, so anyone can go from who to contact, to what to present, to how revenue is tracking.',
+  deck: 'Decks get rebuilt from scratch for every meeting. This is the place for building them alongside the account and revenue information they draw on. The builder itself is still to come.',
+
+  // GTM Intelligence
+  queue: 'Reps lose time each morning deciding who to contact. This puts the warmest accounts first, with the reason they are there and the next step one click away, so the day starts with outreach.',
+  myAccounts: 'A rep’s book is too big to check account by account. This shows which of your accounts have engaged, which have moved up, and where a warm account is still missing someone you need.',
+  matrix: 'It is hard to see where the team’s coverage is thin. This maps every buyer role against every industry to show the gaps, then shows how well deals are qualified, so effort goes where it is missing.',
+  accounts: 'Everyone needs to work from the same target list. This is the full list in one view, with stage, committee coverage, owner and history, so any set of accounts can be filtered and exported.',
+  enrichment: 'Outreach stalls when the right contact is missing or nobody can see what has gone out. This finds the cheapest gaps to fill first, then shows who is sending sequences and what goes out next.',
+  performance: 'Activity alone does not show whether it is working. This tracks how accounts are moving, sector by sector and rep by rep, and what is earning meetings, so the team can do more of what works.',
+  admin: 'Every other page is only as good as the data behind it. This shows reported bugs, sync health and data quality in one place, so problems are caught before they mislead anyone.',
+
+  // Revenue Operations
+  'revenue-home': 'A forecast is only useful if people trust what is behind it. This sets out the pricing and fee assumptions up front, so everyone reads the revenue numbers the same way.',
+  'revenue-forecasting': 'Revenue and customer health are often tracked apart. This puts actuals against forecast next to each customer’s usage, revenue and champion, so a gap can be traced to the account behind it.',
+  'revenue-activity': 'Time does not always go where the opportunity is. This compares accounts, activity and open pipeline by industry, alongside the case types those firms handle, to show where to focus.',
+  'revenue-users': 'New customers go more smoothly when the team knows them before day one. This gathers each incoming company’s users, terms, feedback and possible cases, so onboarding starts prepared.',
+  'revenue-meetings': 'Meetings are easy to lose between calendars, email and the CRM. This is the place for planning and tracking them next to the accounts they belong to. The page itself is still to come.',
+  'revenue-cases': 'Case value drives revenue, but it is hard to see across companies. This shows every possible case by phase, value and next step, so the team knows what is coming and what needs attention.',
+  'revenue-bandwidth': 'New accounts land badly when the person taking them is already full. This shows each person’s workload now and over the next six weeks, so the next account goes to someone with room.',
+};
+
+export function whyHtml(page) {
+  return `
+    <section class="why" aria-labelledby="why-title">
+      <h2 id="why-title">Why this is built</h2>
+      <p>${WHY[page]}</p>
+    </section>`;
+}

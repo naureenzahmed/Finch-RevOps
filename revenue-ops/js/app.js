@@ -2,7 +2,7 @@ import { forecastingView, bindForecasting } from './forecasting.js';
 import { customersView, bindCustomers } from './customers.js';
 import { activityView, bindActivity, ADD_INDUSTRY_BUTTON } from './activity.js';
 import { usersView, bindUsers } from './users.js';
-import { notesHtml, bindNotes } from '../../js/notes.js';
+import { whyHtml } from '../../js/why.js';
 import { assumptionsView } from './assumptions.js';
 import { teamView, bindTeam } from './team.js';
 import { casesView, bindCases } from './cases.js';
@@ -65,6 +65,7 @@ function render() {
           <h1>${page === 'home' ? 'Revenue Operations' : PAGES[page].label}</h1>
           ${page === 'activity' ? ADD_INDUSTRY_BUTTON : ''}
         </div>
+        ${whyHtml(`revenue-${page}`)}
         ${page === 'forecasting' ? forecastingView() + customersView()
           : page === 'activity' ? activityView()
           : page === 'users' ? usersView()
@@ -72,7 +73,6 @@ function render() {
           : page === 'bandwidth' ? teamView()
           : page === 'home' ? assumptionsView()
           : '<div class="empty-view">Not built yet.</div>'}
-        ${notesHtml(page)}
       </main>
     </div>`;
 
@@ -81,7 +81,6 @@ function render() {
   if (page === 'users') bindUsers(root);
   if (page === 'cases') bindCases(root);
   if (page === 'bandwidth') bindTeam(root);
-  bindNotes(root, page);
 
   wireSwitcher(root);
   const side = root.querySelector('.side');

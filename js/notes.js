@@ -1,5 +1,5 @@
-// The Notes box under every page, shared by the whole site. Notes save as you
-// type and are kept in this browser only, one set per page.
+// The Notes boxes inside the home page cards. Notes save as you type and are
+// kept in this browser only, one set per card.
 
 const key = (page) => `revops.notes.${page}`;
 
@@ -12,7 +12,6 @@ function save(page, text) {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// extraClass lets a page place the box differently, such as inside the home page cards.
 export function notesHtml(page, extraClass = '') {
   return `
     <section class="notes ${extraClass}" data-notes="${page}" aria-labelledby="notes-title-${page}">

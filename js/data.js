@@ -362,7 +362,6 @@ export const NO_CONTACT = Array.from({ length: 420 }, (_, k) => {
 CONTACTS.forEach((c) => { c.stage = ACCOUNT_BY_ID.get(c.accountId).stage; });
 
 export const slotById = (id) => SLOTS.find((s) => s.id === id);
-export const industryByName = (name) => INDUSTRIES.find((i) => i.name === name);
 
 export function fmtDate(d) {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });

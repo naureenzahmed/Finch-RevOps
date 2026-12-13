@@ -1,6 +1,8 @@
 import { ACCOUNTS, ACCOUNT_BY_ID, UNLINKED, NO_CONTACT, SIZES, slotById, committee } from './data.js';
 import { load, save } from './store.js';
 import { STAGE_RANK, activityText, downloadCsv } from './shared.js';
+import { renderSequencing } from './sequencing.js';
+import { whyHtml } from './why.js';
 
 const TABS = {
   linked: {
@@ -16,7 +18,7 @@ const TABS = {
     desc: 'On the target list with nobody mapped. These cost the most to fill, so they come last.',
   },
 };
-const ui = { tab: 'linked', limit: 50 };
+const ui = { tab: 'linked', limit: 50, open: { enrichment: false, sequencing: true } };
 
 const STAGE_PTS = { Hot: 40, Engaged: 30, Aware: 20, Unaware: 0 };
 const priority = (a) => STAGE_PTS[a.stage] + SIZES.indexOf(a.size) * 5 + (a.activity ? 20 : 0);
@@ -41,15 +43,34 @@ function rowsFor(tab, mem, search) {
     .sort((x, y) => SIZES.indexOf(y.size) - SIZES.indexOf(x.size));
 }
 
+// Two collapsible sections. Each draws itself, and stays open or closed while you move around.
 export function renderEnrichment(el, { search, toast }) {
+  const section = (key, title, desc) => `
+    <details class="sec" data-sec="${key}" ${ui.open[key] || (key === 'enrichment' && search) ? 'open' : ''}>
+      <summary><span class="caret" aria-hidden="true">▶</span><h2>${title}</h2><span class="sec-desc">${desc}</span></summary>
+      <div class="sec-body"></div>
+    </details>`;
+  el.innerHTML = `
+    <h1>Enrichment and Sequencing</h1>
+    ${whyHtml('enrichment')}
+    ${section('enrichment', 'Enrichment', 'Coverage the app knows is missing, cheapest first.')}
+    ${section('sequencing', 'Sequencing', '')}`;
+  const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
+  drawEnrichment(body('enrichment'), { search, toast });
+  renderSequencing(body('sequencing'));
+  // Remember only what was clicked; a search opens Enrichment just for as long as it lasts.
+  el.querySelectorAll('[data-sec] > summary').forEach((s) => s.addEventListener('click', () => {
+    ui.open[s.parentElement.dataset.sec] = !s.parentElement.open;
+  }));
+}
+
+function drawEnrichment(el, { search, toast }) {
   const mem = load();
   mem.linked = mem.linked || {};
   const counts = Object.fromEntries(Object.keys(TABS).map((t) => [t, rowsFor(t, mem, '').length]));
   const rows = rowsFor(ui.tab, mem, search);
 
   el.innerHTML = `
-    <h1>Enrichment</h1>
-    <p class="lede">Coverage the app knows is missing, cheapest first.</p>
     <div class="stat-row three" role="tablist" aria-label="What is missing">
       ${Object.entries(TABS).map(([k, t]) => `
         <button class="stat stat-tab ${k === ui.tab ? 'on' : ''}" type="button" role="tab" aria-selected="${k === ui.tab}" data-tab="${k}">
@@ -64,7 +85,7 @@ export function renderEnrichment(el, { search, toast }) {
     </div>
   `;
 
-  const redraw = () => renderEnrichment(el, { search, toast });
+  const redraw = () => drawEnrichment(el, { search, toast });
   el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { ui.tab = b.dataset.tab; ui.limit = 50; redraw(); }));
   el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += 50; redraw(); });
   el.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => {

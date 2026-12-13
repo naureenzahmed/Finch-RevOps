@@ -1,5 +1,6 @@
 import { ACCOUNTS, CONTACTS, NO_CONTACT, UNLINKED, SIZES, STAGES, SLOTS, REPS, TODAY } from './data.js';
 import { downloadCsv } from './shared.js';
+import { whyHtml } from './why.js';
 
 const BUGS = [
   { id: 1, state: 'fixed', title: 'Snooze on My Accounts came back the next morning', by: 'GTM Lead 2', when: '2026-11-21' },
@@ -87,6 +88,7 @@ export function renderAdmin(el, { toast }) {
 
   el.innerHTML = `
     <h1>Admin</h1>
+    ${whyHtml('admin')}
     <p class="lede">Reported bugs, sync health, data quality and committee coverage.</p>
     <div class="ad-stats">${stats.map(([l, v]) => `<div class="stat"><span>${l}</span><b>${v.toLocaleString()}</b></div>`).join('')}</div>
 

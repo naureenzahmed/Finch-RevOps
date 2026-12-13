@@ -1,6 +1,5 @@
 import { ME } from './data.js';
 import { renderQueue } from './queue.js';
-import { renderCells } from './cells.js';
 import { renderMatrix } from './matrix.js';
 import { renderMyAccounts } from './myAccounts.js';
 import { renderAccounts } from './accounts.js';
@@ -9,6 +8,7 @@ import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
 import { birdIcon, siteLogo, pageSwitcher, wireSwitcher } from './switcher.js';
 import { notesHtml, bindNotes } from './notes.js';
+import { whyHtml } from './why.js';
 
 // Side menu icons. Their colour comes from --icon in css/site.css.
 const ICONS = {
@@ -16,7 +16,6 @@ const ICONS = {
   myAccounts: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="13" y="3" width="6" height="6" rx="1"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/>',
   matrix: '<path d="M4 18.5 5.2 15A7.5 7.5 0 1 1 8 17.7Z"/>',
   accounts: '<path d="M4 19V4h9v15"/><path d="M13 9h5v10"/><path d="M3 19h16"/><path d="M7 7h3M7 10.5h3M7 14h3"/>',
-  cells: '<rect x="3" y="3" width="16" height="16" rx="1"/><path d="M3 8.5h16M3 13.5h16M8.5 3v16M13.5 3v16"/>',
   enrichment: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>',
   performance: '<path d="M3 3v16h16"/><path d="M7 15v-3M11 15V8M15 15v-5"/>',
   admin: '<circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.2M11 17.3v2.2M2.5 11h2.2M17.3 11h2.2M5 5l1.6 1.6M15.4 15.4 17 17M5 17l1.6-1.6M15.4 6.6 17 5"/>',
@@ -28,8 +27,7 @@ const VIEWS = {
   myAccounts: { label: 'My Accounts', render: renderMyAccounts },
   matrix: { label: 'Team Activity Mapping', render: renderMatrix },
   accounts: { label: 'All Accounts', render: renderAccounts },
-  cells: { label: 'Cells', render: renderCells },
-  enrichment: { label: 'Enrichment', render: renderEnrichment },
+  enrichment: { label: 'Enrichment and Sequencing', render: renderEnrichment },
   performance: { label: 'Performance', render: renderPerformance },
   admin: { label: 'Admin', render: renderAdmin },
 };
@@ -69,16 +67,15 @@ function render() {
   const r = route();
   const root = document.getElementById('root');
   if (r.page === 'home') {
-    document.title = 'Finch RevOps';
+    document.title = 'Finch GTM and Revenue Operations Platform Prototype';
     root.innerHTML = `
       <header class="topbar">${siteLogo()}</header>
       <div class="home">
-        <h1>Finch RevOps</h1>
+        <h1 class="home-title">Finch GTM and Revenue Operations Platform Prototype</h1>
+        ${whyHtml('home')}
         ${HOME_CARDS.map(homeCard).join('')}
-        ${notesHtml('finch-home')}
       </div>`;
     HOME_CARDS.forEach((c) => bindNotes(root, c.notes));
-    bindNotes(root, 'finch-home');
     return;
   }
   if (r.page === 'deck') {
@@ -88,10 +85,9 @@ function render() {
       <div class="home">
         ${pageSwitcher('deck')}
         <h1>Deck Builder</h1>
-        ${notesHtml('finch-deck')}
+        ${whyHtml('deck')}
       </div>`;
     wireSwitcher(root);
-    bindNotes(root, 'finch-deck');
     return;
   }
   renderShell(root, r.view);
@@ -115,14 +111,10 @@ function renderShell(root, view) {
         </nav>
         <div class="side-foot"><div>${ME}</div><div>Sample data · HubSpot not connected</div></div>
       </aside>
-      <div class="view-col">
-        <main class="main" id="view"></main>
-        ${notesHtml(`finch-gtm-${view}`)}
-      </div>
+      <main class="main" id="view"></main>
     </div>`;
 
   wireSwitcher(root);
-  bindNotes(root, `finch-gtm-${view}`);
   const side = root.querySelector('.side');
   side.querySelector('.menu-btn').addEventListener('click', (e) => {
     const open = side.classList.toggle('open');

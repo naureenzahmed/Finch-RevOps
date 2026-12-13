@@ -1,9 +1,16 @@
 import { ACCOUNTS, INDUSTRY_NAMES, SIZES, STAGES, REPS, committee } from './data.js';
 import { STAGE_RANK, stageHtml, committeeHtml, activityText, historyHtml, historyShort, howBuilt, companyCell, matchesSearch, downloadCsv } from './shared.js';
+import { whyHtml } from './why.js';
 
 const COVERAGE = { full: 'Full committee', gap: 'Has a gap', nodm: 'No decision maker' };
 const ENGAGEMENT = { active: 'Active in 30 days', quiet: 'No recent activity' };
-const ui = { industry: '', size: '', stage: '', owner: '', coverage: '', engagement: '', q: '', limit: 50 };
+const NO_FILTERS = { industry: '', size: '', stage: '', owner: '', coverage: '', engagement: '', q: '', limit: 50 };
+const ui = { ...NO_FILTERS };
+
+// Lets other pages open All Accounts on a particular set, clearing any filters left from before.
+export function setAccountsFilter(filter) {
+  Object.assign(ui, NO_FILTERS, filter);
+}
 
 function filtered(search) {
   const q = ui.q.trim().toLowerCase();
@@ -35,6 +42,7 @@ export function renderAccounts(el, { search }) {
 
   el.innerHTML = `
     <h1>All Accounts</h1>
+    ${whyHtml('accounts')}
     <p class="lede">${ACCOUNTS.length.toLocaleString()} accounts in the target list with at least one contact.</p>
     ${howBuilt('Stage is this app’s own score, worked out from visits and email activity. Accounts are ranked by that stage, then by what each one has actually done with our email in the last 30 days, then by committee coverage. Clients and accounts with a live deal are hidden. Lost deals are still here.')}
     <div class="filters" style="margin-top:22px">

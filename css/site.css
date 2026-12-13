@@ -1,7 +1,7 @@
 /* Shared by every page, including revenue-ops/. Load after the page's own styles. */
 :root {
   --zoom: 0.5; /* whole-site zoom; 1 = original size */
-  --icon: #3e36ee; /* the blue of the bird in the logo */
+  --icon: #3e36ee; /* the blue of the bird in the logo, also used by the Why section */
 }
 
 html { zoom: var(--zoom); }
@@ -18,7 +18,12 @@ html { zoom: var(--zoom); }
 .topbar { padding: 26px 16px 0; }
 .topbar .site-logo { margin-bottom: 0; }
 
-/* ---------- Notes, under every page ---------- */
+/* ---------- Why this is built, under every page's title ---------- */
+.why { background: var(--icon); color: #fff; border-radius: 18px; padding: 18px 22px; margin: 16px 0 26px; }
+.why h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; color: inherit; }
+.why p { font-size: 16px; line-height: 1.5; margin: 0; max-width: 900px; }
+
+/* ---------- Notes, in the home page cards ---------- */
 .notes { background: var(--card); border-radius: var(--radius); padding: 18px 22px; margin-top: 24px; }
 .notes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .notes h2 { margin: 0; font-size: 16px; font-weight: 600; }
@@ -28,9 +33,6 @@ html { zoom: var(--zoom); }
   color: var(--text); background: #fafbfa; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
 }
 .notes-text:focus { outline: 2px solid var(--ink); outline-offset: 1px; background: #fff; }
-.view-col { min-width: 0; }
-.view-col .main { padding-bottom: 0; }
-.view-col .notes { margin: 24px 40px 80px; }
 
 /* ---------- Page switcher ---------- */
 .switcher { position: relative; margin-bottom: 26px; }
@@ -52,5 +54,4 @@ html { zoom: var(--zoom); }
   .switcher { margin-bottom: 12px; margin-right: 96px; }
   .switcher .brand { padding-right: 10px; }
   .site-logo { margin-bottom: 14px; }
-  .view-col .notes { margin: 24px 16px 60px; }
 }

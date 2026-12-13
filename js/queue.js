@@ -1,6 +1,8 @@
 import { ACCOUNTS, ACCOUNT_BY_ID, ME, fmtDate, isoDate } from './data.js';
 import { load, save } from './store.js';
+import { setAccountsFilter } from './accounts.js';
 import { openCall, openCampaigns, openSnooze, localIso, fromIso, inDays } from './queueDialogs.js';
+import { whyHtml } from './why.js';
 
 const SHARE = '<svg class="share" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="13.5" cy="4" r="2"/><circle cx="4.5" cy="9" r="2"/><circle cx="13.5" cy="14" r="2"/><path d="m6.3 8 5.4-3M6.3 10l5.4 3"/></svg>';
 const LINKEDIN = '<svg class="li" viewBox="0 0 18 18" aria-label="LinkedIn profile" role="img"><rect x="1" y="1" width="16" height="16" rx="2" fill="currentColor"/><path d="M5 7.5v5.5M5 5v.01M8 13V7.5M8 10c0-1.6 1-2.5 2.2-2.5S12.5 8.2 12.5 10v3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -35,6 +37,7 @@ export function renderQueue(el, { search, toast }) {
 
   el.innerHTML = `
     <h1>Priority Lead List</h1>
+    ${whyHtml('queue')}
     <p class="lede">Your book, in the order to work it. Warmest first, then the ones that went quiet, then the ones nobody has started.</p>
     <div class="seg" role="group" aria-label="Whose accounts">
       <button type="button" data-book="mine" class="${ui.book === 'mine' ? 'on' : ''}" aria-pressed="${ui.book === 'mine'}">My book</button>
@@ -87,6 +90,8 @@ export function renderQueue(el, { search, toast }) {
     save(mem);
     redraw();
   }));
+  // The domain is unique, where "Company 50" would also match "Company 505".
+  el.querySelectorAll('[data-account]').forEach((l) => l.addEventListener('click', () => setAccountsFilter({ q: ACCOUNT_BY_ID.get(l.dataset.account).domain })));
   el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
     const a = ACCOUNT_BY_ID.get(b.dataset.id);
     const p = a.people[0];
@@ -160,7 +165,7 @@ function card(a, i, mem) {
     <article class="qcard ${a.kind === 'quiet' ? 'quiet' : ''} ${i === 0 && a.kind === 'intent' && !done ? 'first' : ''} ${done ? 'done' : ''}">
       <div class="qtop">
         <span class="num">${i + 1}</span>
-        <a class="acct" href="#/gtm/cells">${a.name}</a>
+        <a class="acct" href="#/gtm/accounts" data-account="${a.id}">${a.name}</a>
         ${SHARE}
         <span class="meta">${a.industry} · ${a.size}</span>
         <span class="right">${right}</span>

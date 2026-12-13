@@ -1,6 +1,7 @@
 import { ACCOUNTS, SLOTS, SIZES, INDUSTRIES, STAGES } from './data.js';
-import { setCellsFilter } from './cells.js';
+import { setAccountsFilter } from './accounts.js';
 import { renderQualification } from './qualification.js';
+import { whyHtml } from './why.js';
 
 const MEASURES = [
   { id: 'coverage', label: 'Committee coverage' },
@@ -62,6 +63,7 @@ function drawGrid(el) {
 
   el.innerHTML = `
     <h1>Team Activity Mapping</h1>
+    ${whyHtml('matrix')}
     <p class="lede">${SLOTS.length * INDUSTRIES.length} cells: every persona slot against every industry group, at one size band.</p>
     <div class="mx-controls">
       <div>
@@ -113,9 +115,9 @@ function drawGrid(el) {
     redraw();
   }));
   el.querySelector('[data-close]')?.addEventListener('click', () => { ui.sel = null; redraw(); });
-  el.querySelector('[data-open-cell]')?.addEventListener('click', () => {
-    setCellsFilter({ slot: sel.slot.id, industry: sel.ind.name, size: ui.size });
-    location.hash = '#/gtm/cells';
+  el.querySelector('[data-open-accounts]')?.addEventListener('click', () => {
+    setAccountsFilter({ industry: sel.ind.name, size: ui.size });
+    location.hash = '#/gtm/accounts';
   });
 }
 
@@ -141,6 +143,6 @@ function panel({ slot, ind, st }) {
     ${ind.pain[slot.line].map((t) => `<p class="mx-p-text">${t}</p>`).join('')}
     <div class="mx-p-label">Value prop</div>
     ${ind.value[slot.line].map((t) => `<p class="mx-p-text">${t}</p>`).join('')}
-    <button class="btn" type="button" data-open-cell>Open this cell's contacts</button>
+    <button class="btn" type="button" data-open-accounts>Open these ${st.accounts.length.toLocaleString()} accounts</button>
   `;
 }
