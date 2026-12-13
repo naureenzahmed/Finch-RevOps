@@ -1,51 +1,77 @@
-// Team bandwidth management page: how much of each account manager's week is
+// Team bandwidth management page: how much of each person's week is
 // already spoken for, what it is spent on, the load over the next six weeks,
 // and who has room to take the next account.
 
 import { companyLink } from '../../js/companyPanel.js';
 
-// SAMPLE DATA (made up): replace with real figures.
+// The names and roles are real. SAMPLE DATA: everything else (hours, accounts, start dates) is made up,
+// so replace it with real figures.
 // hours: a typical week's committed hours, split by kind of work.
-// weeks: committed hours for each of the next six weeks (WEEKS below).
+// weeks: committed hours for each of the next six weeks (WEEKS below). Add away: 2 to show someone as on
+// leave in the third of them.
 const TEAM = [
   {
-    name: 'Maya Chen', role: 'Senior account manager', capacity: 40,
-    hours: { onboarding: 6, renewals: 14, support: 12, checkins: 8 },
-    weeks: [42, 46, 30, 40, 38, 36],
-    accounts: ['Northwind Injury Law', 'Lumen Injury Law', 'Saltmarsh Law Group', 'Cedar & Pine Trial Lawyers'],
+    name: 'Mo Abdulla', role: 'Case management lead', capacity: 40,
+    hours: { onboarding: 6, renewals: 12, support: 12, checkins: 8 },
+    weeks: [38, 40, 30, 38, 36, 36],
+    accounts: ['Northwind Injury Law', 'Cedar & Pine Trial Lawyers'],
     onboarding: [{ company: 'Harborline Injury Group', start: '2026-12-15' }],
   },
   {
-    name: 'Andre Wallace', role: 'Account manager', capacity: 40,
+    name: 'Cole Rider', role: 'Intake lead', capacity: 40,
     hours: { onboarding: 4, renewals: 8, support: 10, checkins: 6 },
-    weeks: [30, 32, 20, 28, 34, 36],
-    accounts: ['Bluefin Injury Lawyers', 'Redwood Injury Lawyers', 'Tidewater Injury Law'],
+    weeks: [30, 32, 22, 30, 34, 32],
+    accounts: ['Bluefin Injury Lawyers', 'Redwood Injury Lawyers'],
+    onboarding: [{ company: 'Empire Injury Law', start: '2026-12-14' }],
+  },
+  {
+    name: 'Michelle Landazabal', role: 'Paralegal', capacity: 40,
+    hours: { onboarding: 2, renewals: 6, support: 12, checkins: 4 },
+    weeks: [24, 24, 18, 26, 28, 28],
+    accounts: ['Quarry Street Legal'],
+    onboarding: [],
+  },
+  {
+    name: 'Stacey Matheson', role: 'Intake manager', capacity: 40,
+    hours: { onboarding: 12, renewals: 10, support: 14, checkins: 8 },
+    weeks: [44, 46, 32, 44, 42, 40],
+    accounts: ['Halcyon Injury Group', 'Willowbrook Accident Law'],
+    onboarding: [{ company: 'Lone Star Claims Law', start: '2027-01-05' }],
+  },
+  {
+    name: 'Jenifer June', role: 'Demands lead', capacity: 40,
+    hours: { onboarding: 4, renewals: 10, support: 10, checkins: 6 },
+    weeks: [30, 32, 24, 30, 30, 32],
+    accounts: ['Saltmarsh Law Group', 'Orbital Accident Attorneys'],
+    onboarding: [],
+  },
+  {
+    name: 'Chandler Kay', role: 'Liens & negotiations lead', capacity: 40,
+    hours: { onboarding: 4, renewals: 12, support: 12, checkins: 8 },
+    weeks: [36, 38, 28, 36, 36, 34],
+    accounts: ['Lumen Injury Law'],
     onboarding: [{ company: 'Sunbelt Injury Attorneys', start: '2027-01-11' }],
   },
   {
-    name: 'Sofia Ramirez', role: 'Account manager', capacity: 40,
-    hours: { onboarding: 12, renewals: 10, support: 14, checkins: 8 },
-    weeks: [46, 48, 32, 44, 42, 40],
-    accounts: ['Halcyon Injury Group', 'Willowbrook Accident Law', 'Orbital Accident Attorneys'],
-    onboarding: [
-      { company: 'Empire Injury Law', start: '2026-12-14' },
-      { company: 'Lone Star Claims Law', start: '2027-01-05' },
-    ],
-  },
-  {
-    name: 'Ben Okoro', role: 'Associate account manager', capacity: 40,
-    hours: { onboarding: 4, renewals: 2, support: 8, checkins: 4 },
-    weeks: [20, 22, 12, 26, 28, 30],
-    accounts: ['Vantage Point Legal'],
+    name: 'Rachel Fuld Cohen', role: 'Case setup lead', capacity: 40,
+    hours: { onboarding: 14, renewals: 4, support: 6, checkins: 4 },
+    weeks: [28, 30, 22, 34, 34, 30],
+    accounts: ['Tidewater Injury Law'],
     onboarding: [{ company: 'Cascade Premises Injury Law', start: '2027-01-04' }],
   },
   {
-    name: 'Lena Fischer', role: 'Senior account manager (4 days a week)', capacity: 32,
-    hours: { onboarding: 6, renewals: 8, support: 6, checkins: 6 },
-    weeks: [26, 28, 0, 24, 30, 32],
-    accounts: ['Quarry Street Legal', 'Peachtree Jobsite Injury Law'],
+    name: 'Lissbeth Jimenez', role: 'Intake specialist', capacity: 40,
+    hours: { onboarding: 6, renewals: 2, support: 8, checkins: 2 },
+    weeks: [18, 20, 12, 22, 24, 26],
+    accounts: ['Vantage Point Legal'],
     onboarding: [],
-    away: 2, // index into WEEKS: on leave that week
+  },
+  {
+    name: 'Scott Elliott', role: 'Records lead', capacity: 40,
+    hours: { onboarding: 2, renewals: 8, support: 14, checkins: 6 },
+    weeks: [30, 30, 20, 28, 30, 30],
+    accounts: ['Peachtree Jobsite Injury Law'],
+    onboarding: [],
   },
 ];
 

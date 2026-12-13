@@ -10,8 +10,8 @@ import { usersOf } from './company-users.js';
 const PER_DOLLAR = PRICING.share * PRICING.example.contingency; // what Finch earns on each dollar of case value
 const PEOPLE_PER_CASE = 8; // about how many of the firm's users work on the same case
 
-// Every case stays in pre-litigation, so none of the stages come after a lawsuit is filed.
-const STAGES = [['Treating', 5], ['Records and bills', 3], ['Demand sent', 4], ['Negotiation', 7], ['Settled', 3]];
+// The same stages as the pivot table on Activity Mapping, with how common each one is.
+const STAGES = [['Intake', 4], ['Medical records request', 6], ['Demand', 4], ['Carrier requests', 5], ['Negotiations', 1], ['Signed release requested', 3]];
 
 // Type of case, how common it is, a typical value, and what happened.
 const TYPES = [

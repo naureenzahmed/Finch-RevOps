@@ -33,7 +33,7 @@ const COLUMNS = [
   ['medicals', 'Medical bills', 'money'], ['lostIncome', 'Lost income', 'money'], ['futureEarnings', 'Lost future earnings', 'money'],
   ['painSuffering', 'Pain and suffering', 'money'], ['enjoyment', 'Loss of enjoyment', 'money'], ['familyImpact', 'Impact on family', 'money'], ['value', 'Expected value', 'money'], ['settlement', 'Settlement', 'money'],
   ['fee', 'Fee', 'money'], ['marketingCost', 'Marketing cost', 'money'], ['daysOpen', 'Days open', 'num'],
-  ['daysToDemand', 'Intake → demand (days)', 'num'], ['daysToSettle', 'Demand → settlement (days)', 'num'],
+  ['daysToDemand', 'Intake → demand (days)', 'num'], ['ytdToDemand', 'YTD intake → demand (days)', 'num'], ['daysToSettle', 'Demand → settlement (days)', 'num'],
   ['touchpoints', 'Touchpoints', 'num'], ['responseHours', 'Avg response (hrs)', 'num1'],
   ['solRule', 'SOL rule (sample)', 'text'],
 ];

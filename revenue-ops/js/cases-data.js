@@ -28,11 +28,11 @@ const pick = (rand, items, weights) => {
 const TIERS = ['Tier 1 · Soft tissue', 'Tier 2 · Objective injury', 'Tier 3 · Surgical', 'Tier 4 · Catastrophic / death'];
 const CLARITY = ['Clear liability', 'Disputed liability'];
 const COVERAGE = ['Policy limits case', 'Adequate coverage', 'Coverage issues', 'UM/UIM'];
-const STAGES = ['Intake / sign-up', 'Investigation', 'Property damage', 'Treating', 'Records & bills', 'Demand', 'Negotiation', 'Settlement', 'Liens & disbursement', 'Closed']; // every case stays in pre-litigation
-// How long files tend to sit in each stage (Treating is the longest).
-const STAGE_TIME = [3, 5, 4, 18, 8, 6, 10, 5, 6, 35];
+const STEPS = ['Intake / sign-up', 'Investigation', 'Property damage', 'Treating', 'Records & bills', 'Demand', 'Negotiation', 'Settlement', 'Liens & disbursement', 'Closed']; // every case stays in pre-litigation
+// How long files tend to sit in each step (Treating is the longest).
+const STEP_TIME = [3, 5, 4, 18, 8, 6, 10, 5, 6, 35];
 const ROLES = ['Intake specialist', 'Case manager', 'Records specialist', 'Demand writer', 'Negotiator', 'Lien resolution specialist', 'Supervising attorney'];
-const ROLE_BY_STAGE = {
+const ROLE_BY_STEP = {
   'Intake / sign-up': 'Intake specialist', Investigation: 'Case manager', 'Property damage': 'Case manager', Treating: 'Case manager',
   'Records & bills': 'Records specialist', Demand: 'Demand writer', Negotiation: 'Negotiator', Settlement: 'Supervising attorney',
   'Liens & disbursement': 'Lien resolution specialist', Closed: 'Case manager',
@@ -174,11 +174,23 @@ function solStatus(days) {
 const CASE_MANAGERS = TEAM.map((t) => t.name);
 const CM_W = TEAM.map((_, i) => 12 - ((i * 4) % 7));
 const SOURCES = ['Google Ads', 'TV', 'Attorney referral', 'Former client referral', 'SEO / organic', 'Social media', 'Billboards'];
-const SOURCE_W = [24, 18, 16, 12, 12, 10, 8];
+const SOURCE_W = [20, 14, 34, 10, 9, 7, 6];
 // Marketing cost per signed case, by source.
 const SOURCE_COST = { 'Google Ads': 1500, TV: 2400, 'Attorney referral': 300, 'Former client referral': 150, 'SEO / organic': 600, 'Social media': 900, Billboards: 1900 };
 const FEE_SHARE = 1 / 3; // contingency fee
-export const SETTLED_STAGES = ['Settlement', 'Liens & disbursement', 'Closed'];
+const SETTLED_STEPS = ['Settlement', 'Liens & disbursement', 'Closed'];
+// The stages people see. The sample cases are made from the finer steps above, so each step falls under
+// one of these. By the time a signed release is requested the settlement is agreed, so those count as settled.
+const STAGES = ['Intake', 'Medical records request', 'Demand', 'Carrier requests', 'Negotiations', 'Signed release requested'];
+const NEGOTIATING = 0.2; // of the cases in the Negotiation step, how many show as Negotiations. The rest are still Carrier requests.
+const STAGE_OF = {
+  'Intake / sign-up': STAGES[0], Investigation: STAGES[0], 'Property damage': STAGES[0],
+  Treating: STAGES[1], 'Records & bills': STAGES[1],
+  Demand: STAGES[2],
+  Negotiation: STAGES[3],
+  Settlement: STAGES[5], 'Liens & disbursement': STAGES[5], Closed: STAGES[5],
+};
+export const SETTLED_STAGES = [STAGES[5]];
 
 // [practice group, share of cases, case types, case type weights, tier weights,
 //  liability theory weights, defendant weights, clear-liability chance, specialized team?]
@@ -249,8 +261,8 @@ export const DIMENSIONS = {
 };
 
 // The pivot table's values. Each one answers its own question, so none repeats another: settlement is
-// left out because the fee is always a third of it, and client touchpoints because they only follow how
-// long a case has been open. of: worked out from the case, where it isn't stored on it. With the agg
+// left out because the fee is always a third of it, and client touchpoints because they mostly follow
+// how long a case has been open. of: worked out from the case, where it isn't stored on it. With the agg
 // 'ratio' it gives [top, bottom], added up over the cases before dividing.
 const settled = (c) => SETTLED_STAGES.includes(c.stage);
 export const MEASURES = {
@@ -271,16 +283,16 @@ export const GROUP_OF_TYPE = Object.fromEntries(GROUPS.flatMap((g) => g[2].map((
 
 // ---------- Cases ----------
 
-function stageFor(rand, back) {
+function stepFor(rand, back) {
   // Older files are further along the workflow.
   const progress = Math.max(0, Math.min(0.999, back / 400 + (rand() - 0.5) * 0.3));
-  const total = STAGE_TIME.reduce((a, b) => a + b, 0);
+  const total = STEP_TIME.reduce((a, b) => a + b, 0);
   let acc = 0;
-  for (let i = 0; i < STAGE_TIME.length; i++) {
-    acc += STAGE_TIME[i] / total;
+  for (let i = 0; i < STEP_TIME.length; i++) {
+    acc += STEP_TIME[i] / total;
     if (progress < acc) return i;
   }
-  return STAGE_TIME.length - 1;
+  return STEP_TIME.length - 1;
 }
 
 function build() {
@@ -319,16 +331,16 @@ function build() {
     const back = Math.floor(729 * (1 - Math.sqrt(rand())));
     const opened = new Date(t.getFullYear(), t.getMonth(), t.getDate() - back);
 
-    // Stage. Complex, disputed and catastrophic files are often hard-fought, so they take longer to settle.
-    let stage = STAGES[stageFor(rand, back)];
-    const lateStage = STAGES.indexOf(stage) >= STAGES.indexOf('Demand');
-    const pastIntake = STAGES.indexOf(stage) >= STAGES.indexOf('Investigation');
+    // Step. Complex, disputed and catastrophic files are often hard-fought, so they take longer to settle.
+    let step = STEPS[stepFor(rand, back)];
+    const lateStage = STEPS.indexOf(step) >= STEPS.indexOf('Demand');
+    const pastIntake = STEPS.indexOf(step) >= STEPS.indexOf('Investigation');
     const hardChance = specialized ? 0.35
       : lateStage ? 0.04 + (clear ? 0 : 0.08) + (valueTier === TIERS[3] ? 0.3 : 0)
       : valueTier === TIERS[3] ? 0.15 : 0;
     let hard = pastIntake && rand() < hardChance;
-    if (stage === 'Property damage' && !['Motor vehicle', 'Trucking / commercial vehicle', 'Uninsured / underinsured motorist (UM/UIM)'].includes(practiceGroup)) stage = 'Investigation';
-    if (stage === 'Treating' && practiceGroup === 'Mass torts') stage = 'Records & bills';
+    if (step === 'Property damage' && !['Motor vehicle', 'Trucking / commercial vehicle', 'Uninsured / underinsured motorist (UM/UIM)'].includes(practiceGroup)) step = 'Investigation';
+    if (step === 'Treating' && practiceGroup === 'Mass torts') step = 'Records & bills';
 
     let court = 'State court';
     if (practiceGroup === "Workers' compensation") court = "Workers' comp board";
@@ -349,7 +361,7 @@ function build() {
       ? new Date(injuryDate.getFullYear(), injuryDate.getMonth(), injuryDate.getDate() + rule.days)
       : new Date(injuryDate.getFullYear(), injuryDate.getMonth() + rule.months, injuryDate.getDate());
     const daysLeft = Math.round((solDate - t) / 864e5);
-    if (!hard && !SETTLED_STAGES.includes(stage) && stage !== 'Intake / sign-up') {
+    if (!hard && !SETTLED_STEPS.includes(step) && step !== 'Intake / sign-up') {
       hard = (daysLeft < 0 && rand() < 0.8) || (daysLeft < 60 && rand() < 0.3);
     }
 
@@ -363,30 +375,40 @@ function build() {
     // Firms settle before the deadline, so hard-fought files near or past it have settled. The rest are
     // in negotiation, or still gathering records.
     const hardReached = hard && rand() < 0.5 && back > 200;
-    if (hard) stage = daysLeft < 60 && back >= 60 ? 'Settlement' : hardReached ? 'Negotiation' : 'Records & bills';
-    const solMet = SETTLED_STAGES.includes(stage);
+    if (hard) step = daysLeft < 60 && back >= 60 ? 'Settlement' : hardReached ? 'Negotiation' : 'Records & bills';
+    const solMet = SETTLED_STEPS.includes(step);
     const solDays = solMet ? null : daysLeft;
 
-    const damagesProof = solMet || STAGES.indexOf(stage) >= STAGES.indexOf('Records & bills') ? DAMAGES_PROOF[0] : DAMAGES_PROOF[1];
+    const damagesProof = solMet || STEPS.indexOf(step) >= STEPS.indexOf('Records & bills') ? DAMAGES_PROOF[0] : DAMAGES_PROOF[1];
 
     const department = specialized ? 'Specialized team' : 'Pre-litigation';
 
     // Timings, settlement and fee follow from how far the file has got.
-    const at = STAGES.indexOf(stage);
-    const reachedDemand = at >= STAGES.indexOf('Demand');
+    const at = STEPS.indexOf(step);
+    const reachedDemand = at >= STEPS.indexOf('Demand');
     const spare = hard ? rnd(i) : rand; // so hard-fought files leave the random numbers of the other cases alone
-    const settled = SETTLED_STAGES.includes(stage);
+    const settled = SETTLED_STEPS.includes(step);
     const daysToDemand = reachedDemand ? Math.max(20, Math.min(back - (settled ? 25 : 5), Math.round(between(TO_DEMAND[valueTier], hardReached ? rand : spare)))) : null;
     const daysToSettle = settled ? Math.max(10, Math.min(back - daysToDemand, Math.round(between(TO_SETTLE[valueTier], spare)))) : null;
     const settlement = settled ? Math.round((value * between([0.75, 1.15], spare)) / 500) * 500 : null;
     const source = pick(rand, SOURCES, SOURCE_W);
-    const touchpoints = Math.round(2 + (back / 14) * between([0.6, 1.4]));
+    // Some clients call every few days and others hardly ever, so the number of touchpoints varies a lot
+    // between cases that have been open just as long. They stop once a case has settled.
+    rand(); // keeps the numbers that come after this one the same
+    const chat = rnd(i + 9000);
+    const active = settled ? daysToDemand + daysToSettle : back;
+    const touchpoints = Math.round(1 + chat() * 8 + (active / 14) * Math.exp(Math.log(0.3) + chat() * Math.log(12)));
+    // Days between intake and demand that fall in this year, counting up to today while the demand is
+    // still to come. Blank when the demand went out before this year.
+    const yearStart = Math.round((t - new Date(t.getFullYear(), 0, 1)) / 864e5); // days ago
+    const untilDemand = reachedDemand ? back - daysToDemand : 0; // days ago
+    const ytdToDemand = untilDemand > yearStart ? null : Math.min(back, yearStart) - untilDemand;
     const responseHours = Math.round(Math.exp(Math.log(2) + rand() * Math.log(14)) * 10) / 10;
 
     out.push({
       opened, practiceGroup, caseType, injuryType, injury, valueTier,
       clarity: clear ? CLARITY[0] : CLARITY[1],
-      coverage, stage, role: ROLE_BY_STAGE[stage], department,
+      coverage, stage: step === 'Negotiation' && rnd(i + 5000)() < NEGOTIATING ? STAGES[4] : STAGE_OF[step], role: ROLE_BY_STEP[step], department,
       theory, liabilityBasis: liabilityBasis(theory, practiceGroup, caseType), duty, breach, causation, damagesProof,
       ...damagesFor(rand, value, medicals, TIERS.indexOf(valueTier), injuryType, practiceGroup),
       defendant, procedure, claim, court, state,
@@ -396,7 +418,7 @@ function build() {
       medicals, settlement,
       fee: settled ? Math.round(settlement * FEE_SHARE) : null,
       marketingCost: Math.round(SOURCE_COST[source] * between([0.7, 1.3])),
-      daysToDemand, daysToSettle, touchpoints, responseHours,
+      daysToDemand, ytdToDemand, daysToSettle, touchpoints, responseHours,
       injuryDate, solDate, solDays, solStatus: solStatus(solDays), solRule: rule.label,
     });
   }

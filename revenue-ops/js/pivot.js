@@ -31,7 +31,7 @@ const DEFAULTS = {
 // Pairs that are tied together by how the fields are defined (one is a
 // sub-group or a direct consequence of the other), so a high score says
 // nothing new. They stay in the map but are marked and left out of the list.
-const BY_DEFINITION = new Set(['caseType|practiceGroup', 'stage|solStatus']);
+const BY_DEFINITION = new Set(['caseType|practiceGroup', 'injury|injuryType', 'stage|solStatus']);
 
 // Makes one pivot table. Each page has its own records (a function), fields, values and starting layout.
 // totalsChoice: false drops the Grand totals checkbox, and the totals always show.
@@ -52,6 +52,8 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
       merged.rows = dims(merged.rows).slice(0, MAX.rows);
       merged.cols = dims(merged.cols).slice(0, MAX.cols);
       merged.filterFields = dims(merged.filterFields);
+      // Forget saved filter choices that no longer exist, such as a renamed stage.
+      merged.filters = Object.fromEntries(Object.entries(merged.filters || {}).filter(([f, v]) => DIMENSIONS[f] && Array.isArray(v) && v.every((x) => DIMENSIONS[f].order.includes(x))));
       if (!MEASURES[merged.value?.measure] || !MEASURES[merged.value.measure].aggs.includes(merged.value.agg)) merged.value = { ...DEFAULT.value };
       if (!SHOW_AS[merged.showAs]) merged.showAs = 'value';
       merged.openFilter = null;
@@ -669,13 +671,14 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
 // below it: those fields either repeat one of these (the case type already gives the theory of liability,
 // liability basis and kind of defendant) or are the same for nearly every case (court, claim type, procedure).
 const SECTIONS = {
-  'Kind of case': ['practiceGroup', 'caseType', 'injuryType'],
+  'Kind of case': ['practiceGroup', 'caseType', 'injuryType', 'injury'],
   'Strength of the case': ['valueTier', 'clarity', 'causation', 'coverage'],
   Progress: ['stage', 'solStatus'],
   'Who and where': ['source', 'caseManager', 'state'],
 };
 const CASE_FIELDS = Object.fromEntries(Object.entries(SECTIONS).flatMap(([section, fields]) => fields.map((f) => [f, { ...DIMENSIONS[f], section }])));
 CASE_FIELDS.caseType.within = true; // each case type belongs to one practice group
+CASE_FIELDS.injury.within = true; // and each injury to one injury type
 
 const cases = createPivot({
   storeKey: 'revops.pivot.cases',
@@ -687,7 +690,7 @@ const cases = createPivot({
   intro: 'Slice personal injury cases by the kind of case, how strong it is, how far along it is, and where it came from and who is handling it, the way you would in Excel',
   note: 'Sample data. These numbers are hypothetical.',
   topNote: 'This is auto-generated based on backend calculations of the correlations between the different groups, and is constantly updated with every new case added to our CRM.',
-  linkedExample: 'case type and practice group, or stage and SOL deadline',
+  linkedExample: 'case type and practice group, injury and injury type, or stage and SOL deadline',
 });
 export const pivotView = cases.view;
 export const bindPivot = cases.bind;

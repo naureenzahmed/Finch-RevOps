@@ -1,5 +1,6 @@
 // The team. Change names here, and they change everywhere: the sequences on Enrichment and Sequencing
 // in Sales Operations, and the case managers on Activity Mapping in Revenue Operations.
+// Team Bandwidth Management has its own list, with roles, in revenue-ops/js/team.js.
 // email and linkedin set how busy the sample data makes each person; on is whether their weekly run
 // starts out on, until someone switches it on the page.
 export const TEAM = [
