@@ -5,6 +5,7 @@ import { STATUSES, ODDS, statusOf } from './accountStatus.js';
 import { companies } from './salesPivot.js';
 import { createPeriod, dayNumber } from './period.js';
 import { createPivot } from '../revenue-ops/js/pivot.js';
+import { PRICING, SAAS } from '../revenue-ops/js/assumptions.js';
 
 // The Analysis Table on Performance: one record per account, with what was done there in the period picked.
 // Dials are every call placed, and cold calls the ones somebody picked up.
@@ -31,8 +32,12 @@ const BANDS = {
 const VALUES = { mql: 'MQL', sql: 'SQL', meetings: 'Meetings booked' };
 // Where each account is now, the same as on Accounts. Unlike the rest, it does not depend on the period.
 const NO_STATUS = 'No status';
-// The SaaS price on the home page, $200 per user per month, for a year.
-const PRICE = 200 * 12;
+// What a firm would pay in a year for the offering that fits it, at the prices on the home page: a share of
+// its contingency fees, which are all of an injury firm's revenue, or a subscription for everyone there.
+const PRICE = {
+  services: (firm) => firm.revenue * PRICING.share,
+  demand: (firm) => firm.employees * SAAS.perUserMonthly * 12,
+};
 const bandOf = (key, n) => BANDS[key].bands.find(([, most]) => n <= most)[0];
 
 // The sample activity starts here, and every account has some for each 30 days since.
@@ -125,7 +130,7 @@ function history(booked) {
 function between(rows, [from, to], mem) {
   const start = dayNumber(from);
   const end = dayNumber(to);
-  const sizes = companies();
+  const firms = companies();
   return rows.map(({ account, lead, events }, i) => {
     const row = { lead, offering: fitOf(account).name, ...Object.fromEntries([...Object.keys(BANDS), ...Object.keys(VALUES)].map((k) => [k, 0])) };
     for (const e of events) if (e.day >= start && e.day <= end) row[e.what] += 1;
@@ -133,8 +138,8 @@ function between(rows, [from, to], mem) {
     const status = statusOf(account, mem);
     row.status = status || NO_STATUS;
     for (const s of STATUSES) row[s] = s === status ? 1 : 0;
-    // Everyone at the firm as a user, times the chance of a sale. Left out where there is no status.
-    row.expected = status ? Math.round(sizes[i].employees * PRICE * ODDS[status]) : null;
+    // A year at the firm's price, times the chance of a sale. Left out where there is no status.
+    row.expected = status ? Math.round(PRICE[account.offering](firms[i]) * ODDS[status]) : null;
     return row;
   });
 }
@@ -200,7 +205,7 @@ export function createPerformancePivot(booked) {
     totalsChoice: false,
     noun: 'accounts',
     intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and GTM lead',
-    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year at $200 per user per month, with everyone at the law firm as a user, multiplied by the chance of a sale: ' + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
+    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year of the offering that fits each law firm, at the prices on the home page: ' + `${PRICING.share * 100}% of the firm’s contingency fees for Pre-litigation services, or $${SAAS.perUserMonthly} per user per month for Demand engine, with everyone at the firm as a user. That is multiplied by the chance of a sale: ` + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });
