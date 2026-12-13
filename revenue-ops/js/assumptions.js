@@ -109,6 +109,7 @@ export function assumptionsView() {
           <p class="sub">What the revenue numbers are based on</p>
           <p class="hypo">* These numbers are hypothetical.</p>
           <p class="hypo">* All numbers are fake.</p>
+          <p class="hypo">* All prospects, users, and cases are anonymized.</p>
           <p class="hypo">* Our current outbound strategy is mass outbound.</p>
         </div>
       </div>

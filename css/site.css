@@ -37,9 +37,14 @@ body :is(.lede, .section-desc, .sec-desc, .card-head .sub, .home-card ~ .as-card
 .why { display: flex; justify-content: space-between; gap: 22px 48px; background: var(--icon); color: #fff; border-radius: 18px; padding: 18px 22px; margin: 16px 0 26px; }
 .why-text { min-width: 0; }
 .why h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; color: inherit; }
-.why p { font-size: 16px; line-height: 1.5; margin: 0; max-width: 900px; }
-.why p + p { margin-top: 10px; }
-.why-text ul { font-size: 16px; line-height: 1.5; margin: 6px 0 0; padding-left: 22px; max-width: 900px; }
+.why-goal { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 12px; text-wrap: balance; }
+/* What the page gives us on the left, the outcomes lined up on the right. */
+.why-points { display: grid; grid-template-columns: fit-content(60%) auto; justify-content: start; gap: 6px 22px; margin: 0; padding: 0; list-style: none; font-size: 16px; line-height: 1.4; }
+.why-points li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+.why-points span { position: relative; padding-left: 18px; }
+.why-points span::before { content: ''; position: absolute; left: 2px; top: .52em; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.why-points b { position: relative; padding-left: 28px; font-weight: 600; }
+.why-points b::before { content: '→'; content: '→' / 'leads to'; position: absolute; left: 0; }
 /* The table of contents, at the top right (js/toc.js). */
 .toc { flex: 0 0 auto; width: 300px; max-width: 100%; border-left: 1px solid rgba(255,255,255,.35); padding-left: 24px; }
 .toc[hidden] { display: none; }
@@ -70,9 +75,6 @@ body :is(.main, .home) { padding-bottom: 110px; } /* so the button never covers 
   .home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; padding-top: 48px; }
   .home > :not(.home-card) { grid-column: 1 / -1; }
   .home .home-card + .home-card { margin-top: 0; }
-  .home .why-text { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
-  .home .why-text h2 { grid-column: 1 / -1; }
-  .home .why-text p + p { margin-top: 0; }
   .home .as-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home .as-stack { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 }

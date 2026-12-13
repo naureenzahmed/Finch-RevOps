@@ -1,53 +1,118 @@
 // The blue "Why this is built" section under every page's title. Edit the wording here.
 // The table of contents beside it is filled in by js/toc.js.
 
-// What each section is for. Shown on the home page, in the blue section and in each box's notes.
+// What each section is for. Each home page box starts with this in its notes.
 export const ABOUT = {
   sales: 'Sales Operations houses all the workflows and automations we use to go to market on outbound.',
   revenue: 'Revenue Operations holds all the maintenance and reporting work we do for our current clients, their account expansions, and how we can upsell our services further through new product launches, as well as supporting them in taking on more cases.',
 };
 
+// Written to be read at a glance. goal is the one thing the page is for. Each point is what the page
+// gives us, then the outcome it leads to, which is shown in bold after an arrow. Keep both to a few words.
 const WHY = {
   // Finch RevOps
-  home: [ABOUT.sales, ABOUT.revenue].join('</p><p>'),
+  home: {
+    goal: 'Win new clients and grow the ones we have.',
+    points: [
+      ['Sales Operations: outbound workflows and automations', 'More new clients'],
+      ['Revenue Operations: client reporting and account upkeep', 'More expansions, upsells, and cases'],
+    ],
+  },
 
   // Sales Operations
-  queue: 'This page will allow the GTM team to see who is on their priority list today, so that they can reengage the accounts and understand the context behind the outreach. The hottest leads that need immediate engagement are at the top, based on their priority level. You can also see all the accounts that need to be reached out to today when you switch from My Book to All Accounts. At the end of the page, you’ll see the list of people that everyone is assigned to who have not been reached out to yet. The points for each company are based on engagement with our direct messages by email, our marketing material, and our landing page.',
-  accounts: 'This page shows the leads at a company level rather than an individual level. This will also help us run analytics for activity mapping across the different companies that Finch is reaching out to, so that we can draw better conclusions about the sales cycle, market trends, and activity within the ICP.',
-  matrix: 'This page will allow you to see a heat map of the territories that we’re going after and where there are potential leads for Finch’s growth. We can segment it with different filters to understand what type of company we should reach out to next for the highest hit rates. We can see the different correlations and qualifications that will allow us to maximize the opportunity. Then we can see what each GTM lead is accomplishing so that we can fill in any gaps in strategy and in location by state.',
-  enrichment: 'This page allows everyone to have a full view of the information that we have, and quick access to mass-enrolling people into different sequences, whether it’s on email or LinkedIn. This will also allow the team to see what level of capacity their accounts are at, so that we can optimize for the largest outreach.',
-  performance: `<p>This page tracks how the overall strategy is working and whether it is leading to any results in engagement through MQLs, SQLs, meetings booked, discovery meetings, security meetings, pricing meetings, contract review, negotiations, sales, and expected revenue.</p>
-    <p>It also shows:</p>
-    <ul>
-      <li>Any correlations between the fields</li>
-      <li>How the accounts we’re reaching out to are changing in terms of awareness and engagement</li>
-      <li>What the GTM activity is across the team and who we are meeting</li>
-      <li>Discovery meetings and what earned them, to better understand how the top of the funnel is growing</li>
-    </ul>`,
-  admin: `<p>This page allows for easy connections among the other software used within the company, as well as having a full-picture view of:</p>
-      <ul>
-        <li>Which accounts are linked to what</li>
-        <li>The quality of the data</li>
-        <li>How much we need to enrich, and whether our outbound issues are more of an administrative oversight</li>
-      </ul>`,
+  queue: {
+    goal: 'Reach the hottest leads first, every day.',
+    points: [
+      ['Leads ranked by email, marketing, and landing page engagement', 'We know who to contact first'],
+      ['The context behind each account', 'More relevant outreach'],
+      ['Everyone who has not been contacted yet', 'No lead is missed'],
+    ],
+  },
+  accounts: {
+    goal: 'See the whole company, not just one lead.',
+    points: [
+      ['Leads grouped by company', 'A clearer view of the sales cycle'],
+      ['Activity compared across companies', 'Earlier sight of market trends'],
+      ['Engagement within our ICP', 'Better targeting'],
+    ],
+  },
+  matrix: {
+    goal: 'Know which companies to go after next.',
+    points: [
+      ['Heat map of our territories', 'We find new leads faster'],
+      ['Filters, correlations, and qualification', 'Higher hit rates'],
+      ['Results by GTM lead and by state', 'We fill the gaps in our coverage'],
+    ],
+  },
+  enrichment: {
+    goal: 'Reach more people with less manual work.',
+    points: [
+      ['All our contact information in one place', 'Less time spent searching'],
+      ['Mass enrollment by email and LinkedIn', 'More outreach, faster'],
+      ['The capacity of each sending account', 'The largest outreach we can run'],
+    ],
+  },
+  performance: {
+    goal: 'Know if our strategy is working.',
+    points: [
+      ['Every stage from MQL to expected revenue', 'We see where deals stall'],
+      ['GTM activity and who we are meeting', 'We do more of what works'],
+      ['What earned each discovery meeting', 'A growing top of funnel'],
+    ],
+  },
+  admin: {
+    goal: 'Keep our tools connected and our data clean.',
+    points: [
+      ['Which accounts are linked to what', 'Every tool stays in sync'],
+      ['Data quality and what needs enriching', 'Data we can trust'],
+      ['Setup issues flagged', 'We fix outbound problems at the source'],
+    ],
+  },
 
   // Revenue Operations
-  'revenue-forecasting': 'This page gives us a full-picture view of our revenue over a set period of time and the customers driving it. It will also allow us to pull analytics on where our revenue is coming from, and help us understand what the underlying drivers of revenue are and how we can go after more.',
-  'revenue-activity': `<p>This page allows us to understand where our revenue is coming from at a case level. It also allows us to pull analytics on the activity happening across our cases, identify the correlations between different factors, and better understand what types of cases are picking up, so that we know which types of firms to go after. The correlations are auto-adjusted with every new case added to our CRM for any of our clients. This way, we have a full-picture view at all times.</p>
-    <p>Then, we can see our cases by case type to make sure that we have full coverage that is comparable to the cases happening in the market.</p>
-    <p>Afterwards, you can go through every single case that we have worked on to pull specific information on a case-by-case basis.</p>
-    <p>Lastly, we have the metrics to understand how our operations, from intake to litigation, are running in terms of the time and resources committed.</p>`,
-  'revenue-users': 'This allows Finch to get a better understanding of how many users are being onboarded onto our platform from the law firms, and what the potential account expansions are going forward to increase our revenue. This is on a user level, so that we can better understand the analytics, how we can improve our services, and where people are finding the most value.',
-  'revenue-bandwidth': `<p>This page allows us to have a better idea of whether there are inefficiencies within the team. This is not a page for competition. It is truly to understand whether everyone is adequately enabled to do their best work and put their best foot forward.</p>
-    <p>The total bandwidth would be adjusted to each person and their role, so that it is personalized to them. This page’s sole purpose is to flag if there is an obstacle in someone’s process that is slowing them down from doing their best work.</p>`,
+  'revenue-forecasting': {
+    goal: 'Know where our revenue comes from and how to get more.',
+    points: [
+      ['Revenue over any period', 'A full picture of our growth'],
+      ['The customers behind it', 'We know which accounts to grow'],
+      ['Analytics on what drives revenue', 'We go after more of it'],
+    ],
+  },
+  'revenue-activity': {
+    goal: 'Know which cases bring in revenue, and which firms to go after.',
+    points: [
+      ['Correlations across every case', 'We target the right firms'],
+      ['Our case types compared to the market', 'We close gaps in our coverage'],
+      ['Every case, one by one', 'Quick answers on any case'],
+      ['Time and resources from intake to litigation', 'Faster, leaner operations'],
+    ],
+  },
+  'revenue-users': {
+    goal: 'Turn more users into more revenue.',
+    points: [
+      ['Users onboarded at each law firm', 'We spot account expansions'],
+      ['Who uses Finch the most', 'We know where people find value'],
+      ['Analytics for each type of user', 'Better services'],
+    ],
+  },
+  'revenue-bandwidth': {
+    goal: 'Help everyone do their best work. This is not a competition.',
+    points: [
+      ['Obstacles flagged in someone’s process', 'We remove what slows them down'],
+      ['Bandwidth adjusted to each person and role', 'Fair, personalized workloads'],
+      ['Inefficiencies across the team', 'Everyone gets the support they need'],
+    ],
+  },
 };
 
 export function whyHtml(page) {
+  const { goal, points } = WHY[page];
   return `
     <section class="why" aria-labelledby="why-title">
       <div class="why-text">
         <h2 id="why-title">Why this is built:</h2>
-        ${WHY[page].startsWith('<') ? WHY[page] : `<p>${WHY[page]}</p>`}
+        <p class="why-goal">${goal}</p>
+        <ul class="why-points">${points.map(([what, outcome]) => `<li><span>${what}</span> <b>${outcome}</b></li>`).join('')}</ul>
       </div>
       ${page === 'home' ? '' : '<nav class="toc" aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>'}
     </section>`;
