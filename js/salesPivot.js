@@ -73,6 +73,7 @@ export const salesPivot = createPivot({
     revenue: { label: 'Estimated revenue', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
   },
   start: { filterFields: ['state', 'source'], rows: ['practiceGroup'], cols: ['stage'], value: { measure: 'companies', agg: 'count' } },
+  totalsChoice: false,
   noun: 'companies',
   intro: 'Slice companies by practice group, case type, stage, department, court, state, lead source and month of buying signal, the way you would in Excel',
   note: 'Sample data. Estimated revenue is each company’s own revenue for a year.',

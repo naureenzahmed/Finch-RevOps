@@ -42,8 +42,9 @@ const BY_DEFINITION = new Set([
   'department|damagesProof', 'role|solStatus', 'department|solStatus',
 ]);
 // Makes one pivot table. Each page has its own records (a function), fields, values and starting layout.
+// totalsChoice: false drops the Grand totals checkbox, and the totals always show.
 // noun is what one record is, linkedExample a pair of fields tied together by definition.
-export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, linkedExample, linked = BY_DEFINITION }) {
+export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, linkedExample, linked = BY_DEFINITION, totalsChoice = true }) {
   const DEFAULT = { ...DEFAULTS, ...start };
   let state = load();
 
@@ -59,6 +60,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
       if (!MEASURES[merged.value?.measure] || !MEASURES[merged.value.measure].aggs.includes(merged.value.agg)) merged.value = { ...DEFAULT.value };
       if (!SHOW_AS[merged.showAs]) merged.showAs = 'value';
       merged.openFilter = null;
+      if (!totalsChoice) merged.totals = true;
       return merged;
     } catch { return structuredClone(DEFAULT); }
   }
@@ -474,7 +476,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
             <option value="asc" ${state.sort === 'asc' ? 'selected' : ''}>Smallest to largest</option>
           </select>
         </label>
-        <label class="pv-check"><input type="checkbox" data-totals ${state.totals ? 'checked' : ''} /> Grand totals</label>
+        ${totalsChoice ? `<label class="pv-check"><input type="checkbox" data-totals ${state.totals ? 'checked' : ''} /> Grand totals</label>` : ''}
         <label class="pv-check"><input type="checkbox" data-heat ${state.heat ? 'checked' : ''} /> Color scale</label>
       </div>`;
   }
