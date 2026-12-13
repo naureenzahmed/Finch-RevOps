@@ -11,7 +11,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const NAMES = { from: 'Start date', to: 'End date' };
 
 // today is the last day that can be picked and first the earliest; start is the period shown to begin with.
-export function createPeriod({ storeKey, today, first, start }) {
+// yearBefore adds a button for the year before last.
+export function createPeriod({ storeKey, today, first, start, yearBefore = false }) {
   const year = Number(today.slice(0, 4));
   const sixMonths = () => {
     const d = utc(today);
@@ -29,6 +30,7 @@ export function createPeriod({ storeKey, today, first, start }) {
     m6: { label: 'Last 6 months', range: [sixMonths(), today] },
     ytd: { label: 'Last year to date', range: [`${year}-01-01`, today] },
     year: { label: 'Last year', range: [`${year - 1}-01-01`, `${year - 1}-12-31`] },
+    ...(yearBefore && { before: { label: String(year - 2), range: [`${year - 2}-01-01`, `${year - 2}-12-31`] } }),
   };
   const allowed = (d) => /^\d{4}-\d\d-\d\d$/.test(d) && d >= first && d <= today;
 

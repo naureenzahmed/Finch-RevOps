@@ -24,13 +24,16 @@ const MONTHS = [
   { m: 'Dec', full: 2420000, forecast: 2360000 },
 ];
 
-// Revenue for the same month a year earlier (drawn as the line). This year's forecast comes to 12 times it.
-const LAST_YEAR = [17000, 22000, 27000, 35000, 44000, 54000, 69000, 86000, 109000, 138000, 166000, 197000];
+// The two years before, by month. This year's forecast comes to 12 times last year, and last year to
+// 10 times the year before. That first year grows to $41.7k a month by December, which is $500k ARR.
+const LAST_YEAR = [44000, 48000, 53000, 58000, 64000, 70000, 77000, 85000, 95000, 108000, 124000, 138000];
+const LAST_FORECAST = [42000, 50000, 52000, 60000, 63000, 72000, 75000, 88000, 93000, 111000, 121000, 133000];
+const FIRST_YEAR = [80, 150, 260, 450, 800, 1400, 2500, 4350, 7650, 13500, 23560, 41700];
+const FIRST_FORECAST = [100, 200, 200, 400, 800, 1300, 2600, 4200, 8000, 13000, 24500, 40000];
 
-// What was forecast for last year, and revenue the year before that, for when last year is picked.
-// Last year came to 10 times the year before.
-const LAST_FORECAST = [16000, 23000, 26000, 36000, 43000, 55000, 67000, 88000, 107000, 140000, 163000, 195000];
-const TWO_YEARS_AGO = [1700, 2300, 2600, 3600, 4300, 5500, 6800, 8700, 10800, 13900, 16500, 19700];
+// Revenue and forecast by how many years ago it was. There is nothing before the first year.
+const ACTUALS = [MONTHS.map((d) => d.full), LAST_YEAR, FIRST_YEAR];
+const FORECASTS = [MONTHS.map((d) => d.forecast), LAST_FORECAST, FIRST_FORECAST];
 
 // Headline revenue to date, as annual recurring revenue.
 const ARR = 10000000;
@@ -62,12 +65,12 @@ function revenueBetween([from, to], now) {
   for (let n = dayNumber(from); n <= dayNumber(to); n++) {
     const iso = new Date(n * 86400000).toISOString().slice(0, 10);
     const [y, m, d] = iso.split('-').map(Number);
-    const thisYear = y === now.getFullYear();
+    const ago = now.getFullYear() - y;
     const i = m - 1;
     const gone = iso === today ? (now.getHours() * 60 + now.getMinutes()) / 1440 : 1; // share of the day gone by
-    out.actual += (thisYear ? MONTHS[i].full : LAST_YEAR[i]) * dayShare(y, i, d) * gone;
-    out.forecast += (thisYear ? MONTHS[i].forecast : LAST_FORECAST[i]) / new Date(y, m, 0).getDate();
-    out.lastYear += (thisYear ? LAST_YEAR : TWO_YEARS_AGO)[i] * dayShare(y - 1, i, d);
+    out.actual += ACTUALS[ago][i] * dayShare(y, i, d) * gone;
+    out.forecast += FORECASTS[ago][i] / new Date(y, m, 0).getDate();
+    out.lastYear += (ACTUALS[ago + 1]?.[i] ?? 0) * dayShare(y - 1, i, d);
   }
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v)]));
 }
@@ -109,7 +112,8 @@ function chartSvg({ per, cols }, W = 760) {
   const ticks = (H < 260 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((t) => t * max);
   // Too tight for "Jan 2026": use "Jan", then "J". Days and weeks skip some labels instead.
   const label = (d) => (per !== 'Month' || slot >= 60 ? d.label : d.label.slice(0, slot < 30 ? 1 : 3));
-  const every = per === 'Month' ? 1 : Math.ceil(46 / slot);
+  const every = Math.ceil((per === 'Month' ? 12 : 46) / slot);
+  const hasLastYear = cols.some((d) => d.lastYear);
 
   // Bar with 4px rounded top, square at the baseline.
   const bar = (x, w, v, cls) => {
@@ -133,10 +137,10 @@ function chartSvg({ per, cols }, W = 760) {
         <text class="axis${d.current ? ' now' : ''}" x="${cx}" y="${H - 8}" text-anchor="middle">${i % every ? '' : label(d)}</text>
       </g>`;
     }).join('')}
-    <g class="ly" aria-hidden="true">
+    ${!hasLastYear ? '' : `<g class="ly" aria-hidden="true">
       <path class="ly-line" d="${cols.map((d, i) => `${i ? 'L' : 'M'}${padL + slot * i + slot / 2},${y(d.lastYear)}`).join(' ')}"/>
       ${cols.map((d, i) => `<circle class="ly-dot" cx="${padL + slot * i + slot / 2}" cy="${y(d.lastYear)}" r="${slot < 30 ? 3.5 : 4.5}"/>`).join('')}
-    </g>
+    </g>`}
   </svg>`;
 }
 
@@ -160,10 +164,17 @@ function growthHtml(now) {
   return `
       <div class="yoy">
         <span class="yoy-title">Year over year growth</span>
-        <span class="yoy-step"><b>${times(all(LAST_YEAR) / all(TWO_YEARS_AGO))}</b> ${year - 1}</span>
+        <span class="yoy-step"><b>${times(all(LAST_YEAR) / all(FIRST_YEAR))}</b> ${year - 1}</span>
         <svg viewBox="0 0 40 20" role="img" aria-label="increasing to"><path d="M2 17 35 4M26 3l9.5 1-5 8"/></svg>
         <span class="yoy-step now"><b>${times(sum(MONTHS, (d) => d.forecast) / all(LAST_YEAR))}</b> ${year} forecast</span>
       </div>`;
+}
+
+// When only the first year is picked, say how far it got: its last month, times 12.
+function firstYearText(now) {
+  const year = String(now.getFullYear() - 2);
+  const [from, to] = period.range();
+  return from.startsWith(year) && to === `${year}-12-31` ? `. Grew to <b>${money(FIRST_YEAR[11] * 12)} ARR</b> by December ${year}` : '';
 }
 
 function bodyHtml(snap) {
@@ -173,7 +184,7 @@ function bodyHtml(snap) {
   return `
       <div class="card-head">
         <div>
-          <p class="sub" aria-live="polite"><b>${money(sum(cols, (d) => d.actual))}</b> actual against <b>${money(sum(cols, (d) => d.forecast))}</b> forecast, ${rangeText(period.range())}</p>
+          <p class="sub" aria-live="polite"><b>${money(sum(cols, (d) => d.actual))}</b> actual against <b>${money(sum(cols, (d) => d.forecast))}</b> forecast, ${rangeText(period.range())}${firstYearText(now)}</p>
           <p class="hypo">* These numbers are hypothetical.</p>
         </div>
       </div>
@@ -195,14 +206,14 @@ function bodyHtml(snap) {
       <div class="legend">
         <span><i class="sw ac"></i>Actual</span>
         <span><i class="sw fc"></i>Forecast</span>
-        <span><i class="sw-line"></i>A year earlier</span>
+        ${cols.some((d) => d.lastYear) ? '<span><i class="sw-line"></i>A year earlier</span>' : ''}
       </div>
       <p class="note">Sample data.${cols.some((d) => d.current) ? ' Today is still filling in.' : ''} Updated ${updated}</p>`;
 }
 
 export function forecastingView() {
   const now = new Date();
-  period = createPeriod({ storeKey: 'finch-revops-forecasting-period', today: isoLocal(now), first: `${now.getFullYear() - 1}-01-01`, start: 'ytd' });
+  period = createPeriod({ storeKey: 'finch-revops-forecasting-period', today: isoLocal(now), first: `${now.getFullYear() - 2}-01-01`, start: 'ytd', yearBefore: true });
   return `
     <section class="card rev-card">
       <div class="rev-top">
@@ -239,8 +250,7 @@ function bindChart(card, snap) {
       <strong>${title}${d.current ? ' · so far' : ''}</strong>
       <div><i class="sw ac"></i>Actual <b>${moneyFull(d.actual)}</b></div>
       <div><i class="sw fc"></i>Forecast <b>${moneyFull(d.forecast)}</b></div>
-      <div><i class="sw-line"></i>A year earlier <b>${moneyFull(d.lastYear)}</b></div>
-      ${per === 'Month' ? `<div class="muted">${(d.actual / d.lastYear).toFixed(1)}× year over year</div>` : ''}
+      ${d.lastYear ? `<div><i class="sw-line"></i>A year earlier <b>${moneyFull(d.lastYear)}</b></div>` : ''}
       ${d.current ? '' : `<div class="muted">${diff >= 0 ? '+' : '−'}${moneyFull(Math.abs(diff))} vs forecast</div>`}`;
     tip.hidden = false;
     wrap.querySelectorAll('.col').forEach((c) => c.classList.toggle('dim', c !== g));
