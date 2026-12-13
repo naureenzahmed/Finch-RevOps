@@ -1,5 +1,6 @@
 import { ACCOUNTS, SLOTS, SIZES, INDUSTRIES, STAGES } from './data.js';
 import { setCellsFilter } from './cells.js';
+import { renderQualification } from './qualification.js';
 
 const MEASURES = [
   { id: 'coverage', label: 'Committee coverage' },
@@ -43,7 +44,14 @@ function display(st) {
   }
 }
 
-export function renderMatrix(el) {
+// The activity grid, with Qualification below it. Each redraws on its own.
+export function renderMatrix(el, { search }) {
+  el.innerHTML = '<div></div><section class="mx-qual" aria-label="Qualification"></section>';
+  drawGrid(el.firstElementChild);
+  renderQualification(el.lastElementChild, { search });
+}
+
+function drawGrid(el) {
   const grid = INDUSTRIES.map((ind) => SLOTS.map((s) => ({ slot: s, ind, st: cellStats(s, ind, ui.size) })));
   const flat = grid.flat().map((c) => ({ ...c, d: display(c.st) }));
   const max = Math.max(1, ...flat.map((c) => c.d.value));
@@ -53,7 +61,7 @@ export function renderMatrix(el) {
   const sel = ui.sel && flat.find((c) => c.slot.id === ui.sel.slot && c.ind.name === ui.sel.ind);
 
   el.innerHTML = `
-    <h1>Matrix</h1>
+    <h1>Team Activity Mapping</h1>
     <p class="lede">${SLOTS.length * INDUSTRIES.length} cells: every persona slot against every industry group, at one size band.</p>
     <div class="mx-controls">
       <div>
@@ -96,7 +104,7 @@ export function renderMatrix(el) {
     <p class="mx-foot">Each number is ${measure.label} for that cell. Pick one to see its message.</p>
   `;
 
-  const redraw = () => renderMatrix(el);
+  const redraw = () => drawGrid(el);
   el.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => { ui.size = b.dataset.size; redraw(); }));
   el.querySelector('[data-measure]').addEventListener('change', (e) => { ui.measure = e.target.value; redraw(); });
   el.querySelectorAll('[data-cell]').forEach((b) => b.addEventListener('click', () => {

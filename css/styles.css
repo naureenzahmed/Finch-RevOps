@@ -334,6 +334,8 @@ table.mx tbody th { text-align: left; font-weight: 400; padding: 0 12px; border-
 .mx-p-text { font-size: 14px; margin: 0 0 6px; }
 .mx-panel .btn { margin-top: 10px; font-size: 13px; }
 .mx-foot { color: var(--muted); font-size: 13px; margin-top: 14px; }
+.mx-qual { border-top: 1px solid var(--line); margin-top: 44px; }
+.mx-qual .section-head { margin: 32px 0 14px; }
 
 @media (max-width: 1200px) {
   .ma-layout, .mx-layout { grid-template-columns: 1fr; }

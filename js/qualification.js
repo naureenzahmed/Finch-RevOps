@@ -39,6 +39,7 @@ function rateCell(list, el) {
   return `<td class="r" style="background:${heat(t.pct)}">${t.pct == null ? '—' : `${t.pct}%`}</td>`;
 }
 
+// A section of Team Activity Mapping, so its headings start at h2.
 export function renderQualification(el, { search }) {
   const list = deals(search);
   const answered = list.filter((d) => BANT.some((b) => d.answers[b].v !== 'blank'));
@@ -63,7 +64,7 @@ export function renderQualification(el, { search }) {
       </select></label>`;
 
   el.innerHTML = `
-    <h1>Qualification</h1>
+    <div class="section-head"><h2>Qualification</h2></div>
     <div class="q-filters">
       ${sel('pipeline', 'Deals', PIPELINES)}
       ${sel('book', 'Book', { everyone: 'Everyone', mine: 'My deals' })}
@@ -94,8 +95,8 @@ export function renderQualification(el, { search }) {
       <span>Percentages are of the deals that answered either way.</span>
     </div>
 
-    <h2 class="h2 q-h">By rep</h2>
-    <p class="section-desc" style="max-width:860px">An element is counted only when its line opens with a yes or a no. The last column counts deals where it does not, which leaves them out of every rate above. Those lines are listed under <a href="#/gtm/qualification" data-jump="q-fix">lines to fix</a>, and a rep with a number there has written the qualification, not skipped it.</p>
+    <h3 class="h2 q-h">By rep</h3>
+    <p class="section-desc" style="max-width:860px">An element is counted only when its line opens with a yes or a no. The last column counts deals where it does not, which leaves them out of every rate above. Those lines are listed under <a href="#/gtm/matrix" data-jump="q-fix">lines to fix</a>, and a rep with a number there has written the qualification, not skipped it.</p>
     <div class="table-wrap">
       <table class="data q-table">
         <thead><tr><th>Rep</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}<th class="r">Needs a verdict</th></tr></thead>
@@ -108,7 +109,7 @@ export function renderQualification(el, { search }) {
       </table>
     </div>
 
-    <h2 class="h2 q-h">By industry</h2>
+    <h3 class="h2 q-h">By industry</h3>
     <div class="table-wrap">
       <table class="data q-table">
         <thead><tr><th>Industry</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}</tr></thead>
@@ -119,7 +120,7 @@ export function renderQualification(el, { search }) {
     </div>
     <p class="mx-foot">Fewer than ${SMALL} deals shows the count instead of a percentage.</p>
 
-    <h2 class="h2 q-h" id="q-fix">Lines to fix</h2>
+    <h3 class="h2 q-h" id="q-fix">Lines to fix</h3>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Deal</th><th>Rep</th><th>Lines without a yes or no</th></tr></thead>
@@ -129,7 +130,7 @@ export function renderQualification(el, { search }) {
       </table>
     </div>
 
-    <h2 class="h2 q-h">Waiting on a rep</h2>
+    <h3 class="h2 q-h">Waiting on a rep</h3>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Deal</th><th>Rep</th><th class="r">Fields waiting</th></tr></thead>

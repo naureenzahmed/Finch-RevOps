@@ -2,10 +2,10 @@ import { ACCOUNTS, CONTACTS, NO_CONTACT, UNLINKED, SIZES, STAGES, SLOTS, REPS, T
 import { downloadCsv } from './shared.js';
 
 const BUGS = [
-  { id: 1, state: 'fixed', title: 'Snooze on My accounts came back the next morning', by: 'GTM Lead 2', when: '2026-11-21' },
+  { id: 1, state: 'fixed', title: 'Snooze on My Accounts came back the next morning', by: 'GTM Lead 2', when: '2026-11-21' },
   { id: 2, state: 'fixed', title: 'Cells export left out the title column', by: 'GTM Lead 3', when: '2026-11-27' },
-  { id: 3, state: 'fixed', title: 'Queue counted a client as showing intent', by: 'GTM Lead 1', when: '2026-12-02' },
-  { id: 4, state: 'declined', title: 'Add call duration to the Queue', by: 'GTM Lead 4', when: '2026-11-30', why: 'The dialer owns call data; this app only knows Call was pressed.' },
+  { id: 3, state: 'fixed', title: 'Priority Lead List counted a client as showing intent', by: 'GTM Lead 1', when: '2026-12-02' },
+  { id: 4, state: 'declined', title: 'Add call duration to the Priority Lead List', by: 'GTM Lead 4', when: '2026-11-30', why: 'The dialer owns call data; this app only knows Call was pressed.' },
 ];
 
 const SIGNALS = [

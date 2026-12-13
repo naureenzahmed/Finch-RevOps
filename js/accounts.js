@@ -34,7 +34,7 @@ export function renderAccounts(el, { search }) {
   const pairs = (arr) => arr.map((v) => [v, v]);
 
   el.innerHTML = `
-    <h1>Accounts</h1>
+    <h1>All Accounts</h1>
     <p class="lede">${ACCOUNTS.length.toLocaleString()} accounts in the target list with at least one contact.</p>
     ${howBuilt('Stage is this app’s own score, worked out from visits and email activity. Accounts are ranked by that stage, then by what each one has actually done with our email in the last 30 days, then by committee coverage. Clients and accounts with a live deal are hidden. Lost deals are still here; those are also on the Re-engagement list.')}
     <div class="filters" style="margin-top:22px">

@@ -163,7 +163,7 @@ export function openSnooze(a, onContinue) {
         ${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => `<span aria-hidden="true">${d}</span>`).join('')}
         ${'<i></i>'.repeat(blanks)}${cells}
       </div>`;
-    until.textContent = picked ? `Back in your queue on ${fmtDate(picked)}` : `Enter 1 to ${MAX_DAYS} days`;
+    until.textContent = picked ? `Back on your list on ${fmtDate(picked)}` : `Enter 1 to ${MAX_DAYS} days`;
     ready(Boolean(picked));
   };
 

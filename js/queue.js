@@ -34,7 +34,7 @@ export function renderQueue(el, { search, toast }) {
   const doneCount = inBook.filter((a) => mem.done[a.id]).length;
 
   el.innerHTML = `
-    <h1>Queue</h1>
+    <h1>Priority Lead List</h1>
     <p class="lede">Your book, in the order to work it. Warmest first, then the ones that went quiet, then the ones nobody has started.</p>
     <div class="seg" role="group" aria-label="Whose accounts">
       <button type="button" data-book="mine" class="${ui.book === 'mine' ? 'on' : ''}" aria-pressed="${ui.book === 'mine'}">My book</button>
@@ -61,7 +61,7 @@ export function renderQueue(el, { search, toast }) {
   el.querySelectorAll('[data-done]').forEach((b) => b.addEventListener('click', () => {
     mem.done[b.dataset.done] = localIso(new Date());
     save(mem);
-    toast(`${ACCOUNT_BY_ID.get(b.dataset.done).name} moved to Done, at the bottom of the queue`);
+    toast(`${ACCOUNT_BY_ID.get(b.dataset.done).name} moved to Done, at the bottom of the list`);
     redraw();
   }));
   el.querySelectorAll('[data-undo]').forEach((b) => b.addEventListener('click', () => {

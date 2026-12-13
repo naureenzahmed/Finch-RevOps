@@ -10,7 +10,7 @@ export function renderReengagement(el, { search }) {
     .sort((x, y) => furthestRank(y) - furthestRank(x) || x.activity.daysAgo - y.activity.daysAgo);
 
   el.innerHTML = `
-    <h1>Re-engagement</h1>
+    <h1>Team Re-engagement</h1>
     <p class="lede">Accounts that evaluated us, did not buy, and are engaging again.</p>
     <div class="seg" role="group" aria-label="Whose accounts">
       <button type="button" data-book="mine" class="${ui.book === 'mine' ? 'on' : ''}" aria-pressed="${ui.book === 'mine'}">My accounts</button>

@@ -6,7 +6,6 @@ import { renderMyAccounts } from './myAccounts.js';
 import { renderReengagement } from './reengagement.js';
 import { renderAccounts } from './accounts.js';
 import { renderEnrichment } from './enrichment.js';
-import { renderQualification } from './qualification.js';
 import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
 import { birdIcon, siteLogo, pageSwitcher, wireSwitcher } from './switcher.js';
@@ -21,21 +20,19 @@ const ICONS = {
   accounts: '<path d="M4 19V4h9v15"/><path d="M13 9h5v10"/><path d="M3 19h16"/><path d="M7 7h3M7 10.5h3M7 14h3"/>',
   cells: '<rect x="3" y="3" width="16" height="16" rx="1"/><path d="M3 8.5h16M3 13.5h16M8.5 3v16M13.5 3v16"/>',
   enrichment: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>',
-  qualification: '<rect x="3" y="4" width="15" height="15" rx="2"/><path d="m7 11 3 3 9-9"/>',
   performance: '<path d="M3 3v16h16"/><path d="M7 15v-3M11 15V8M15 15v-5"/>',
   admin: '<circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.2M11 17.3v2.2M2.5 11h2.2M17.3 11h2.2M5 5l1.6 1.6M15.4 15.4 17 17M5 17l1.6-1.6M15.4 6.6 17 5"/>',
 };
 
 // The GTM Intelligence views. Those without a render function show their purpose only.
 const VIEWS = {
-  queue: { label: 'Queue', render: renderQueue },
-  myAccounts: { label: 'My accounts', render: renderMyAccounts },
-  matrix: { label: 'Matrix', render: renderMatrix },
-  reengagement: { label: 'Re-engagement', render: renderReengagement },
-  accounts: { label: 'Accounts', render: renderAccounts },
+  queue: { label: 'Priority Lead List', render: renderQueue },
+  myAccounts: { label: 'My Accounts', render: renderMyAccounts },
+  matrix: { label: 'Team Activity Mapping', render: renderMatrix },
+  reengagement: { label: 'Team Re-engagement', render: renderReengagement },
+  accounts: { label: 'All Accounts', render: renderAccounts },
   cells: { label: 'Cells', render: renderCells },
   enrichment: { label: 'Enrichment', render: renderEnrichment },
-  qualification: { label: 'Qualification', render: renderQualification },
   performance: { label: 'Performance', render: renderPerformance },
   admin: { label: 'Admin', render: renderAdmin },
 };
@@ -44,6 +41,8 @@ const state = { search: '' };
 
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
+  // Qualification used to be its own page; it is now part of Team Activity Mapping.
+  if (parts[0] === 'gtm' && parts[1] === 'qualification') return { page: 'gtm', view: 'matrix' };
   if (parts[0] === 'gtm') return { page: 'gtm', view: VIEWS[parts[1]] ? parts[1] : 'queue' };
   if (parts[0] === 'deck') return { page: 'deck' };
   return { page: 'home' };

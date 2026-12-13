@@ -23,7 +23,7 @@ export function renderMyAccounts(el, { search, toast }) {
   const snoozedN = book.filter((a) => mem.snoozedAccounts[a.id]).length;
 
   el.innerHTML = `
-    <h1>My accounts</h1>
+    <h1>My Accounts</h1>
     <p class="lede">Your book, the ones that have engaged first.</p>
     ${howBuilt('Stage is this app’s own score, worked out from visits and email activity. Accounts are ranked by that stage, then by what each one has actually done with our email in the last 30 days, then by committee coverage. Accounts with no contacts are hidden. Clients and accounts with a live deal are also hidden: a client replies because we are running their events, and an account with a live deal already has a rep in the conversation. Neither is a prospecting signal. Lost deals are still here; those are also on the Re-engagement list.')}
 
