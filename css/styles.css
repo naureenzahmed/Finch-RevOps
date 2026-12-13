@@ -318,7 +318,6 @@ button.role:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 .an-examples button { border: 0; background: none; padding: 2px 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .an-examples button:hover, .an-examples button:focus-visible { color: var(--text); text-decoration: underline; }
 .ma-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
-.moved-from { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
 .empty-box { border: 1px solid var(--line); border-radius: 14px; padding: 18px; text-align: center; color: var(--muted); font-size: 14px; margin-top: 14px; }
 
 /* ---------- Activity Mapping ---------- */

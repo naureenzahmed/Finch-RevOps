@@ -8,7 +8,7 @@ import { analyticsBox, bindAnalytics } from './analytics.js';
 import { openCommitteeRole } from './queueDialogs.js';
 import { actionsHtml, bindActions, isSnoozed, runAction } from './leadActions.js';
 
-const ui = { ...NO_FILTERS, book: 'mine', limit: 25 };
+const ui = { ...NO_FILTERS, book: 'mine', limit: 25, coldLimit: 25 };
 
 // The two views of this page. Each keeps its own analytics chat, since the answers come from different accounts.
 const BOOKS = {
@@ -40,12 +40,12 @@ const memberFor = (a, key) => a.people.filter((p) => roleKey(p) === key).sort((x
 
 const committeePills = (a) => `<span class="committee">${committee(a).map((r) => `<button type="button" class="role ${r.state === 'gap' ? 'gap' : 'filled'}" data-role="${a.id}|${r.key}" aria-haspopup="dialog" title="${r.state === 'gap' ? 'Nobody found yet' : 'See who this is'}">${ROLE_NAMES[r.key]}</button>`).join('')}</span>`;
 
-const movedUp = (a) => a.prevStage && STAGE_RANK[a.stage] < STAGE_RANK[a.prevStage];
 const warm = (a) => a.stage !== 'Unaware';
+const cold = (a) => !warm(a);
 
-// Every list on this page uses the same table. showMove adds the stage each account came from.
+// Every list on this page uses the same table.
 // All Accounts also has the industry, size and owner, since those differ from one account to the next.
-const accountTable = (accounts, mem, none, showMove = false) => `
+const accountTable = (accounts, mem, none) => `
           <table class="data">
             <thead><tr><th>Company</th>${ui.book === 'all' ? '<th>Industry</th><th>Size</th><th>Owner</th>' : ''}<th>Stage</th><th>Why now</th><th>Best contact</th><th>Buying Committee</th><th>History</th><th>Enrollment</th></tr></thead>
             <tbody>
@@ -54,7 +54,7 @@ const accountTable = (accounts, mem, none, showMove = false) => `
                 return `<tr>
                   <td>${companyCell(a)}</td>
                   ${ui.book === 'all' ? `<td>${a.industry}</td><td class="nowrap">${a.size}</td><td class="nowrap">${a.owner}</td>` : ''}
-                  <td>${stageHtml(a)}${showMove ? `<span class="moved-from">Up from ${a.prevStage}</span>` : ''}</td>
+                  <td>${stageHtml(a)}</td>
                   <td class="muted">${activityText(a) || '—'}</td>
                   <td><span class="co"><b class="n">${p.name}</b><span>${p.title}${p.fallback ? ' <span class="role fallback">Fallback</span>' : ''}</span></span></td>
                   <td>${committeePills(a)}</td>
@@ -76,7 +76,7 @@ export function renderAccounts(el, { search, toast }) {
       || (y.activity ? 30 - y.activity.daysAgo : -1) - (x.activity ? 30 - x.activity.daysAgo : -1)
       || coverage(y) - coverage(x)
       || y.points - x.points);
-  const moved = book.filter(movedUp);
+  const coldLeads = ranked.filter(cold);
   const warmGaps = book.filter((a) => warm(a) && committee(a).some((r) => r.state === 'gap'));
   const snoozedN = book.filter((a) => isSnoozed(mem, a.id)).length;
 
@@ -91,7 +91,7 @@ export function renderAccounts(el, { search, toast }) {
     <div class="stat-row">
       <div class="stat"><span>${view.count}</span><b>${book.length.toLocaleString()}</b><small>With at least one contact</small></div>
       <div class="stat"><span>Aware or above</span><b>${book.filter(warm).length}</b><small>Scored here, not in HubSpot</small></div>
-      <div class="stat"><span>Moved up in the last 15 days</span><b>${moved.length}</b><small>Reasons to reach out now</small></div>
+      <div class="stat"><span>Cold leads</span><b>${book.filter(cold).length.toLocaleString()}</b><small>Still at the Unaware stage</small></div>
       <div class="stat"><span>Warm accounts with information gaps</span><b>${warmGaps.length}</b><small>Need enrichment</small></div>
     </div>
 
@@ -108,9 +108,11 @@ export function renderAccounts(el, { search, toast }) {
       </section>
 
       <section>
-        <h2 class="h2">Moved up in the last 15 days</h2>
+        <h2 class="h2">Cold leads</h2>
+        <p class="section-desc">Accounts still at the Unaware stage, with the most recent activity first.</p>
         <div class="table-wrap">
-          ${accountTable(ranked.filter(movedUp), mem, none || 'No account changed stage in the last 15 days.', true)}
+          ${accountTable(coldLeads.slice(0, ui.coldLimit), mem, none || 'No cold leads.')}
+          ${coldLeads.length > ui.coldLimit ? `<div class="table-foot"><button class="btn" type="button" data-more-cold>Show 25 more</button></div>` : ''}
         </div>
       </section>
     </div>
@@ -120,7 +122,7 @@ export function renderAccounts(el, { search, toast }) {
   el.querySelectorAll('[data-book]').forEach((b) => b.addEventListener('click', () => {
     ui.book = b.dataset.book;
     ui.owner = ''; // My Accounts has no owner filter
-    ui.limit = 25;
+    ui.limit = ui.coldLimit = 25;
     redraw();
     el.querySelector(`[data-book="${ui.book}"]`).focus();
   }));
@@ -131,12 +133,13 @@ export function renderAccounts(el, { search, toast }) {
     const p = member && shown(member);
     openCommitteeRole(a, ROLE_NAMES[key], p, member === bestContact(a), (act) => runAction(act, a, p, { mem, toast, redraw }));
   }));
-  bindFilters(el, ui, { onChange: () => { ui.limit = 25; redraw(); }, rows: ranked, filename: view.file });
+  bindFilters(el, ui, { onChange: () => { ui.limit = ui.coldLimit = 25; redraw(); }, rows: ranked, filename: view.file });
   bindAnalytics(el, view, { accounts: book, from: view.from, redraw });
   bindActions(el, {
     mem, toast, redraw, personFor: (a) => shown(bestContact(a)),
     doneText: (a) => `${a.name} marked done`,
   });
   el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += 25; redraw(); });
+  el.querySelector('[data-more-cold]')?.addEventListener('click', () => { ui.coldLimit += 25; redraw(); });
   el.querySelector('[data-unsnooze]')?.addEventListener('click', () => { book.forEach((a) => delete mem.snoozed[a.id]); save(mem); redraw(); });
 }
