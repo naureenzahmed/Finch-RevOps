@@ -8,7 +8,6 @@ import { companyLink } from './companyPanel.js';
 const TABS = {
   linked: {
     label: 'Already in HubSpot',
-    desc: 'These people are in HubSpot but not linked to this account, and the classifier puts them in a slot the account is missing. Linking them costs nothing and closes the gap.',
   },
   oneRole: {
     label: 'Missing one role',
@@ -78,7 +77,7 @@ function drawEnrichment(el, { search, toast }) {
           <span>${t.label}</span><b>${counts[k].toLocaleString()}</b>
         </button>`).join('')}
     </div>
-    <div class="note-box">${TABS[ui.tab].desc}</div>
+    ${TABS[ui.tab].desc ? `<div class="note-box">${TABS[ui.tab].desc}</div>` : ''}
     <button class="btn" type="button" data-export style="margin:22px 0 18px">Export CSV</button>
     <div class="table-wrap">
       <table class="data">${table(rows)}</table>

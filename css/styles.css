@@ -464,7 +464,7 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .sq-bars li { display: grid; grid-template-columns: 185px minmax(0, 1fr) 52px; align-items: center; gap: 14px; font-size: 15px; }
 .sq-bars li.none { color: var(--muted); }
 .sq-bars i { height: 9px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
-.sq-bars i b { display: block; height: 100%; border-radius: 99px; background: #4f9894; }
+.sq-bars i b { display: block; height: 100%; border-radius: 99px; background: var(--icon); }
 .sq-bars em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
 .sq-foot { border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; margin: auto 0 0; padding-top: 14px; }
 .sq-legend { margin: 0 0 16px; font-size: 14px; color: var(--text); }
