@@ -104,41 +104,50 @@ const STEP_NAMES = {
 function timelineHtml() {
   const list = RECORDS.filter((c) => c.timeline && matchesFilters(c));
   if (!list.length) return '<p class="mt-none">No settled cases match these filters, so there is no full timeline to show yet.</p>';
-  let start = 0;
   const steps = TIMELINE.map(({ key, part }) => {
     const days = Math.round(avg(list.map((c) => c.timeline[key].days))); // whole days, so the totals add up on screen
-    const step = { key, part, days, start, touchpoints: avg(list.map((c) => c.timeline[key].touchpoints)) };
-    start += days;
-    return step;
+    return { key, part, days, touchpoints: avg(list.map((c) => c.timeline[key].touchpoints)) };
   });
-  const total = start;
+  const total = steps.reduce((n, s) => n + s.days, 0);
   const slowest = steps.reduce((a, b) => (b.days > a.days ? b : a));
   const fast = list.filter((c) => c.responseHours <= 24).length / list.length;
   const phase = (part, title) => {
     const own = steps.filter((s) => s.part === part);
     return `
-      <div class="tl-phase"><span>${title}</span><b>${num(own.reduce((n, s) => n + s.days, 0))} days</b></div>
-      <ol class="tl-steps" start="${steps.indexOf(own[0]) + 1}">${own.map((s) => `
-        <li class="${s === slowest ? 'slowest' : ''}">
-          <span class="tl-dot" aria-hidden="true">${steps.indexOf(s) + 1}</span>
-          <div class="tl-top"><span>${STEP_NAMES[s.key][0]}</span><b>${num(s.days)} days</b></div>
-          <div class="tl-track" aria-hidden="true"><i style="left:${(s.start / total) * 100}%;width:${(s.days / total) * 100}%"></i></div>
-          <div class="tl-note"><span>${STEP_NAMES[s.key][1]}</span><span>${num(s.touchpoints, 1)} touchpoints</span></div>
-        </li>`).join('')}
-      </ol>`;
+      <div class="tl-phase">
+        <p class="tl-head"><span>${title}</span><b>${num(own.reduce((n, s) => n + s.days, 0))} days</b></p>
+        <ol class="tl-steps" start="${steps.indexOf(own[0]) + 1}">${own.map((s) => `
+          <li class="${s === slowest ? 'full' : ''}">
+            <span class="tl-dot" aria-hidden="true">${steps.indexOf(s) + 1}</span>
+            <div>
+              <p class="tl-name">${STEP_NAMES[s.key][0]}</p>
+              <p class="tl-days">${num(s.days)}<small> days</small></p>
+              <p class="tl-note">${num(s.touchpoints, 1)} touchpoints</p>
+              <p class="tl-note">${STEP_NAMES[s.key][1]}</p>
+            </div>
+          </li>`).join('')}
+        </ol>
+      </div>`;
   };
+  const stat = (value, unit, label) => `<div><p class="mt-big">${value}${unit ? `<small> ${unit}</small>` : ''}</p><p class="mt-sub">${label}</p></div>`;
   return `
-    <p class="mt-big">${num(total)}<small> days from intake to settlement</small></p>
-    <p class="mt-sub">${STEP_NAMES[slowest.key][0]} takes the longest, at ${num((slowest.days / total) * 100)}% of the timeline.</p>
-    ${phase('daysToDemand', 'Intake to demand')}
-    ${phase('daysToSettle', 'Demand to settlement')}
-    <div class="tl-end"><span class="tl-dot" aria-hidden="true">✓</span><span>Signed release requested</span></div>
-    <div class="mt-trio tl-trio">
-      <div><p class="mt-big">${num(avg(list.map((c) => c.touchpoints)), 1)}</p><p class="mt-sub">Touchpoints per case</p></div>
-      <div><p class="mt-big">${num(avg(list.map((c) => c.responseHours)), 1)}<small> hrs</small></p><p class="mt-sub">Average response time</p></div>
-      <div><p class="mt-big">${num(fast * 100)}%</p><p class="mt-sub">Clients answered within 24 hours</p></div>
+    <div class="tl-stats">
+      ${stat(num(total), 'days', 'Intake to settlement')}
+      ${stat(num(avg(list.map((c) => c.touchpoints)), 1), '', 'Touchpoints per case')}
+      ${stat(num(avg(list.map((c) => c.responseHours)), 1), 'hrs', 'Average response time')}
+      ${stat(`${num(fast * 100)}%`, '', 'Clients answered within 24 hours')}
     </div>
-    <p class="mt-sub">Averages from the ${list.length.toLocaleString('en-US')} settled case${list.length === 1 ? '' : 's'} from the last two years that match the filters. The period doesn’t apply here, since most newer cases haven’t been through every step yet.</p>`;
+    <p class="tl-longest">${STEP_NAMES[slowest.key][0]} takes the longest, at ${num((slowest.days / total) * 100)}% of the timeline.</p>
+    <div class="tl-bar" aria-hidden="true">${steps.map((s) => `<i class="${s.part === 'daysToSettle' ? 'late' : ''}" style="flex-grow:${s.days}" title="${STEP_NAMES[s.key][0]}: ${num(s.days)} days">${steps.indexOf(s) + 1}</i>`).join('')}</div>
+    <div class="tl-flow">
+      ${phase('daysToDemand', 'Intake to demand')}
+      ${phase('daysToSettle', 'Demand to settlement')}
+      <div class="tl-phase">
+        <p class="tl-head"><span>Settled</span></p>
+        <div class="tl-steps tl-done"><div class="full"><span class="tl-dot" aria-hidden="true">✓</span><div><p class="tl-name">Signed release requested</p></div></div></div>
+      </div>
+    </div>
+    <p class="mt-sub">Averages from the ${list.length.toLocaleString('en-US')} settled case${list.length === 1 ? '' : 's'} from the last two years that match the filters above. The period doesn’t apply here, since most newer cases haven’t been through every step yet.</p>`;
 }
 
 const METRICS = [
@@ -186,7 +195,6 @@ const METRICS = [
     return `${rowsHtml([['', '<span class="mt-h">Cases</span>', '<span class="mt-h">Fee / case</span>', '<span class="mt-h">Cost / case</span>'], ...rows], 3)}
       <p class="mt-sub">Fee per case is based on the fees earned so far across every case from that source.</p>`;
   }],
-  ['timeline', 'Timeline metrics', timelineHtml],
 ];
 
 // ---------- State ----------
@@ -292,7 +300,7 @@ function metricsHtml(rows) {
       ${multiSelectHtml('__metrics', 'Show', METRICS.map(([k, t]) => [k, t]), state.metrics.length === METRICS.length ? null : state.metrics, `${state.metrics.length} of ${METRICS.length}`)}
     </div>
     ${chosen.map(([k, title, fn]) => `<section class="mt-card" data-metric="${k}" aria-label="${esc(title)}"><h4>${esc(title)}</h4><div class="mt-body">${fn(rows)}</div></section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
-    <p class="mt-foot">These are calculated from the cases in the spreadsheet, so the period and filters apply here too, except that Timeline metrics leaves out the period. Cases are counted by the date they were opened, so shorter periods will only show a few settlements.</p>`;
+    <p class="mt-foot">These are calculated from the cases in the spreadsheet, so the period and filters apply here too. Cases are counted by the date they were opened, so shorter periods will only show a few settlements.</p>`;
 }
 
 // ---------- Mount ----------
@@ -316,6 +324,7 @@ export function caseSheetView() {
         </div>
         <aside class="mt-panel" aria-label="Metrics"></aside>
       </div>
+      <section class="tl" aria-labelledby="tl-title"><h3 id="tl-title">Timeline metrics</h3><div class="tl-body"></div></section>
       <p class="note">Sample data. These numbers are hypothetical.</p>
     </section>`;
 }
@@ -326,6 +335,7 @@ export function bindCaseSheet(root) {
   const filtersEl = card.querySelector('.sh-filters');
   const scroll = card.querySelector('.sh-scroll');
   const panel = card.querySelector('.mt-panel');
+  const timeline = card.querySelector('.tl-body');
   const meta = card.querySelector('.sh-meta');
   const sub = card.querySelector('.sh-sub');
 
@@ -336,6 +346,7 @@ export function bindCaseSheet(root) {
     meta.textContent = `${rows.length.toLocaleString('en-US')} cases · ${COLUMNS.length} columns${rows.length > state.limit ? ` · first ${state.limit.toLocaleString('en-US')} rows shown, the metrics and CSV use all of them` : ''}`;
     scroll.innerHTML = sheetHtml(rows);
     panel.innerHTML = metricsHtml(rows);
+    timeline.innerHTML = timelineHtml();
   };
   const redrawColumn = (focus) => {
     const body = panel.querySelector('[data-metric="column"] .mt-body');

@@ -1,8 +1,9 @@
-// Incoming users page: one card per law firm (from the PI law firm profiles
+// Incoming users page: who uses Finch the most (user-types.js), then one card per law firm (from the PI law firm profiles
 // sheet) with what the firm says about how it runs cases, and a filter bar.
 import {
   COMPANIES, DEAL_SIZES, EMPLOYEE_BANDS, STATE_NAMES, WORKFLOW, SAAS_PER_USER_MONTH, isUnknown, potentialValue,
 } from './users-data.js';
+import { userTypesView, bindUserTypes } from './user-types.js';
 import { companyLink } from '../../js/companyPanel.js';
 
 const filters = { q: '', industry: '', state: '', caseType: '', employees: '', deal: '', sort: 'name' };
@@ -155,10 +156,11 @@ function listHtml() {
 }
 
 export function usersView() {
-  return `${filterBar()}<div class="co-list">${listHtml()}</div>`;
+  return `${userTypesView()}${filterBar()}<div class="co-list">${listHtml()}</div>`;
 }
 
 export function bindUsers(root) {
+  bindUserTypes(root);
   const bar = root.querySelector('.filter-bar');
   const list = root.querySelector('.co-list');
   if (!bar) return;

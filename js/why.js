@@ -36,7 +36,7 @@ const WHY = {
     <p>Afterwards, you can go through every single case that we have worked on to pull specific information on a case-by-case basis.</p>
     <p>Then, we have the metrics to understand how our operations, from intake to litigation, are running in terms of the time and resources committed.</p>
     <p>Lastly, we can see our cases by case type to make sure that we have full coverage that is comparable to the cases happening in the market.</p>`,
-  'revenue-users': 'This page allows us to get to know the new law firms before day one. We can see each incoming firm’s size, locations, case types, and how they run their cases, so that we are prepared when onboarding starts.',
+  'revenue-users': 'This allows Finch to get a better understanding of how many users are being onboarded onto our platform from the law firms, and what the potential account expansions are going forward to increase our revenue. This is on a user level, so that we can better understand the analytics, how we can improve our services, and where people are finding the most value.',
   'revenue-meetings': 'This page will allow us to plan and track all of our client meetings in one place, right next to the accounts they belong to, so that nothing gets lost between calendars, email, and the CRM. This page has not been built yet.',
   'revenue-cases': 'This page allows us to see every possible case across our incoming companies by phase, value, and next step. Since case value drives our revenue, this will help the team understand what is coming up and what needs attention.',
   'revenue-bandwidth': 'This page allows us to see each person’s workload right now and over the next six weeks, so that we can give the next account to someone who has the capacity for it.',

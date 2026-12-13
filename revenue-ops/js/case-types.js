@@ -100,11 +100,29 @@ function marketHtml(t) {
       </div>`;
 }
 
-// The types furthest below and above the market, and the overall rate.
+// Where we are above the market, where we are below it, and the type we are the most below it in.
 function summaryHtml() {
-  const list = COMPARED.map((t) => ({ t, ...gapOf(t) })).sort((a, b) => a.points - b.points);
-  const low = list[0], high = list[list.length - 1];
-  return `<p class="ct-sum">Our biggest gap is in <b>${esc(low.t.name.toLowerCase())}</b>, at ${pct(low.market)} of the market but only ${pct(low.ours)} of our cases. We are the most ahead of the market in <b>${esc(high.t.name.toLowerCase())}</b>, at ${pct(high.ours)} of our cases compared to ${pct(high.market)} of the market.</p>`;
+  const list = COMPARED.map((t) => ({ t, ...gapOf(t) })).sort((a, b) => b.points - a.points);
+  const above = list.filter((g) => g.points >= 0);
+  const below = list.filter((g) => g.points < 0).reverse(); // furthest below first
+  const low = below[0];
+  const box = (title, rows, cls) => `
+      <div class="ct-box">
+        <h3>${title} <span class="ct-n">${rows.length} of ${list.length} case types</span></h3>
+        <ul>${rows.map((g) => `<li><span>${esc(g.t.name)}</span><b class="${cls}">${g.points < 0 ? '−' : '+'}${points(g.points)}</b></li>`).join('') || '<li>None</li>'}</ul>
+      </div>`;
+  return `
+    <div class="ct-sum" role="group" aria-label="Summary of how we compare with the market">
+      ${box('Above the market', above, 'up')}
+      ${box('Below the market', below, 'down')}
+      ${low ? `<div class="ct-box ct-most">
+        <h3>Most below the market</h3>
+        <p class="ct-name">${esc(low.t.name)}</p>
+        <p class="ct-gap">${points(low.points)} below</p>
+        <p>They are ${pct(low.market)} of the market but only ${pct(low.ours)} of our cases, so this is our biggest gap.</p>
+      </div>` : ''}
+    </div>
+    <p class="ct-from ct-how">Points are the difference between each type’s share of our cases and its share of the market. Rideshare accidents are left out because there is no market estimate for them.</p>`;
 }
 
 function boxHtml(t) {
