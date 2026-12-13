@@ -9,13 +9,20 @@ import { teamView, bindTeam } from './team.js';
 import { siteLogo, pageSwitcher, wireSwitcher } from '../../js/switcher.js';
 import { COMPANIES, STATE_NAMES } from './users-data.js';
 
-// What the company panel shows for a customer or an incoming firm.
+// The made-up firms on Team Bandwidth Management that aren't customers yet, and the state each one is in.
+const SAMPLE_FIRMS = {
+  'Harborline Injury Group': 'California', 'Empire Injury Law': 'New York', 'Lone Star Claims Law': 'Texas',
+  'Sunbelt Injury Attorneys': 'Florida', 'Peachtree Jobsite Injury Law': 'Georgia', 'Cascade Premises Injury Law': 'Washington',
+};
+
+// What the company panel shows for a customer, an incoming firm or one of those.
 // Incoming firms are real, so the panel never makes up details about them.
 export function lookupCustomer(name) {
   const c = CUSTOMERS.find((x) => x.company === name);
   if (c) return { phone: c.phone, cases: () => casesOf(c) };
   const firm = COMPANIES.find((x) => x.company === name);
-  return firm && { real: true, place: STATE_NAMES[firm.state] };
+  if (firm) return { real: true, place: STATE_NAMES[firm.state] };
+  return SAMPLE_FIRMS[name] && { place: SAMPLE_FIRMS[name] };
 }
 
 // The pages in the side menu, in order. Icon colour comes from --icon in css/site.css.

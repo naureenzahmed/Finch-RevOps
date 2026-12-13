@@ -33,11 +33,12 @@ const WHY = {
   // Revenue Operations
   'revenue-forecasting': 'This page gives us a full-picture view of our revenue over a set period of time and the customers driving it. It will also allow us to pull analytics on where our revenue is coming from, and help us understand what the underlying drivers of revenue are and how we can go after more.',
   'revenue-activity': `<p>This page allows us to understand where our revenue is coming from at a case level. It also allows us to pull analytics on the activity happening across our cases, identify the correlations between different factors, and better understand what types of cases are picking up, so that we know which types of firms to go after. The correlations are auto-adjusted with every new case added to our CRM for any of our clients. This way, we have a full-picture view at all times.</p>
+    <p>Then, we can see our cases by case type to make sure that we have full coverage that is comparable to the cases happening in the market.</p>
     <p>Afterwards, you can go through every single case that we have worked on to pull specific information on a case-by-case basis.</p>
-    <p>Then, we have the metrics to understand how our operations, from intake to litigation, are running in terms of the time and resources committed.</p>
-    <p>Lastly, we can see our cases by case type to make sure that we have full coverage that is comparable to the cases happening in the market.</p>`,
+    <p>Lastly, we have the metrics to understand how our operations, from intake to litigation, are running in terms of the time and resources committed.</p>`,
   'revenue-users': 'This allows Finch to get a better understanding of how many users are being onboarded onto our platform from the law firms, and what the potential account expansions are going forward to increase our revenue. This is on a user level, so that we can better understand the analytics, how we can improve our services, and where people are finding the most value.',
-  'revenue-bandwidth': 'This page allows us to have a better idea of whether there are inefficiencies within the team. This is not a page for competition. It is truly to understand whether everyone is adequately enabled to do their best work and put their best foot forward.',
+  'revenue-bandwidth': `<p>This page allows us to have a better idea of whether there are inefficiencies within the team. This is not a page for competition. It is truly to understand whether everyone is adequately enabled to do their best work and put their best foot forward.</p>
+    <p>The total bandwidth would be adjusted to each person and their role, so that it is personalized to them. This page’s sole purpose is to flag if there is an obstacle in someone’s process that is slowing them down from doing their best work.</p>`,
 };
 
 export function whyHtml(page) {
