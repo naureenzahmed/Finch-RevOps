@@ -111,7 +111,7 @@ function history(booked) {
       for (let k = 0; k < (i < twice ? 2 : 1); k++) row.meetings.push({ what: 'meetings', day: worked[Math.floor(r() * worked.length)].day });
     });
   });
-  return rows.map(({ account, events, meetings }) => ({ lead: account.owner, events: [...events, ...meetings] }));
+  return rows.map(({ account, events, meetings }) => ({ lead: account.owner, stage: account.stage, events: [...events, ...meetings] }));
 }
 
 // One record per account, counting only what happened between the two days.
@@ -126,6 +126,23 @@ function between(rows, [from, to]) {
   });
 }
 
+// What each GTM lead did in each stretch of days, for the GTM team activity chart: sequences started, or
+// for warm and cold the accounts reached out to at all, counted once per stretch.
+const OUTREACH = new Set(['dials', 'emails', 'linkedin']);
+function teamActivity(rows, act, stretches) {
+  const counts = stretches.map(() => REPS.map(() => 0));
+  const at = new Map();
+  stretches.forEach(([from, to], i) => { for (let d = dayNumber(from); d <= dayNumber(to); d++) at.set(d, i); });
+  const touched = act === 'warm' || act === 'cold';
+  for (const { lead, stage, events } of rows) {
+    if (touched && (stage !== 'Unaware') !== (act === 'warm')) continue;
+    let hits = events.filter((e) => at.has(e.day) && (touched ? OUTREACH.has(e.what) : e.what === act)).map((e) => at.get(e.day));
+    if (touched) hits = new Set(hits);
+    for (const i of hits) counts[i][REPS.indexOf(lead)] += 1;
+  }
+  return counts;
+}
+
 export function createPerformancePivot(booked) {
   const rows = history(booked);
   const period = createPeriod({ storeKey: 'finch-revops-performance-period', today: LAST, first: FIRST, start: 'd30' });
@@ -136,7 +153,7 @@ export function createPerformancePivot(booked) {
     return shown.records;
   };
   const aggs = ['sum', 'average', 'min', 'max'];
-  return createPivot({
+  const table = createPivot({
     storeKey: 'finch-revops-performance-pivot',
     records,
     recordsKey: periodKey,
@@ -156,4 +173,5 @@ export function createPerformancePivot(booked) {
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });
+  return { ...table, teamActivity: (act, stretches) => teamActivity(rows, act, stretches) };
 }

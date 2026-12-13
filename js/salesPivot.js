@@ -17,6 +17,8 @@ const SOURCES = CASE_FIELDS.source.order;
 // How we reach out ourselves, on top of the marketing sources.
 const OUTBOUND = ['Email outbound', 'Cold call', 'LinkedIn message'];
 
+export const LEAD_SOURCES = [...SOURCES, ...OUTBOUND];
+
 // About half of the companies came from our own outreach: mostly email, then LinkedIn, then calls.
 function outbound(name) {
   const x = rng(`lead-source-${name}`)();
@@ -64,7 +66,7 @@ export const salesPivot = createPivot({
     department,
     court,
     state: { label: 'State', order: [...new Set(companies().map((c) => c.state))].sort() },
-    source: { label: 'Lead source', order: [...SOURCES, ...OUTBOUND] },
+    source: { label: 'Lead source', order: LEAD_SOURCES },
     month: { ...month, label: 'Month, buying signal' },
   },
   measures: {

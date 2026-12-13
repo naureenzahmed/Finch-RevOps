@@ -4,58 +4,48 @@ import { whyHtml } from './why.js';
 import { rng } from './rng.js';
 import { createPerformancePivot } from './performancePivot.js';
 import { createPeriod, dayNumber } from './period.js';
+import { LEAD_SOURCES } from './salesPivot.js';
 
-// The stage charts cover these days, and their own period buttons pick which of them to show.
+// The stage charts and GTM team activity cover these days, and each has its own period buttons.
 const FIRST_DAY = '2025-01-01';
 const LAST_DAY = isoDate(TODAY);
 const DAYS = dayNumber(LAST_DAY) - dayNumber(FIRST_DAY);
 const period = createPeriod({ storeKey: 'finch-revops-performance-charts', today: LAST_DAY, first: FIRST_DAY, start: 'd30' });
 
-const ui = { book: '', act: 'email', per: 'week' };
+const teamPeriod = createPeriod({ storeKey: 'finch-revops-performance-team', today: LAST_DAY, first: FIRST_DAY, start: 'd30' });
 
-const ACTIVITY = { email: 'Email sequences', linkedin: 'LinkedIn sequences', warm: 'Warm accounts touched', cold: 'Cold accounts touched', gaps: 'Gaps filled' };
-const ACT_BASE = { email: 2, linkedin: 1.5, warm: 2, cold: 3, gaps: 1 };
+const ui = { book: '', act: 'emails', source: '' };
+
+const ACTIVITY = { emails: 'Email sequences', linkedin: 'LinkedIn sequences', warm: 'Warm accounts touched', cold: 'Cold accounts touched' };
 // One colour per GTM lead, in fixed order (validated: CVD and normal-vision separation pass on white).
 const REP_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600'];
 
-// Buckets ending today: 13 weeks, 6 months or 4 quarters.
-function buckets(per) {
+// The period picked, split into bars: days for about two weeks, weeks for up to four months, then months.
+function bars([from, to]) {
+  const first = dayNumber(from);
+  const last = dayNumber(to);
+  const per = last - first < 16 ? 'Day' : last - first < 120 ? 'Week' : 'Month';
   const out = [];
-  const fmt = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  if (per === 'week') {
-    for (let i = 12; i >= 0; i--) {
-      const d = new Date(TODAY);
-      d.setDate(d.getDate() - d.getDay() - i * 7);
-      out.push({ key: isoDate(d), label: fmt(d), start: d });
-    }
-  } else if (per === 'month') {
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(TODAY.getFullYear(), TODAY.getMonth() - i, 1, 12);
-      out.push({ key: isoDate(d), label: d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }), start: d });
-    }
-  } else {
-    for (let i = 3; i >= 0; i--) {
-      const q = Math.floor(TODAY.getMonth() / 3) - i;
-      const d = new Date(TODAY.getFullYear(), q * 3, 1, 12);
-      out.push({ key: isoDate(d), label: `Q${((q % 4) + 4) % 4 + 1} ${d.getFullYear()}`, start: d });
-    }
+  for (let n = first; n <= last; n++) {
+    const d = new Date(n * 86400000);
+    const day = d.toISOString().slice(0, 10);
+    if (!out.length || per === 'Day' || (per === 'Week' && !d.getUTCDay()) || (per === 'Month' && d.getUTCDate() === 1)) {
+      const withYear = !out.length || !d.getUTCMonth();
+      out.push({ range: [day, day], label: d.toLocaleDateString('en-GB', per === 'Month' ? { month: 'short', year: withYear ? 'numeric' : undefined, timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' }) });
+    } else out[out.length - 1].range[1] = day;
   }
-  return out;
+  return { per, list: out };
 }
 
-// Weekly counts per rep. Nothing before the sequence buttons went live, sparse after.
-const LIVE = new Date('2026-11-09T12:00:00');
-function weekly(rep, act, weekStart) {
-  if (weekStart < LIVE) return 0;
-  const r = rng(`${rep}-${act}-${isoDate(weekStart)}`);
-  return r() < 0.45 ? 0 : Math.round(ACT_BASE[act] * (0.5 + r() * 2));
-}
-function repActivity(rep, act, bucket, next) {
-  let total = 0;
-  const d = new Date(bucket.start);
-  d.setDate(d.getDate() - d.getDay());
-  for (; d < next; d.setDate(d.getDate() + 7)) if (d >= bucket.start || bucket.start - d < 7 * 86400000) total += weekly(rep, act, new Date(d));
-  return total;
+// The bars and their table, for the activity and period picked.
+function drawTeam(el) {
+  const { per, list } = bars(teamPeriod.range());
+  const reps = ui.book ? [ui.book] : REPS;
+  const counts = pivot.teamActivity(ui.act, list.map((b) => b.range));
+  const cols = list.map((b, i) => ({ label: b.label, values: reps.map((r) => counts[i][REPS.indexOf(r)]) }));
+  stackedBars(el.querySelector('[data-bars]'), cols, reps, `${ACTIVITY[ui.act]} by ${per.toLowerCase()}`);
+  el.querySelector('[data-bars-table]').innerHTML = `<table class="data"><thead><tr><th>${per}</th>${reps.map((r) => `<th class="r">${r}</th>`).join('')}<th class="r">Total</th></tr></thead>
+    <tbody>${cols.map((c) => `<tr><td>${c.label}</td>${c.values.map((v) => `<td class="r">${v}</td>`).join('')}<td class="r">${c.values.reduce((a, b) => a + b, 0)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 // Stacked bars, one segment per rep, total on top; 2px surface gap between segments.
@@ -83,7 +73,7 @@ function stackedBars(host, cols, reps, label) {
         }).join('');
         return `<g>${segs}
           ${totals[i] ? `<text x="${cx}" y="${y(totals[i]) - 8}" text-anchor="middle" class="pf-bar-val">${totals[i]}</text>` : ''}
-          <text x="${cx}" y="${H - 8}" text-anchor="middle" class="pf-axis">${c.label}</text></g>`;
+          <text x="${cx}" y="${H - 8}" text-anchor="middle" class="pf-axis">${cols.length > 14 && i % 2 ? '' : c.label}</text></g>`;
       }).join('')}
     </svg>
     <div class="pf-legend">${reps.map((r, k) => `<span><i style="background:${REP_COLORS[k % REP_COLORS.length]}"></i>${r}</span>`).join('')}</div>`;
@@ -170,13 +160,12 @@ export function renderPerformance(el) {
       <div data-stages></div>
     </section>
 
-    <h2 class="h2 q-h">Rep activity</h2>
+    <section class="pf-team">
+    <h2 class="h2 q-h">GTM team activity</h2>
+    ${teamPeriod.view()}
     <div class="pf-switches">
       <div class="seg small" role="group" aria-label="Activity">
         ${Object.entries(ACTIVITY).map(([k, l]) => `<button type="button" data-act="${k}" class="${k === ui.act ? 'on' : ''}" aria-pressed="${k === ui.act}">${l}</button>`).join('')}
-      </div>
-      <div class="seg small" role="group" aria-label="Period">
-        ${['week', 'month', 'quarter'].map((p) => `<button type="button" data-per="${p}" class="${p === ui.per ? 'on' : ''}" aria-pressed="${p === ui.per}">${p}</button>`).join('')}
       </div>
     </div>
     <div class="pf-card pf-bars" data-bars></div>
@@ -184,9 +173,10 @@ export function renderPerformance(el) {
       <summary><span class="caret" aria-hidden="true">▶</span> ${ACTIVITY[ui.act]} as a table</summary>
       <div class="table-wrap" data-bars-table></div>
     </details>
-    <p class="mx-foot" style="max-width:900px">Enrolments are presses of the two sequence buttons in this app, so somebody enrolled directly in HubSpot or another tool is not here. Warm and cold count accounts touched, not touches: the same account worked on three days of one week is one account that week, and warm means the app scores it above Unaware today rather than on the day it was touched. Gaps filled counts seats assigned by hand. Calls are not in this chart: the dialer counts those, and this app only knows somebody pressed Call.</p>
+    </section>
+    <p class="mx-foot" style="max-width:900px">Sequences are the same ones the Analysis Table counts. Warm and cold count accounts touched, not touches: an account called, emailed or messaged several times counts once in each bar, and warm means it is above Unaware today rather than on the day it was touched.</p>
 
-    <h2 class="h2 q-h">Who we are meeting, by seat</h2>
+    <h2 class="h2 q-h">Who we are meeting, by influence</h2>
     <div class="pf-card pf-bars">
       <div class="pf-name">People met per month</div>
       <div data-met></div>
@@ -196,40 +186,35 @@ export function renderPerformance(el) {
     <p class="mx-foot" style="max-width:900px">The chart counts people, so somebody met three times in a month is one person in it. No seat covers people the classifier placed outside the committee and people it has not looked at yet. More than half the people we meet are outside the committee model, which is worth knowing before reading the three seats as the whole picture.</p>
 
     <h2 class="h2 q-h">Discovery meetings booked, and what earned them</h2>
+    <p class="section-desc">Pick what earned the meeting. The number on each one is its meetings booked in 2026.</p>
+    <div class="pf-sources" role="group" aria-label="What earned the meeting" data-sources></div>
     <div class="pf-card pf-bars">
-      <div class="pf-name">Discovery meetings booked per month</div>
+      <div class="pf-name" data-disc-title></div>
       <div data-disc></div>
       <p class="mx-foot">Click a band to download the deals in it.</p>
       <p class="mx-foot">${MONTHS[MONTHS.length - 1]} is still in progress.</p>
     </div>
     <div class="pf-grid three" data-disc-stats></div>
     <p class="mx-foot" style="max-width:900px">Deals by the date they entered the discovery meeting booked stage, rather than calendar entries: implementation calls and reviews with signed clients are meetings but not discoveries. Signal-led means this app had already scored the account above Unaware when the deal reached that stage. Cold means it had not. The rest cannot be judged either way, because no run had reached that account yet. The stage is this app's own score, not HubSpot's lifecycle field.</p>
-
   `;
 
   pivot.bind(el);
 
-  const reps = ui.book ? [ui.book] : REPS;
-  const bs = buckets(ui.per);
-  const cols = bs.map((b, i) => ({ label: b.label, values: reps.map((r) => repActivity(r, ui.act, b, bs[i + 1] ? bs[i + 1].start : new Date(TODAY.getTime() + 86400000))) }));
-  stackedBars(el.querySelector('[data-bars]'), cols, reps, `${ACTIVITY[ui.act]} by ${ui.per}`);
-  el.querySelector('[data-bars-table]').innerHTML = `<table class="data"><thead><tr><th>${ui.per[0].toUpperCase() + ui.per.slice(1)}</th>${reps.map((r) => `<th class="r">${r}</th>`).join('')}<th class="r">Total</th></tr></thead>
-    <tbody>${cols.map((c) => `<tr><td>${c.label}</td>${c.values.map((v) => `<td class="r">${v}</td>`).join('')}<td class="r">${c.values.reduce((a, b) => a + b, 0)}</td></tr>`).join('')}</tbody></table>`;
   const met = MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, values: peopleMet(ui.book, i) }));
-  bandChart(el.querySelector('[data-met]'), met, SEATS, 'People met per month by seat', (mi, si) => downloadCsv(`people-met-${MONTHS[mi].toLowerCase()}-${SEATS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
+  bandChart(el.querySelector('[data-met]'), met, SEATS, 'People met per month by influence', (mi, si) => downloadCsv(`people-met-${MONTHS[mi].toLowerCase()}-${SEATS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
     ['Person', 'Company', 'Seat', 'Month'], metPeople(ui.book, mi, si).map((p) => [p.name, p.company, SEATS[si].name, `${MONTHS[mi]} 2026`])));
-  const disc = MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, values: discovery(ui.book, i) }));
-  bandChart(el.querySelector('[data-disc]'), disc, ORIGINS, 'Discovery meetings booked per month by origin', (mi, si) => downloadCsv(`discovery-${MONTHS[mi].toLowerCase()}-${ORIGINS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
-    ['Deal', 'Origin', 'Month'], Array.from({ length: disc[mi].values[si] }, (_, k) => [`Company ${((mi * 97 + si * 31 + k * 13) % 1500) + 1}`, ORIGINS[si].name, `${MONTHS[mi]} 2026`])));
-  const last30 = bookedLast30(ui.book);
-  const judged = last30[0] + last30[1];
-  el.querySelector('[data-disc-stats]').innerHTML = `
-    <div class="stat"><span>SIGNAL-LED</span><b>${last30[0]}</b><small>${judged ? Math.round((last30[0] / judged) * 100) : 0}% of the ${judged} that could be judged</small></div>
-    <div class="stat"><span>COLD</span><b>${last30[1]}</b><small>no stage on the account when it was booked</small></div>
-    <div class="stat"><span>BOOKED IN THE LAST 30 DAYS</span><b>${last30[0] + last30[1] + last30[2]}</b><small>${last30[2]} with no stage to judge them by</small></div>`;
+  drawDiscovery(el);
+  drawTeam(el);
+  teamPeriod.bind(el.querySelector('.pf-team'), () => drawTeam(el));
 
   el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => { ui.act = b.dataset.act; renderPerformance(el); }));
-  el.querySelectorAll('[data-per]').forEach((b) => b.addEventListener('click', () => { ui.per = b.dataset.per; renderPerformance(el); }));
+  el.querySelector('[data-sources]').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-source]');
+    if (!b) return;
+    ui.source = b.dataset.source;
+    drawDiscovery(el);
+    el.querySelector(`[data-source="${ui.source}"]`).focus();
+  });
 
   const charts = el.querySelector('[data-stages]');
   drawStages(charts, stages);
@@ -306,7 +291,7 @@ const SEATS = [
 const ORIGINS = [
   { name: 'Signal-led', color: '#2f8f8a' },
   { name: 'Cold', color: '#8f8d85' },
-  { name: 'Not attributable', color: '#dedfd8' },
+  { name: 'Not scored yet', color: '#dedfd8' },
 ];
 const bookShare = (book) => (book ? 0.25 : 1);
 
@@ -337,6 +322,46 @@ function discovery(book, mi) {
   const signal = Math.round(total * (mi === 9 ? 0.02 : 0.12 + r() * 0.06));
   const cold = Math.round(total * (mi === 9 ? 0.04 : 0.15 + r() * 0.08));
   return [signal, cold, Math.max(0, total - signal - cold)];
+}
+
+// What can earn a meeting, and how often it does: the lead sources in the Analysis Table on Activity Mapping,
+// plus people who looked around the website or signed up on it.
+const EARNED = { 'Email outbound': 20, 'LinkedIn message': 15, 'Cold call': 13, 'Website signup page': 12, 'Google Ads': 9, 'SEO / organic': 7, 'Website visit': 6, 'Social media': 5, 'Attorney referral': 5, 'Former client referral': 4, TV: 2, Billboards: 2 };
+const SOURCE_NAMES = { 'LinkedIn message': 'LinkedIn messaging' };
+const EARNED_BY = [...new Set([...Object.keys(EARNED), ...LEAD_SOURCES])];
+
+// The meetings behind discovery(), one by one, each with what earned it.
+function deals(book, mi) {
+  const r = rng(`earned-${book || 'all'}-${mi}`);
+  const all = EARNED_BY.reduce((sum, s) => sum + (EARNED[s] || 1), 0);
+  return discovery(book, mi).flatMap((n, si) => Array.from({ length: n }, (_, k) => {
+    let x = r() * all;
+    const source = EARNED_BY.find((s) => (x -= EARNED[s] || 1) < 0) || EARNED_BY[0];
+    return { company: `Company ${((mi * 97 + si * 31 + k * 13) % 1500) + 1}`, si, k, source };
+  }));
+}
+
+// The options, the chart and the three figures, for what earned the meeting.
+function drawDiscovery(el) {
+  const months = MONTHS.map((_, mi) => deals(ui.book, mi));
+  const picked = months.map((list) => list.filter((d) => !ui.source || d.source === ui.source));
+  const split = (list) => ORIGINS.map((_, si) => list.filter((d) => d.si === si).length);
+  const total = (s) => months.reduce((sum, list) => sum + list.filter((d) => !s || d.source === s).length, 0);
+  el.querySelector('[data-sources]').innerHTML = ['', ...EARNED_BY].map((s) => `<button type="button" class="btn btn-small ${s === ui.source ? 'dark' : ''}" data-source="${s}" aria-pressed="${s === ui.source}">${SOURCE_NAMES[s] || s || 'All'} <span>${total(s).toLocaleString()}</span></button>`).join('');
+  const name = SOURCE_NAMES[ui.source] || ui.source;
+  el.querySelector('[data-disc-title]').textContent = `Discovery meetings booked per month${name ? ` · ${name}` : ''}`;
+  bandChart(el.querySelector('[data-disc]'), picked.map((list, i) => ({ label: i === 0 ? `${MONTHS[i]} 2026` : MONTHS[i], values: split(list) })), ORIGINS, 'Discovery meetings booked per month by origin', (mi, si) => downloadCsv(
+    `discovery-${[MONTHS[mi], ORIGINS[si].name, name].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`,
+    ['Deal', 'Origin', 'Earned by', 'Month'], picked[mi].filter((d) => d.si === si).map((d) => [d.company, ORIGINS[si].name, SOURCE_NAMES[d.source] || d.source, `${MONTHS[mi]} 2026`])));
+  // This month so far, and the last part of the month before, as in bookedLast30().
+  const now = MONTHS.length - 1;
+  const before = discovery(ui.book, now - 1).map((v) => Math.round(v * 0.3));
+  const last30 = split([...picked[now], ...picked[now - 1].filter((d) => d.k < before[d.si])]);
+  const judged = last30[0] + last30[1];
+  el.querySelector('[data-disc-stats]').innerHTML = `
+    <div class="stat"><span>SIGNAL-LED</span><b>${last30[0]}</b><small>${judged ? `${Math.round((last30[0] / judged) * 100)}% of the ${judged} that could be judged` : 'none that could be judged'}</small></div>
+    <div class="stat"><span>COLD</span><b>${last30[1]}</b><small>no stage on the account when it was booked</small></div>
+    <div class="stat"><span>BOOKED IN THE LAST 30 DAYS</span><b>${last30[0] + last30[1] + last30[2]}</b><small>${last30[2]} with no stage to judge them by</small></div>`;
 }
 
 // This month so far, and the last part of the month before.

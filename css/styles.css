@@ -435,6 +435,9 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .pf-table .table-wrap { margin-top: 12px; max-height: 360px; overflow: auto; }
 @media (max-width: 1200px) { .pf-grid.four, .pf-grid.three { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .pf-grid.four, .pf-grid.three { grid-template-columns: 1fr; } }
+.pf-sources { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.pf-sources .btn span { opacity: .6; margin-left: 2px; }
+.pf-team .pd { margin: 0 0 14px; }
 .pf-switches { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .pf-switches .seg button { text-transform: none; }
 .pf-bars { padding: 20px; }
@@ -450,14 +453,19 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .pf-grid.three .stat span { letter-spacing: .06em; }
 
 /* ---------- Admin ---------- */
-.ad-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 24px 0 8px; }
-.ad-stats .stat b { font-size: 24px; }
 .muted-n { color: inherit; opacity: .6; margin-left: 4px; }
 .sig { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 13px; }
 .sig.live { background: var(--engaged-bg); color: var(--engaged-fg); }
 .sig.stalled { background: var(--amber-bg); color: var(--amber-fg); }
 .sig.dormant { border: 1px dashed #a9b0ad; color: var(--muted); }
-.ad-jobs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-connectors { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.ad-connectors li { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 16px; padding: 16px 18px; }
+.ad-connectors div { flex: 1; min-width: 0; }
+.ad-connectors b { display: block; font-size: 16px; font-weight: 600; }
+.ad-connectors div span { color: var(--muted); font-size: 14px; }
+.ad-connectors .btn { min-width: 96px; justify-content: center; }
+.ad-connectors .sig, .ad-senders .sig { white-space: nowrap; }
+.ad-seqs { display: flex; flex-wrap: wrap; gap: 6px; }
 .home-card + .home-card { margin-top: 14px; }
 .back-link { display: inline-block; color: var(--muted); text-decoration: none; font-size: 14px; margin-bottom: 18px; }
 .back-link:hover { color: var(--text); }
