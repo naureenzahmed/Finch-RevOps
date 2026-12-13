@@ -117,7 +117,7 @@ function drawGrid(el) {
   el.querySelector('[data-close]')?.addEventListener('click', () => { ui.sel = null; redraw(); });
   el.querySelector('[data-open-accounts]')?.addEventListener('click', () => {
     setAccountsFilter({ industry: sel.ind.name, size: ui.size });
-    location.hash = '#/gtm/accounts';
+    location.hash = '#/sales/accounts';
   });
 }
 

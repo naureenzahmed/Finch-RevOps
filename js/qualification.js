@@ -96,7 +96,7 @@ export function renderQualification(el, { search }) {
     </div>
 
     <h3 class="h2 q-h">By rep</h3>
-    <p class="section-desc" style="max-width:860px">An element is counted only when its line opens with a yes or a no. The last column counts deals where it does not, which leaves them out of every rate above. Those lines are listed under <a href="#/gtm/matrix" data-jump="q-fix">lines to fix</a>, and a rep with a number there has written the qualification, not skipped it.</p>
+    <p class="section-desc" style="max-width:860px">An element is counted only when its line opens with a yes or a no. The last column counts deals where it does not, which leaves them out of every rate above. Those lines are listed under <a href="#/sales/matrix" data-jump="q-fix">lines to fix</a>, and a rep with a number there has written the qualification, not skipped it.</p>
     <div class="table-wrap">
       <table class="data q-table">
         <thead><tr><th>Rep</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}<th class="r">Needs a verdict</th></tr></thead>

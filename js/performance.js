@@ -246,7 +246,7 @@ export function renderPerformance(el) {
 
     <h2 class="h2 q-h">Messaging leaderboard</h2>
     <div class="empty-box">No campaign results stored yet.</div>
-    <p class="mx-foot">Run <b>Refresh campaign stats</b> on <a href="#/gtm/admin">Admin</a>. The LinkedIn sequencing tool answers one campaign per call, so this is read from a stored pull rather than live.</p>
+    <p class="mx-foot">Run <b>Refresh campaign stats</b> on <a href="#/sales/admin">Admin</a>. The LinkedIn sequencing tool answers one campaign per call, so this is read from a stored pull rather than live.</p>
   `;
 
   const reps = ui.book ? [ui.book] : REPS;

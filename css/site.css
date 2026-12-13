@@ -22,6 +22,7 @@ html { zoom: var(--zoom); }
 .why { background: var(--icon); color: #fff; border-radius: 18px; padding: 18px 22px; margin: 16px 0 26px; }
 .why h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; color: inherit; }
 .why p { font-size: 16px; line-height: 1.5; margin: 0; max-width: 900px; }
+.why p + p { margin-top: 10px; }
 
 /* ---------- Notes, in the home page cards ---------- */
 .notes { background: var(--card); border-radius: var(--radius); padding: 18px 22px; margin-top: 24px; }

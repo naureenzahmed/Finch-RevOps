@@ -4,9 +4,9 @@ export const birdIcon = (name, base = '') => `<img class="bird" src="${base}img/
 // The top-level pages, offered in the page switcher.
 const PAGES = [
   { key: 'home', label: 'Home', href: '#/home', bird: 'taking-notes' },
-  { key: 'gtm', label: 'GTM Intelligence', href: '#/gtm/queue', bird: 'reading-chart' },
-  { key: 'deck', label: 'Deck Builder', href: '#/deck', bird: 'reviewing-presentation' },
+  { key: 'sales', label: 'Sales Operations', href: '#/sales/queue', bird: 'reading-chart' },
   { key: 'revenue', label: 'Revenue Operations', href: 'revenue-ops/#/home', bird: 'giving-presentation' },
+  { key: 'deck', label: 'Deck Builder', href: '#/deck', bird: 'reviewing-presentation' },
 ];
 
 // The Finch logo for the top left corner of every page. It always leads to the home page.

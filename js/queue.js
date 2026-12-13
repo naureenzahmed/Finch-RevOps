@@ -165,7 +165,7 @@ function card(a, i, mem) {
     <article class="qcard ${a.kind === 'quiet' ? 'quiet' : ''} ${i === 0 && a.kind === 'intent' && !done ? 'first' : ''} ${done ? 'done' : ''}">
       <div class="qtop">
         <span class="num">${i + 1}</span>
-        <a class="acct" href="#/gtm/accounts" data-account="${a.id}">${a.name}</a>
+        <a class="acct" href="#/sales/accounts" data-account="${a.id}">${a.name}</a>
         ${SHARE}
         <span class="meta">${a.industry} · ${a.size}</span>
         <span class="right">${right}</span>

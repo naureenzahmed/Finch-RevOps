@@ -3,8 +3,9 @@
 
 const key = (page) => `revops.notes.${page}`;
 
-function load(page) {
-  try { return localStorage.getItem(key(page)) || ''; } catch { return ''; }
+// starting is what the box says until someone edits it. Notes cleared on purpose stay empty.
+function load(page, starting) {
+  try { return localStorage.getItem(key(page)) ?? starting; } catch { return starting; }
 }
 function save(page, text) {
   try { localStorage.setItem(key(page), text); return true; } catch { return false; }
@@ -12,14 +13,14 @@ function save(page, text) {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function notesHtml(page, extraClass = '') {
+export function notesHtml(page, extraClass = '', starting = '') {
   return `
     <section class="notes ${extraClass}" data-notes="${page}" aria-labelledby="notes-title-${page}">
       <div class="notes-head">
         <h2 id="notes-title-${page}">Notes</h2>
         <span class="notes-status" aria-live="polite"></span>
       </div>
-      <textarea class="notes-text" rows="3" placeholder="Add notes for this page…" aria-labelledby="notes-title-${page}">${esc(load(page))}</textarea>
+      <textarea class="notes-text" rows="3" placeholder="Add notes for this page…" aria-labelledby="notes-title-${page}">${esc(load(page, starting))}</textarea>
     </section>`;
 }
 
@@ -30,8 +31,13 @@ export function bindNotes(root, page) {
   const status = box.querySelector('.notes-status');
   let t = null;
 
-  const grow = () => { text.style.height = 'auto'; text.style.height = `${Math.max(text.scrollHeight, 72)}px`; };
+  // Fit the text, borders included, and fit it again once the web font has arrived.
+  const grow = () => {
+    text.style.height = 'auto';
+    text.style.height = `${Math.max(text.scrollHeight + text.offsetHeight - text.clientHeight, 72)}px`;
+  };
   grow();
+  document.fonts.ready.then(grow);
 
   text.addEventListener('input', () => {
     grow();

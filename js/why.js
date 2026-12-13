@@ -1,10 +1,18 @@
 // The blue "Why this is built" section under every page's title. Edit the wording here.
+
+// What each section is for. Shown on the home page, in the blue section and in each box's notes.
+export const ABOUT = {
+  sales: 'Sales Operations houses all the workflows and automations to go to market on outbound.',
+  revenue: 'Revenue Operations holds all the work for maintaining and reporting done for our current clients, their account expansions, and how we can upsell for our services further through the new product launches, as well as supporting them to intake more cases.',
+  deck: 'For Deck Builder, this allows building all the external-facing material in the form of slide decks, one-pagers, and others.',
+};
+
 const WHY = {
   // Finch RevOps
-  home: 'Revenue work is usually spread across a CRM, spreadsheets and slides. This brings it into one place, so anyone can go from who to contact, to what to present, to how revenue is tracking.',
+  home: [ABOUT.sales, ABOUT.revenue, ABOUT.deck].join('</p><p>'),
   deck: 'Decks get rebuilt from scratch for every meeting. This is the place for building them alongside the account and revenue information they draw on. The builder itself is still to come.',
 
-  // GTM Intelligence
+  // Sales Operations
   queue: 'Reps lose time each morning deciding who to contact. This puts the warmest accounts first, with the reason they are there and the next step one click away, so the day starts with outreach.',
   myAccounts: 'A rep’s book is too big to check account by account. This shows which of your accounts have engaged, which have moved up, and where a warm account is still missing someone you need.',
   matrix: 'It is hard to see where the team’s coverage is thin. This maps every buyer role against every industry to show the gaps, then shows how well deals are qualified, so effort goes where it is missing.',

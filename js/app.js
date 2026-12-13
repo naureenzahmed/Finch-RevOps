@@ -8,7 +8,7 @@ import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
 import { birdIcon, siteLogo, pageSwitcher, wireSwitcher } from './switcher.js';
 import { notesHtml, bindNotes } from './notes.js';
-import { whyHtml } from './why.js';
+import { whyHtml, ABOUT } from './why.js';
 
 // Side menu icons. Their colour comes from --icon in css/site.css.
 const ICONS = {
@@ -21,7 +21,7 @@ const ICONS = {
   admin: '<circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.2M11 17.3v2.2M2.5 11h2.2M17.3 11h2.2M5 5l1.6 1.6M15.4 15.4 17 17M5 17l1.6-1.6M15.4 6.6 17 5"/>',
 };
 
-// The GTM Intelligence views. Those without a render function show their purpose only.
+// The Sales Operations views. Those without a render function show their purpose only.
 const VIEWS = {
   queue: { label: 'Priority Lead List', render: renderQueue },
   myAccounts: { label: 'My Accounts', render: renderMyAccounts },
@@ -35,19 +35,22 @@ const VIEWS = {
 const state = { search: '' };
 
 function route() {
+  // Sales Operations used to live at #/gtm/, so older links are moved to the new address.
+  if (location.hash.startsWith('#/gtm')) history.replaceState(null, '', location.hash.replace('#/gtm', '#/sales'));
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   // Qualification used to be its own page; it is now part of Team Activity Mapping.
-  if (parts[0] === 'gtm' && parts[1] === 'qualification') return { page: 'gtm', view: 'matrix' };
-  if (parts[0] === 'gtm') return { page: 'gtm', view: VIEWS[parts[1]] ? parts[1] : 'queue' };
+  if (parts[0] === 'sales' && parts[1] === 'qualification') return { page: 'sales', view: 'matrix' };
+  if (parts[0] === 'sales') return { page: 'sales', view: VIEWS[parts[1]] ? parts[1] : 'queue' };
   if (parts[0] === 'deck') return { page: 'deck' };
   return { page: 'home' };
 }
 
-// The boxes on the home page, each with its own notes under the title.
+// The boxes on the home page. Each one's notes start out as its description, until someone edits them.
+// The notes keys name where notes are saved in the browser, so changing one would lose what was typed.
 const HOME_CARDS = [
-  { label: 'GTM Intelligence', href: '#/gtm/queue', bird: 'reading-chart', notes: 'finch-card-gtm' },
-  { label: 'Deck Builder', href: '#/deck', bird: 'reviewing-presentation', notes: 'finch-card-deck' },
-  { label: 'Revenue Operations', href: 'revenue-ops/#/home', bird: 'giving-presentation', notes: 'finch-card-revenue' },
+  { label: 'Sales Operations', href: '#/sales/queue', bird: 'reading-chart', notes: 'finch-card-gtm', about: ABOUT.sales },
+  { label: 'Revenue Operations', href: 'revenue-ops/#/home', bird: 'giving-presentation', notes: 'finch-card-revenue', about: ABOUT.revenue },
+  { label: 'Deck Builder', href: '#/deck', bird: 'reviewing-presentation', notes: 'finch-card-deck', about: ABOUT.deck },
 ];
 
 // The link stretches over the whole box in css, with the notes above it so they can be typed in.
@@ -57,7 +60,7 @@ function homeCard(c) {
           ${birdIcon(c.bird)}
           <div class="home-card-body">
             <a class="home-card-link" href="${c.href}">${c.label}</a>
-            ${notesHtml(c.notes, 'notes-inline')}
+            ${notesHtml(c.notes, 'notes-inline', c.about)}
           </div>
           <span class="arrow" aria-hidden="true">→</span>
         </div>`;
@@ -67,11 +70,11 @@ function render() {
   const r = route();
   const root = document.getElementById('root');
   if (r.page === 'home') {
-    document.title = 'Finch GTM and Revenue Operations Platform Prototype';
+    document.title = 'Finch Sales and Revenue Operations Platform Prototype';
     root.innerHTML = `
       <header class="topbar">${siteLogo()}</header>
       <div class="home">
-        <h1 class="home-title">Finch GTM and Revenue Operations Platform Prototype</h1>
+        <h1 class="home-title">Finch Sales and Revenue Operations Platform Prototype</h1>
         ${whyHtml('home')}
         ${HOME_CARDS.map(homeCard).join('')}
       </div>`;
@@ -94,17 +97,17 @@ function render() {
 }
 
 function renderShell(root, view) {
-  document.title = `${VIEWS[view].label} · GTM Intelligence`;
+  document.title = `${VIEWS[view].label} · Sales Operations`;
   root.innerHTML = `
     <div class="shell">
       <aside class="side">
         ${siteLogo()}
-        ${pageSwitcher('gtm')}
+        ${pageSwitcher('sales')}
         <button class="btn menu-btn" type="button" aria-expanded="false">Menu</button>
         <div class="search"><input type="search" placeholder="Find a person or account" aria-label="Find a person or account" value="${state.search.replace(/"/g, '&quot;')}" /></div>
-        <nav class="nav" aria-label="GTM Intelligence">
+        <nav class="nav" aria-label="Sales Operations">
           ${Object.entries(VIEWS).map(([key, v]) => `
-            <a href="#/gtm/${key}" class="${key === view ? 'active' : ''}" ${key === view ? 'aria-current="page"' : ''}>
+            <a href="#/sales/${key}" class="${key === view ? 'active' : ''}" ${key === view ? 'aria-current="page"' : ''}>
               <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>
               <span>${v.label}</span>
             </a>`).join('')}
