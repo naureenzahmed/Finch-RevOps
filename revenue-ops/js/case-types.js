@@ -30,11 +30,82 @@ const CASE_TYPES = [
     openCases: 53, avgValue: 120000, monthsToSettle: 10 },
 ];
 
+// MARKET ESTIMATES for the whole US in a year. `count` is a real published number (what it counts is in
+// `of`, where it is from in `source` and `url`). `claims` is the share that turns into an injury claim:
+// where it is 1 the source already counts claims, payments or lawsuits. The other shares are OUR
+// ASSUMPTIONS, not published figures. Change them here as better ones turn up.
+const NHTSA = 'https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/';
+const MARKET = {
+  'Car accidents': { count: 1947298, of: 'people hurt in cars and light trucks', claims: 0.6, source: 'NHTSA, 2023', url: `${NHTSA}813723` },
+  'Truck accidents': { count: 153452, of: 'people hurt in large truck crashes', claims: 0.6, source: 'NHTSA, 2023', url: `${NHTSA}813717` },
+  'Motorcycle accidents': { count: 82564, of: 'motorcyclists hurt', claims: 0.6, source: 'NHTSA, 2023', url: `${NHTSA}813738` },
+  'Pedestrian and bicycle accidents': { count: 68244 + 49989, of: 'people hurt on foot or on bikes', claims: 0.6, source: 'NHTSA, 2023', url: `${NHTSA}813738` },
+  // 8 million emergency room visits for falls a year (National Floor Safety Institute), 20.8% of them away
+  // from home (a CDC study of people 65 and over, the closest figure there is).
+  'Slip and fall / premises liability': { count: 8000000 * 0.208, of: 'emergency room visits for falls away from home', claims: 0.1, source: 'National Floor Safety Institute (2014) and a CDC study (2015)', url: 'https://www.cleanlink.com/hs/article/Develop-A-Slip-And-Fall-Safety-Strategy--17738' },
+  'Medical malpractice': { count: 11451, of: 'malpractice claims paid', claims: 1, source: 'National Practitioner Data Bank, 2024, as reported by Munley Law', url: 'https://munley.com/medical-malpractice-lawyers/statistics/' },
+  'Product liability': { count: 44363, of: 'injury lawsuits filed in federal court', claims: 1, source: 'US Courts, year to September 2025', url: 'https://www.uscourts.gov/sites/default/files/document/jb_c2a_0930.2025.pdf' },
+  'Workplace and construction injuries': { count: 842500, of: 'work injuries and illnesses with days off', claims: 0.05, source: 'Bureau of Labor Statistics, 2025', url: 'https://www.bls.gov/news.release/osh.htm' },
+  // 197,446 preventable deaths, less 75,761 from poisoning (mostly overdoses).
+  'Wrongful death': { count: 197446 - 75761, of: 'preventable deaths, leaving out poisoning', claims: 0.2, source: 'National Safety Council, 2024', url: 'https://injuryfacts.nsc.org/all-injuries/historical-preventable-fatality-trends/deaths-by-cause/' },
+  'Dog bites and animal attacks': { count: 22658, of: 'insurance claims', claims: 1, source: 'Insurance Information Institute, 2024', url: 'https://www.iii.org/press-release/triple-i-state-farm-us-dog-related-injury-claim-payouts-hit-157-billion-in-2024-041625' },
+  'Nursing home abuse and neglect': { count: 205322, of: 'long-term care complaints', claims: 0.05, source: 'Long-Term Care Ombudsman Program, 2024', url: 'https://theconsumervoice.org/wp-content/uploads/2025/04/Ombudsman-Fact-Sheet.pdf' },
+  // Rideshare is left out: Uber and Lyft don't publish how many people are hurt, and no agency counts them.
+};
+
 const money = (v) => '$' + (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.round(v / 1000) + 'k');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const total = (t) => t.openCases * t.avgValue;
 const ALL = CASE_TYPES.reduce((s, t) => s + total(t), 0);
+
+// The gap: each type's share of our cases next to its share of the market, over the types with a market figure.
+const claimsOf = (t) => MARKET[t.name].count * MARKET[t.name].claims;
+const COMPARED = CASE_TYPES.filter((t) => MARKET[t.name]);
+const OUR_CASES = COMPARED.reduce((s, t) => s + t.openCases, 0);
+const MARKET_CLAIMS = COMPARED.reduce((s, t) => s + claimsOf(t), 0);
+const gapOf = (t) => {
+  const ours = (t.openCases / OUR_CASES) * 100;
+  const market = (claimsOf(t) / MARKET_CLAIMS) * 100;
+  return { ours, market, points: ours - market, per10k: (t.openCases / claimsOf(t)) * 10000 };
+};
+
+// Every bar is drawn against the longest one, so they can be compared between boxes.
+const WIDEST = Math.max(...COMPARED.flatMap((t) => [gapOf(t).ours, gapOf(t).market]));
+
+const about = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e4 ? `${Math.round(v / 1000)}k` : Math.round(v).toLocaleString('en-US'));
+const pct = (v) => `${v.toFixed(v < 10 ? 1 : 0)}%`;
+const points = (v) => `${Math.abs(v).toFixed(Math.abs(v) < 10 ? 1 : 0)} points`;
+
+function marketHtml(t) {
+  const m = MARKET[t.name];
+  if (!m) return `
+      <div class="ct-market">
+        <h4>Compared with the market</h4>
+        <p class="ct-from">No market estimate. Uber and Lyft don’t publish how many people are hurt, and no public agency counts them.</p>
+      </div>`;
+  const g = gapOf(t);
+  const under = g.points < 0;
+  const bar = (label, v, cls) => `<div class="ct-bar"><span>${label}</span><i aria-hidden="true"><i class="${cls}" style="width:${(v / WIDEST) * 100}%"></i></i><b>${pct(v)}</b></div>`;
+  return `
+      <div class="ct-market">
+        <div class="ct-market-head"><h4>Compared with the market</h4><span class="ct-tag${under ? ' under' : ''}">${points(g.points)} ${under ? 'below' : 'above'} market</span></div>
+        ${bar('Share of our cases', g.ours, 'ours')}
+        ${bar('Share of the market', g.market, 'mkt')}
+        <dl class="ind-stats">
+          <div><dt>Market estimate</dt><dd>${about(claimsOf(t))} claims a year</dd></div>
+          <div><dt>Our cases per 10,000 market claims</dt><dd>${g.per10k.toFixed(1)}</dd></div>
+        </dl>
+        <p class="ct-from">${about(m.count)} ${esc(m.of)}${m.claims < 1 ? `, with about ${Math.round(m.claims * 100)}% assumed to bring a claim` : ''}. <a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.source)}</a></p>
+      </div>`;
+}
+
+// The types furthest below and above the market, and the overall rate.
+function summaryHtml() {
+  const list = COMPARED.map((t) => ({ t, ...gapOf(t) })).sort((a, b) => a.points - b.points);
+  const low = list[0], high = list[list.length - 1];
+  return `<p class="ct-sum">Biggest gap: <b>${esc(low.t.name)}</b> are ${pct(low.market)} of the market but ${pct(low.ours)} of our cases. We are most ahead of the market in <b>${esc(high.t.name.toLowerCase())}</b>, at ${pct(high.ours)} of our cases against ${pct(high.market)} of the market.</p>`;
+}
 
 function boxHtml(t) {
   const share = Math.round((total(t) / ALL) * 100);
@@ -52,6 +123,7 @@ function boxHtml(t) {
         <span style="width:${share}%"></span>
       </div>
       <p class="ind-foot">${share}% of the value of all open cases</p>
+      ${marketHtml(t)}
     </article>`;
 }
 
@@ -62,10 +134,11 @@ export function caseTypesView() {
       <div class="card-head">
         <div>
           <h2>Case types</h2>
-          <p class="sub">Personal injury cases lawyers handle, highest total value first</p>
+          <p class="sub">Our personal injury cases next to what is happening in the US market, highest total value first</p>
         </div>
       </div>
+      ${summaryHtml()}
       <div class="ind-grid">${list.map(boxHtml).join('')}</div>
-      <p class="note">Sample data. These numbers are hypothetical.</p>
+      <p class="note">Our case numbers are sample data and are hypothetical. Market estimates start from published US counts, linked in each box. The share of people who bring a claim is our own assumption, so use the gaps as a guide, not exact figures. Some counts overlap, such as people hurt in cars hit by trucks.</p>
     </section>`;
 }

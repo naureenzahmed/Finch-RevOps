@@ -32,7 +32,10 @@ const WHY = {
 
   // Revenue Operations
   'revenue-forecasting': 'This page allows a full picture view on revenue over a set period of time and the customers driving it. This page will also allow us to pull analytics on where our revenue is coming from and help us understand what the underlying drivers of revenue are and how we can go after more.',
-  'revenue-activity': 'Personal injury cases can be grouped in many ways, and it is hard to see which groups matter. This pivot table shows how cases break down, which factors go together, and how each case is moving, so Finch can focus on the work its law firm clients need most.',
+  'revenue-activity': `<p>This page allows us to pull analytics on the activity happening across our cases, identify the different factors that have correlations among them, and understand better what types of cases are picking up so we can better address which types of firms to go after. The correlations are auto-adjusted with every new case added to our CRM for any of our clients. This way, we have a full-picture view at all times.</p>
+    <p>Afterwards, you can go through every single case that we have worked on to pull specific information on a case-by-case level.</p>
+    <p>Then come the metrics to understand how our operations from intake to litigation are running in terms of time and resources committed.</p>
+    <p>Lastly, we can see our cases by case type to make sure that we have full coverage that is comparable to the cases happening in the market.</p>`,
   'revenue-users': 'New law firms go more smoothly when the team knows them before day one. This gathers each incoming firm’s size, locations, case types and the way it runs cases, so onboarding starts prepared.',
   'revenue-meetings': 'Meetings are easy to lose between calendars, email and the CRM. This is the place for planning and tracking them next to the accounts they belong to. The page itself is still to come.',
   'revenue-cases': 'Case value drives revenue, but it is hard to see across companies. This shows every possible case by phase, value and next step, so the team knows what is coming and what needs attention.',

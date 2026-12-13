@@ -694,3 +694,19 @@ body .rev-top h2 { font-size: 22px; letter-spacing: -0.01em; }
 .cust-an .an { margin: 24px 0 0; padding: 28px 28px 24px; }
 .cust-an .h2 { margin: 0 0 6px; }
 .link-btn { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); font-size: 14px; }
+
+/* ---------- Case types: compared with the market ---------- */
+.ct-sum { margin: 14px 0 0; font-size: 15px; line-height: 1.5; }
+.ct-market { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ct-market-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ct-market h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.ct-tag { padding: 3px 10px; border-radius: 999px; background: rgba(62, 54, 238, .1); color: var(--icon); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ct-tag.under { background: #fdeee6; color: #9a3d12; }
+.ct-bar { display: grid; grid-template-columns: 132px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.ct-bar > i { height: 8px; }
+.ct-bar > i > i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; }
+.ct-bar .ours { background: var(--icon); }
+.ct-bar .mkt { background: #9aa5a3; }
+.ct-bar b { color: var(--text); font-weight: 600; text-align: right; }
+.ct-from { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.ct-from a { color: inherit; text-decoration: underline; }
