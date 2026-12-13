@@ -186,7 +186,11 @@ function ensurePanel() {
     error.hidden = true;
     const links = inviteLinks(current, r);
     const which = e.submitter?.value === 'outlook' ? 'outlook' : 'google';
-    window.open(links[which], '_blank', 'noopener');
+    // A real link, since the published page does not allow pop-up windows.
+    const a = Object.assign(document.createElement('a'), { href: links[which], target: '_blank', rel: 'noopener noreferrer' });
+    form.append(a);
+    a.click();
+    a.remove();
   });
 
   return panel;

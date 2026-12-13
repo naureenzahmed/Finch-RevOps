@@ -10,13 +10,15 @@ import { birdIcon, siteLogo, pageSwitcher, wireSwitcher } from './switcher.js';
 import { notesHtml, bindNotes } from './notes.js';
 import { whyHtml, ABOUT } from './why.js';
 import { assumptionsView } from '../revenue-ops/js/assumptions.js';
+import { PAGES as REVENUE_PAGES, renderRevenue, lookupCustomer } from '../revenue-ops/js/app.js';
 import { setCompanyLookup } from './companyPanel.js';
 
 // What the company panel shows for an account: its owner and the people mapped there.
 const BY_NAME = new Map([...ACCOUNTS, ...NO_CONTACT].map((a) => [a.name, a]));
 setCompanyLookup((name) => {
   const a = BY_NAME.get(name);
-  return a && { owner: a.owner, people: (a.people || []).map((p) => p.name) };
+  if (!a) return lookupCustomer(name);
+  return { owner: a.owner, notStarted: a.kind === 'cold' };
 });
 
 // Side menu icons. Their colour comes from --icon in css/site.css.
@@ -44,22 +46,22 @@ const VIEWS = {
 const state = { search: '' };
 
 function route() {
-  // Sales Operations used to live at #/gtm/, so older links are moved to the new address.
-  if (location.hash.startsWith('#/gtm')) history.replaceState(null, '', location.hash.replace('#/gtm', '#/sales'));
-  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  // Page names are plain, like #sales-queue, so links to them work on the published page too.
+  // Older links looked like #/sales/queue, and before that #/gtm/queue.
+  const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);
   // Qualification used to be its own page; it is now part of Team Activity Mapping.
-  if (parts[0] === 'sales' && parts[1] === 'qualification') return { page: 'sales', view: 'matrix' };
-  if (parts[0] === 'sales') return { page: 'sales', view: VIEWS[parts[1]] ? parts[1] : 'queue' };
-  if (parts[0] === 'deck') return { page: 'deck' };
+  if (page === 'sales') return { page, view: sub === 'qualification' ? 'matrix' : VIEWS[sub] ? sub : 'queue' };
+  if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'home' };
+  if (page === 'deck') return { page };
   return { page: 'home' };
 }
 
 // The boxes on the home page. Each one's notes start out as its description, until someone edits them.
 // The notes keys name where notes are saved in the browser, so changing one would lose what was typed.
 const HOME_CARDS = [
-  { label: 'Sales Operations', href: '#/sales/queue', bird: 'reading-chart', notes: 'finch-card-gtm', about: ABOUT.sales },
-  { label: 'Revenue Operations', href: 'revenue-ops/#/home', bird: 'giving-presentation', notes: 'finch-card-revenue', about: ABOUT.revenue },
-  { label: 'Deck Builder', href: '#/deck', bird: 'reviewing-presentation', notes: 'finch-card-deck', about: ABOUT.deck },
+  { label: 'Sales Operations', href: '#sales-queue', bird: 'reading-chart', notes: 'finch-card-gtm', about: ABOUT.sales },
+  { label: 'Revenue Operations', href: '#revenue', bird: 'giving-presentation', notes: 'finch-card-revenue', about: ABOUT.revenue },
+  { label: 'Deck Builder', href: '#deck', bird: 'reviewing-presentation', notes: 'finch-card-deck', about: ABOUT.deck },
 ];
 
 // The link stretches over the whole box in css, with the notes above it so they can be typed in.
@@ -78,6 +80,10 @@ function homeCard(c) {
 function render() {
   const r = route();
   const root = document.getElementById('root');
+  // The two halves of the site have their own styles; only one set is on at a time.
+  document.getElementById('css-sales').media = r.page === 'revenue' ? 'not all' : 'all';
+  document.getElementById('css-revenue').media = r.page === 'revenue' ? 'all' : 'not all';
+  if (r.page === 'revenue') { renderRevenue(root, r.view); return; }
   if (r.page === 'home') {
     document.title = 'Finch Sales and Revenue Operations Platform Prototype';
     root.innerHTML = `
@@ -117,7 +123,7 @@ function renderShell(root, view) {
         <div class="search"><input type="search" placeholder="Find a person or account" aria-label="Find a person or account" value="${state.search.replace(/"/g, '&quot;')}" /></div>
         <nav class="nav" aria-label="Sales Operations">
           ${Object.entries(VIEWS).map(([key, v]) => `
-            <a href="#/sales/${key}" class="${key === view ? 'active' : ''}" ${key === view ? 'aria-current="page"' : ''}>
+            <a href="#sales-${key}" class="${key === view ? 'active' : ''}" ${key === view ? 'aria-current="page"' : ''}>
               <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>
               <span>${v.label}</span>
             </a>`).join('')}
@@ -159,5 +165,4 @@ export function toast(msg) {
 }
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
-if (!location.hash) location.hash = '#/home';
 render();

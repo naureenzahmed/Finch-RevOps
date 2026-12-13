@@ -1,24 +1,23 @@
-// The bird drawings beside each page's name. base is the path back to the site root.
-export const birdIcon = (name, base = '') => `<img class="bird" src="${base}img/bird-${name}.png" alt="" />`;
+// The bird drawings beside each page's name.
+export const birdIcon = (name) => `<img class="bird" src="img/bird-${name}.png" alt="" />`;
 
 // The top-level pages, offered in the page switcher.
 const PAGES = [
-  { key: 'home', label: 'Home', href: '#/home', bird: 'taking-notes' },
-  { key: 'sales', label: 'Sales Operations', href: '#/sales/queue', bird: 'reading-chart' },
-  { key: 'revenue', label: 'Revenue Operations', href: 'revenue-ops/#/home', bird: 'giving-presentation' },
-  { key: 'deck', label: 'Deck Builder', href: '#/deck', bird: 'reviewing-presentation' },
+  { key: 'home', label: 'Home', href: '#home', bird: 'taking-notes' },
+  { key: 'sales', label: 'Sales Operations', href: '#sales-queue', bird: 'reading-chart' },
+  { key: 'revenue', label: 'Revenue Operations', href: '#revenue', bird: 'giving-presentation' },
+  { key: 'deck', label: 'Deck Builder', href: '#deck', bird: 'reviewing-presentation' },
 ];
 
 // The Finch logo for the top left corner of every page. It always leads to the home page.
-export function siteLogo(base = '') {
-  return `<a class="site-logo" href="${base}#/home"><img src="${base}img/finch-logo.jpg" width="399" height="86" alt="Finch home" /></a>`;
+export function siteLogo() {
+  return `<a class="site-logo" href="#home"><img src="img/finch-logo.jpg" width="399" height="86" alt="Finch home" /></a>`;
 }
 
 // A dropdown that names the current page and lists the others to jump to.
-// base is the path back to the site root, for pages that live in their own folder.
-export function pageSwitcher(current, base = '') {
+export function pageSwitcher(current) {
   const cur = PAGES.find((p) => p.key === current);
-  const icon = (p) => `<span class="pg-icon">${birdIcon(p.bird, base)}</span>`;
+  const icon = (p) => `<span class="pg-icon">${birdIcon(p.bird)}</span>`;
   return `
     <div class="switcher">
       <button class="brand switcher-btn" type="button" aria-haspopup="true" aria-expanded="false">
@@ -26,7 +25,7 @@ export function pageSwitcher(current, base = '') {
       </button>
       <div class="switcher-menu" role="menu" hidden>
         ${PAGES.map((p) => `
-          <a role="menuitem" href="${base}${p.href}" class="${p.key === current ? 'active' : ''}" ${p.key === current ? 'aria-current="page"' : ''}>
+          <a role="menuitem" href="${p.href}" class="${p.key === current ? 'active' : ''}" ${p.key === current ? 'aria-current="page"' : ''}>
             ${icon(p)}<span>${p.label}</span>
           </a>`).join('')}
       </div>

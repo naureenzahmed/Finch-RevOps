@@ -8,18 +8,17 @@ import { teamView, bindTeam } from './team.js';
 import { casesView, bindCases } from './cases.js';
 import { siteLogo, pageSwitcher, wireSwitcher } from '../../js/switcher.js';
 import { COMPANIES, STATE_NAMES } from './users-data.js';
-import { setCompanyLookup } from '../../js/companyPanel.js';
 
 // What the company panel shows for a customer or an incoming company.
-setCompanyLookup((name) => {
+export function lookupCustomer(name) {
   const c = CUSTOMERS.find((x) => x.company === name);
-  if (c) return { phone: c.phone, people: [c.champion] };
+  if (c) return { phone: c.phone };
   const n = COMPANIES.find((x) => x.company === name);
-  return n && { place: STATE_NAMES[n.state], people: n.incoming.map((p) => p.name) };
-});
+  return n && { place: STATE_NAMES[n.state] };
+}
 
 // The pages in the side menu, in order. Icon colour comes from --icon in css/site.css.
-const PAGES = {
+export const PAGES = {
   forecasting: {
     label: 'Forecasting & client management',
     icon: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
@@ -46,25 +45,19 @@ const PAGES = {
   },
 };
 
-function route() {
-  const key = location.hash.replace(/^#\/?/, '');
-  return PAGES[key] ? key : 'home';
-}
-
-function render() {
-  const page = route();
-  const root = document.getElementById('root');
+// Drawn by js/app.js, which also handles the address.
+export function renderRevenue(root, page) {
   document.title = page === 'home' ? 'Revenue Operations · Finch RevOps' : `${PAGES[page].label} · Revenue Operations`;
 
   root.innerHTML = `
     <div class="shell">
       <aside class="side">
-        ${siteLogo('../')}
-        ${pageSwitcher('revenue', '../')}
+        ${siteLogo()}
+        ${pageSwitcher('revenue')}
         <button class="btn menu-btn" type="button" aria-expanded="false">Menu</button>
         <nav class="nav" aria-label="Revenue Operations">
           ${Object.entries(PAGES).map(([key, p]) => `
-            <a href="#/${key}" class="${key === page ? 'active' : ''}" ${key === page ? 'aria-current="page"' : ''}>
+            <a href="#revenue-${key}" class="${key === page ? 'active' : ''}" ${key === page ? 'aria-current="page"' : ''}>
               <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.icon}</svg>
               <span>${p.label}</span>
             </a>`).join('')}
@@ -99,7 +92,3 @@ function render() {
     e.currentTarget.setAttribute('aria-expanded', String(open));
   });
 }
-
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
-if (!location.hash) location.hash = '#/home';
-render();

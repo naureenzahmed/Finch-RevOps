@@ -46,9 +46,15 @@ export function matchesSearch(a, search) {
   return a.name.toLowerCase().includes(search) || a.domain.includes(search) || a.people.some((p) => p.name.toLowerCase().includes(search));
 }
 
-export function downloadCsv(filename, header, rows) {
+export async function downloadCsv(filename, header, rows) {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const text = [header.map(esc).join(',')].concat(rows.map((r) => r.map(esc).join(','))).join('\n');
+  // The published page saves files through Claude, which may ask first.
+  if (window.claude?.use) {
+    const downloads = await window.claude.use('downloads');
+    await downloads?.save({ filename, data: new Blob([text], { type: 'text/csv' }) }).catch(() => {});
+    return;
+  }
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
   const link = Object.assign(document.createElement('a'), { href: url, download: filename });
   link.click();

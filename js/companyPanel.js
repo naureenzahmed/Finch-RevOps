@@ -1,9 +1,10 @@
 import { REPS, TODAY, fmtDate } from './data.js';
 import { rng } from './rng.js';
+import { isShared, openStore } from './companyStore.js';
 
 // The company panel. It slides in from the right wherever a company name is clicked, in both
 // Sales Operations and Revenue Operations. Use companyLink() to make a name clickable.
-// Starting details are made up; edits and added activities are kept in this browser only.
+// Starting details are made up. Edits and added activities go to companyStore.js.
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -29,16 +30,37 @@ const PLACES = [
 const TERRITORIES = [...new Set(PLACES.map((p) => p.territory))];
 const COMPETITORS = ['Competitor A', 'Competitor B', 'Competitor C', 'Competitor D'];
 
+// Every company has the first five roles and a few of the rest, listed most senior first.
+const ROLES = ['Head of Legal', 'Lead Attorney', 'Attorney', 'Lawyer', 'Paralegal'];
+const MORE_ROLES = ['Managing Partner', 'General Counsel', 'Associate Attorney', 'Case Manager', 'Legal Assistant', 'Office Manager'];
+const SENIORITY = ['Managing Partner', 'General Counsel', 'Head of Legal', 'Lead Attorney', 'Attorney', 'Lawyer', 'Associate Attorney', 'Case Manager', 'Paralegal', 'Legal Assistant', 'Office Manager'];
+const FIRST_NAMES = ['Alex', 'Avery', 'Blake', 'Cameron', 'Casey', 'Dana', 'Drew', 'Elliot', 'Emerson', 'Finley', 'Harper', 'Hayden', 'Jamie', 'Jordan', 'Kendall', 'Logan', 'Morgan', 'Parker', 'Quinn', 'Reese', 'Riley', 'Robin', 'Rowan', 'Sam', 'Skyler', 'Taylor'];
+
+// Made-up people with only a last initial. Addresses end in .example, which never belongs to anyone.
+const domain = (name) => `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.example`;
+function sampleContacts(name) {
+  const r = rng(`contacts-${name}`);
+  const take = (list) => list.splice(Math.floor(r() * list.length), 1)[0];
+  const names = [...FIRST_NAMES], more = [...MORE_ROLES];
+  const roles = [...ROLES, ...Array.from({ length: 1 + Math.floor(r() * 3) }, () => take(more))];
+  return roles.sort((a, b) => SENIORITY.indexOf(a) - SENIORITY.indexOf(b)).map((role) => {
+    const first = take(names);
+    const initial = 'ABCDEFGHJKLMNPRSTVW'[Math.floor(r() * 19)];
+    return { name: `${first} ${initial}.`, role, email: `${first}.${initial}@${domain(name)}`.toLowerCase() };
+  });
+}
+
 // who is the person at the company, lead the GTM lead.
 const ACTIVITIES = {
-  emailed: { label: 'Emailed', text: ({ who, lead }) => `${lead} emailed ${who || 'a contact'}.` },
-  liked: { label: 'Liked a post on LinkedIn', text: ({ who }) => `${who || 'A contact'} liked one of our posts on LinkedIn.` },
+  emailed: { label: 'Emailed', text: ({ who, lead }) => `${lead} sent ${who} an email.` },
+  liked: { label: 'Liked a post on LinkedIn', text: ({ who }) => `${who} liked one of our posts on LinkedIn.` },
   viewed: { label: 'Viewed our website', text: ({ name }) => `Someone at ${name} viewed our website.` },
-  opened: { label: 'Opened an email', text: ({ who }) => `${who || 'A contact'} opened one of our emails.` },
-  responded: { label: 'Responded to a LinkedIn message', text: ({ who }) => `${who || 'A contact'} responded to a LinkedIn message.` },
+  opened: { label: 'Opened an email', text: ({ who }) => `${who} opened one of our emails.` },
+  responded: { label: 'Responded to a LinkedIn message', text: ({ who }) => `${who} responded to a LinkedIn message.` },
 };
 
-// Each app says what it already knows about a company: { owner, place, phone, people }.
+// Each app says what it already knows about a company: { owner, place, phone, notStarted }.
+// A company nobody has started on has no sample activities, only what people add.
 let lookup = () => ({});
 export function setCompanyLookup(fn) { lookup = fn; }
 
@@ -55,45 +77,51 @@ function sample(name) {
     competitor: pick(COMPETITORS),
     territory: place.territory,
     phone: known.phone || phone,
+    email: `info@${domain(name)}`,
     place: known.place || place.place,
     lead: known.owner || pick(REPS),
   };
-  const activities = Array.from({ length: 5 + Math.floor(r() * 5) }, (_, i) => {
+  const contacts = sampleContacts(name);
+  const activities = Array.from({ length: known.notStarted ? 0 : 5 + Math.floor(r() * 5) }, (_, i) => {
     const d = new Date(TODAY);
     d.setDate(d.getDate() - Math.floor(r() * 180));
     const type = pick(Object.keys(ACTIVITIES));
-    return { id: `s${i}`, type, date: iso(d), note: ACTIVITIES[type].text({ name, lead: about.lead, who: known.people?.length ? pick(known.people) : '' }) };
+    return { id: `s${i}`, type, date: iso(d), note: ACTIVITIES[type].text({ name, lead: about.lead, who: pick(contacts).name }) };
   });
-  return { about, activities };
+  return { about, contacts, activities };
 }
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const showDate = (s) => fmtDate(new Date(`${s}T12:00:00`));
 
-/* ---------- What people have typed ---------- */
-const KEY = 'finch-revops-companies';
-function loadAll() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
-}
-const saved = (name) => ({ about: {}, added: [], ...loadAll()[name] });
-function save(name, data) {
-  try { localStorage.setItem(KEY, JSON.stringify({ ...loadAll(), [name]: data })); return true; } catch { return false; }
-}
-
 /* ---------- The panel ---------- */
 let panel = null;
 let current = null;
+let store = null;
+let data = null; // { about, added, state, names }: what people have typed, shared with the team when published
 let closed = new Set(); // activities folded shut
-const listed = () => [...saved(current.name).added, ...current.activities].sort((a, b) => b.date.localeCompare(a.date));
+let editing = null; // the id of the activity being edited
+let unsaved = {}; // details typed but not stored yet
+let pause;
+
+const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+const listed = () => [...data.added.filter((a) => ACTIVITIES[a.type] && isDate(a.date)).map((a) => ({ ...a, mine: true })), ...current.activities]
+  .sort((a, b) => b.date.localeCompare(a.date));
+const INTRO = {
+  loading: 'Sample data. Loading your team’s changes…',
+  ready: isShared ? 'Sample data. Changes here are shared with your team.' : 'Sample data. Changes are saved in this browser only.',
+  readonly: 'Sample data. You can see your team’s changes but not make any.',
+  offline: 'Sample data. Your team’s changes can’t be reached right now, so nothing can be saved.',
+};
 
 function panelHtml() {
-  const about = { ...current.about, ...saved(current.name).about };
+  const about = current.about;
   const field = (key, label, attrs = '') => `
         <label class="ci-field"><span>${label}</span><input name="${key}" value="${esc(about[key])}" maxlength="80" autocomplete="off" ${attrs} /></label>`;
   const options = (id, list) => `<datalist id="${id}">${list.map((x) => `<option value="${x}"></option>`).join('')}</datalist>`;
   return `
     <header class="ci-head">
-      <div><h2 id="ci-title">${esc(current.name)}</h2><p>Sample data. Your changes are saved in this browser.</p></div>
+      <div><h2 id="ci-title">${esc(current.name)}</h2><p class="ci-intro" aria-live="polite"></p></div>
       <button class="ci-close" type="button" aria-label="Close">×</button>
     </header>
 
@@ -103,11 +131,19 @@ function panelHtml() {
         ${field('competitor', 'Competitor tool they use', 'list="ci-competitors" placeholder="Add a tool"')}
         ${field('territory', 'Territory', 'list="ci-territories"')}
         ${field('phone', 'Phone number', 'type="tel"')}
+        ${field('email', 'Email', 'type="email"')}
         ${field('place', 'Country or state', 'list="ci-places"')}
         <label class="ci-field"><span>Assigned GTM lead</span>
           <select name="lead">${REPS.map((x) => `<option ${x === about.lead ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
         ${options('ci-competitors', COMPETITORS)}${options('ci-territories', TERRITORIES)}${options('ci-places', PLACES.map((p) => p.place))}
       </form>
+    </section>
+
+    <section class="ci-section" aria-labelledby="ci-people">
+      <h3 id="ci-people">Contact List</h3>
+      <ul class="ci-contacts">
+        ${current.contacts.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.role)}</span><span>${esc(c.email)}</span></li>`).join('')}
+      </ul>
     </section>
 
     <section class="ci-section" aria-labelledby="ci-recent">
@@ -121,36 +157,105 @@ function panelHtml() {
           <select name="type">${Object.entries(ACTIVITIES).map(([k, a]) => `<option value="${k}">${a.label}</option>`).join('')}</select></label>
         <label class="ci-field"><span>Date</span><input name="date" type="date" required max="${iso(new Date())}" value="${iso(new Date())}" /></label>
         <label class="ci-field ci-wide"><span>Notes (optional)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+        <p class="ci-error ci-wide" role="alert" hidden></p>
         <div class="ci-buttons ci-wide"><button class="btn ci-main" type="submit">Save</button><button class="btn" type="button" data-ci="cancel">Cancel</button></div>
       </form>
       <div class="ci-list"></div>
     </section>`;
 }
 
+// Who added or last changed an activity, when names are known.
+function credit(a) {
+  const by = data.names?.[a.by], edited = data.names?.[a.editedBy];
+  return [by && `Added by ${by}`, edited && `${by ? 'edited' : 'Edited'} by ${edited}`].filter(Boolean).join(', ');
+}
+
 function drawActivities() {
-  panel.querySelector('.ci-list').innerHTML = listed().map((a) => `
-    <details data-id="${a.id}" ${closed.has(a.id) ? '' : 'open'}>
+  const list = panel.querySelector('.ci-list');
+  // A teammate's change can arrive while someone is tabbing through the list.
+  const at = list.contains(document.activeElement) ? document.activeElement : null;
+  const back = at && { id: at.closest('[data-id]')?.dataset.id, sel: at.dataset.ci ? `[data-ci="${at.dataset.ci}"]` : 'summary' };
+  const can = data.state === 'ready';
+  const shown = listed();
+  list.innerHTML = !shown.length ? `<p class="ci-empty">No activities yet.</p>` : shown.map((a) => `
+    <details data-id="${esc(a.id)}" ${closed.has(a.id) ? '' : 'open'}>
       <summary><span class="ci-caret" aria-hidden="true">▶</span><b>${ACTIVITIES[a.type].label}</b><time datetime="${a.date}">${showDate(a.date)}</time></summary>
-      <div class="ci-detail"><p>${esc(a.note) || 'No notes added.'}</p>${a.mine ? `<button type="button" class="ci-remove" data-remove="${a.id}">Remove</button>` : ''}</div>
+      <div class="ci-detail">
+        <div><p>${esc(a.note) || 'No notes added.'}</p>${a.mine && credit(a) ? `<small>${esc(credit(a))}</small>` : ''}</div>
+        ${a.mine && can ? '<span class="ci-tools"><button type="button" data-ci="edit">Edit</button><button type="button" data-ci="remove">Remove</button></span>' : ''}
+      </div>
     </details>`).join('');
+  if (back) [...list.querySelectorAll('[data-id]')].find((d) => d.dataset.id === back.id)?.querySelector(back.sel)?.focus();
   labelFold();
 }
 
 function labelFold() {
-  panel.querySelector('[data-ci="fold"]').textContent = listed().some((a) => !closed.has(a.id)) ? 'Collapse All' : 'Expand All';
+  const fold = panel.querySelector('[data-ci="fold"]');
+  const shown = listed();
+  fold.hidden = !shown.length;
+  fold.textContent = shown.some((a) => !closed.has(a.id)) ? 'Collapse All' : 'Expand All';
 }
 
-function status(ok) {
-  panel.querySelector('.ci-status').textContent = ok ? 'Saved' : 'Not saved: browser storage is off';
+// Show the latest from the store, leaving alone whatever is being typed right now.
+function refresh(next) {
+  data = next;
+  panel.querySelector('.ci-intro').textContent = INTRO[data.state];
+  const off = data.state !== 'ready';
+  [...panel.querySelector('.ci-about').elements].forEach((f) => {
+    f.disabled = off;
+    const value = data.about[f.name] ?? current.about[f.name];
+    if (f.name in unsaved || f === document.activeElement || f.value === String(value)) return;
+    f.value = value;
+  });
+  panel.querySelector('[data-ci="add"]').disabled = off;
+  drawActivities();
 }
 
-function showAdd(open) {
+const status = (text) => { panel.querySelector('.ci-status').textContent = text; };
+
+// Store typed details once there is a pause, on the company they were typed for.
+async function saveDetails() {
+  clearTimeout(pause);
+  if (!Object.keys(unsaved).length) return;
+  const patch = unsaved, to = store;
+  if (!to) return;
+  unsaved = {};
+  try {
+    await to.saveAbout(patch);
+    if (to === store) status('Saved');
+  } catch {
+    if (to !== store) return;
+    unsaved = { ...patch, ...unsaved };
+    status('Not saved. Change it again to retry.');
+  }
+}
+
+// The same form adds an activity, or edits the one passed in.
+function showForm(open, activity = null) {
   const form = panel.querySelector('.ci-add');
+  const add = panel.querySelector('[data-ci="add"]');
+  form.reset();
   form.hidden = !open;
-  const btn = panel.querySelector('[data-ci="add"]');
-  btn.setAttribute('aria-expanded', String(open));
-  if (open) form.elements.type.focus();
-  else { form.reset(); btn.focus(); }
+  form.querySelector('.ci-error').hidden = true;
+  editing = activity?.id ?? null;
+  form.querySelector('[type="submit"]').textContent = editing ? 'Save changes' : 'Save';
+  add.setAttribute('aria-expanded', String(open));
+  if (!open) { add.focus(); return; }
+  if (activity) ['type', 'date', 'note'].forEach((k) => { form.elements[k].value = activity[k] ?? ''; });
+  form.elements.type.focus();
+  form.scrollIntoView({ block: 'nearest' });
+}
+
+// Store the last edit and stop listening. Safe to call more than once.
+function finish() {
+  if (!store) return;
+  saveDetails();
+  store.close();
+  store = null;
+}
+function closePanel() {
+  finish();
+  panel.close();
 }
 
 function build() {
@@ -160,24 +265,33 @@ function build() {
   document.body.appendChild(panel);
 
   // A press that starts on the backdrop closes it; dragging out of a field does not.
-  panel.addEventListener('mousedown', (e) => { if (e.target === panel) panel.close(); });
+  panel.addEventListener('mousedown', (e) => { if (e.target === panel) closePanel(); });
 
-  panel.addEventListener('click', (e) => {
-    if (e.target.closest('.ci-close')) { panel.close(); return; }
-    const act = e.target.closest('[data-ci]')?.dataset.ci;
-    if (act === 'add') showAdd(panel.querySelector('.ci-add').hidden);
-    if (act === 'cancel') showAdd(false);
-    if (act === 'fold') {
-      const ids = listed().map((a) => a.id);
-      closed = ids.some((id) => !closed.has(id)) ? new Set(ids) : new Set();
-      drawActivities();
-    }
-    const remove = e.target.closest('[data-remove]');
-    if (remove) {
-      const mine = saved(current.name);
-      save(current.name, { ...mine, added: mine.added.filter((a) => a.id !== remove.dataset.remove) });
-      drawActivities();
-      panel.querySelector('[data-ci="add"]').focus();
+  panel.addEventListener('click', async (e) => {
+    if (e.target.closest('.ci-close')) { closePanel(); return; }
+    const btn = e.target.closest('[data-ci]');
+    if (!btn) return;
+    const id = btn.closest('[data-id]')?.dataset.id;
+    switch (btn.dataset.ci) {
+      case 'add': showForm(panel.querySelector('.ci-add').hidden || editing !== null); break;
+      case 'cancel': showForm(false); break;
+      case 'edit': showForm(true, data.added.find((a) => a.id === id)); break;
+      case 'fold': {
+        const ids = listed().map((a) => a.id);
+        closed = ids.some((x) => !closed.has(x)) ? new Set(ids) : new Set();
+        drawActivities();
+        break;
+      }
+      case 'remove':
+        btn.disabled = true;
+        try {
+          await store.remove(id);
+          if (editing === id) showForm(false);
+          else panel.querySelector('[data-ci="add"]').focus();
+          status('');
+        } catch { btn.disabled = false; btn.textContent = 'Not removed, try again'; }
+        break;
+      default:
     }
   });
 
@@ -191,36 +305,57 @@ function build() {
 
   panel.addEventListener('input', (e) => {
     if (!e.target.closest('.ci-about')) return;
-    const mine = saved(current.name);
-    status(save(current.name, { ...mine, about: { ...mine.about, [e.target.name]: e.target.value } }));
+    unsaved[e.target.name] = e.target.value;
+    status('Saving…');
+    clearTimeout(pause);
+    pause = setTimeout(saveDetails, 600);
   });
 
-  panel.addEventListener('submit', (e) => {
+  panel.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!e.target.matches('.ci-add')) return;
-    const f = new FormData(e.target);
-    const mine = saved(current.name);
-    const ok = save(current.name, { ...mine, added: [...mine.added, { id: `m${Date.now()}`, type: f.get('type'), date: f.get('date'), note: f.get('note').trim(), mine: true }] });
-    status(ok);
-    if (!ok) return;
-    showAdd(false);
-    drawActivities();
+    const form = e.target;
+    if (!form.matches('.ci-add')) return;
+    const f = new FormData(form);
+    const activity = { type: f.get('type'), date: f.get('date'), note: f.get('note').trim() };
+    const btn = form.querySelector('[type="submit"]');
+    const to = store;
+    btn.disabled = true;
+    try {
+      await (editing ? to.edit(editing, activity) : to.add(activity));
+      if (to === store) showForm(false);
+    } catch {
+      if (to !== store) return;
+      const error = form.querySelector('.ci-error');
+      error.textContent = editing && !data.added.some((a) => a.id === editing)
+        ? 'A teammate removed this activity, so it can’t be changed.'
+        : 'This wasn’t saved. Please try again.';
+      error.hidden = false;
+    } finally { btn.disabled = false; }
   });
+
+  // Covers the Escape key. The event can arrive late, after the panel has been opened again.
+  panel.addEventListener('close', () => { if (!panel.open) finish(); });
 }
 
 export function openCompany(name) {
   if (!panel) build();
+  if (panel.open) return;
+  finish();
   current = { name, ...sample(name) };
   closed = new Set();
+  editing = null;
+  unsaved = {};
+  data = { about: {}, added: [], state: 'loading' };
   panel.innerHTML = panelHtml();
-  drawActivities();
   panel.showModal();
   panel.scrollTop = 0;
   panel.querySelector('.ci-close').focus();
+  refresh(data);
+  store = openStore(name, refresh);
 }
 
 document.addEventListener('click', (e) => {
   const link = e.target.closest('[data-company]');
   if (link) openCompany(link.dataset.company);
 });
-window.addEventListener('hashchange', () => { if (panel?.open) panel.close(); });
+window.addEventListener('hashchange', () => { if (panel?.open) closePanel(); });
