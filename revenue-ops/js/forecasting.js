@@ -237,7 +237,7 @@ function bodyHtml(snap) {
 
 export function forecastingView() {
   const now = new Date();
-  period = createPeriod({ storeKey: 'finch-revops-forecasting-period', today: isoLocal(now), first: `${now.getFullYear() - 2}-01-01`, start: 'ytd', yearBefore: true });
+  period = createPeriod({ storeKey: 'finch-revops-forecasting-period', today: isoLocal(now), first: `${now.getFullYear() - 2}-01-01`, start: 'ytd', allYears: true });
   return `
     <section class="card rev-card">
       <div class="rev-top">
