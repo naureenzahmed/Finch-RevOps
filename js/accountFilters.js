@@ -1,10 +1,10 @@
-import { INDUSTRY_NAMES, SIZES, STAGES, REPS, committee } from './data.js';
+import { AREA_NAMES, OFFERINGS, SIZES, STAGES, REPS, committee, fitOf } from './data.js';
 import { STATUSES, statusOf } from './accountStatus.js';
 import { activityText, historyShort, matchesSearch, downloadCsv } from './shared.js';
 
 // The row of filters above a list of accounts, on the Accounts page, which keeps
 // its own copy of NO_FILTERS with what is picked.
-export const NO_FILTERS = { industry: '', size: '', stage: '', status: '', owner: '', coverage: '', engagement: '', q: '' };
+export const NO_FILTERS = { area: '', offering: '', size: '', stage: '', status: '', owner: '', coverage: '', engagement: '', q: '' };
 const COVERAGE = { full: 'Full committee', gap: 'Has a gap', nodm: 'No decision maker' };
 const ENGAGEMENT = { active: 'Active in 30 days', quiet: 'No recent activity' };
 
@@ -13,7 +13,8 @@ export const isFiltered = (f) => Object.keys(NO_FILTERS).some((k) => f[k].trim()
 // mem is what this browser remembers, which includes the statuses picked.
 export function matchesFilters(a, f, mem) {
   const c = committee(a);
-  return (!f.industry || a.industry === f.industry)
+  return (!f.area || a.area === f.area)
+    && (!f.offering || a.offering === f.offering)
     && (!f.size || a.size === f.size)
     && (!f.stage || a.stage === f.stage)
     && (!f.status || statusOf(a, mem) === (f.status === 'none' ? '' : f.status))
@@ -36,7 +37,8 @@ export function filterBar(f, { owners = true } = {}) {
   const pairs = (arr) => arr.map((v) => [v, v]);
   return `
     <div class="filters" style="margin-top:22px">
-      ${sel('industry', 'All industries', pairs(INDUSTRY_NAMES))}
+      ${sel('area', 'All practice areas', pairs(AREA_NAMES))}
+      ${sel('offering', 'All offerings', Object.entries(OFFERINGS).map(([k, o]) => [k, o.name]))}
       ${sel('size', 'All sizes', pairs(SIZES))}
       ${sel('stage', 'All stages', pairs(STAGES))}
       ${sel('status', 'All statuses', [...pairs(STATUSES), ['none', 'No status']])}
@@ -64,8 +66,8 @@ export function bindFilters(el, f, { onChange, rows, filename, mem }) {
     again.setSelectionRange(again.value.length, again.value.length);
   });
   el.querySelector('[data-export]').addEventListener('click', () => downloadCsv(filename,
-    ['Company', 'Domain', 'Industry', 'Size', 'Stage', 'Status', 'Points', 'Top signal', 'Committee', 'Owner', 'History'],
-    rows.map((a) => [a.name, a.domain, a.industry, a.size, a.stage, statusOf(a, mem), a.points, activityText(a) || '',
+    ['Law firm', 'Domain', 'Practice area', 'Best fit', 'Size', 'Stage', 'Status', 'Points', 'Top signal', 'Committee', 'Owner', 'History'],
+    rows.map((a) => [a.name, a.domain, a.area, fitOf(a).name, a.size, a.stage, statusOf(a, mem), a.points, activityText(a) || '',
       committee(a).map((r) => `${r.short}:${r.state}`).join(' '), a.owner,
       a.history ? `${historyShort(a.history)}, ${a.history.furthest}` : ''])));
 }

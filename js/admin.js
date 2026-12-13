@@ -19,9 +19,9 @@ function quality() {
     { issue: 'No usable employee count, so it is counted as 1–10', rows: pick(ACCOUNTS, 13).map((a) => [a.name, a.domain]) },
     { issue: 'Contact’s job title is a placeholder, such as “null” or “other”', rows: pick(CONTACTS, 41).map((c) => [c.name, c.company]) },
     { issue: 'No HubSpot owner', rows: pick(ACCOUNTS, 47).map((a) => [a.name, a.domain]) },
-    { issue: 'No usable industry in any of the sources', rows: pick(ACCOUNTS, 89).map((a) => [a.name, a.domain]) },
+    { issue: 'No usable practice area in any of the sources', rows: pick(ACCOUNTS, 89).map((a) => [a.name, a.domain]) },
     { issue: 'No domain', rows: pick(ACCOUNTS, 500).map((a) => [a.name, '']) },
-    { issue: 'Domain is a personal email provider, so it cannot be matched to a company', rows: pick(ACCOUNTS, 700).map((a) => [a.name, a.domain]) },
+    { issue: 'Domain is a personal email provider, so it cannot be matched to a law firm', rows: pick(ACCOUNTS, 700).map((a) => [a.name, a.domain]) },
   ];
 }
 

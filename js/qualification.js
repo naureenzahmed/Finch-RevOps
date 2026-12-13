@@ -1,23 +1,23 @@
-import { DEALS, BANT, DEAL_STAGES, REPS, ME, INDUSTRY_NAMES } from './data.js';
-import { companySample, stateName } from './companyPanel.js';
+import { DEALS, BANT, DEAL_STAGES, REPS, ME, AREA_NAMES } from './data.js';
+import { companySample } from './companyPanel.js';
 
 const PIPELINES = { live: 'Live pipeline', won: 'Closed won', lost: 'Closed lost', all: 'All deals' };
 const REACHED = { '': 'Any stage', Scoping: 'Scoping or later', Pricing: 'Pricing or later', Legal: 'Legal' };
 const SMALL = 10; // Below this many deals, show counts instead of a percentage.
 
-const ui = { pipeline: 'live', book: 'everyone', industry: '', reached: '' };
+const ui = { pipeline: 'live', book: 'everyone', area: '', reached: '' };
 
-// Where a company is, as its company panel shows it.
+// Where a firm is, as its panel shows it.
 const places = new Map();
 function stateOf(name) {
-  if (!places.has(name)) places.set(name, stateName(companySample(name).about.place));
+  if (!places.has(name)) places.set(name, companySample(name).about.place);
   return places.get(name);
 }
 
 function deals(search) {
   return DEALS.filter((d) => (ui.pipeline === 'all' || d.pipeline === ui.pipeline)
     && (ui.book === 'everyone' || d.rep === ME)
-    && (!ui.industry || d.industry === ui.industry)
+    && (!ui.area || d.area === ui.area)
     && (!ui.reached || DEAL_STAGES.indexOf(d.reached) >= DEAL_STAGES.indexOf(ui.reached))
     && (!search || d.name.toLowerCase().includes(search) || d.rep.toLowerCase().includes(search)));
 }
@@ -69,7 +69,7 @@ export function renderQualification(el, { search }) {
     <div class="q-filters">
       ${sel('pipeline', 'Deals', PIPELINES)}
       ${sel('book', 'Book', { everyone: 'Everyone', mine: 'My deals' })}
-      ${sel('industry', 'Industry', { '': 'All industries', ...Object.fromEntries(INDUSTRY_NAMES.map((n) => [n, n])) })}
+      ${sel('area', 'Practice area', { '': 'All practice areas', ...Object.fromEntries(AREA_NAMES.map((n) => [n, n])) })}
       ${sel('reached', 'Reached', REACHED)}
     </div>
 

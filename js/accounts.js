@@ -1,4 +1,4 @@
-import { ACCOUNTS, ACCOUNT_BY_ID, ME, bestContact, committee } from './data.js';
+import { ACCOUNTS, ACCOUNT_BY_ID, ME, bestContact, committee, fitOf } from './data.js';
 import { load, save } from './store.js';
 import { STAGE_RANK, stageHtml, activityText, historyHtml, companyCell, matchesSearch } from './shared.js';
 import { STATUSES, statusOf } from './accountStatus.js';
@@ -21,20 +21,9 @@ const ROLE_NAMES = { dm: 'Decision Maker', buyer: 'Buyer', inf: 'Influencer' };
 const roleKey = (p) => p.slotId.split('-').pop();
 
 const coverage = (a) => committee(a).filter((r) => r.state !== 'gap').length;
-// This page shows best contacts with titles from a personal injury law office, by their role in
-// the decision. The same person always gets the same one.
-const LAW_TITLES = {
-  dm: ['Managing Partner', 'Founding Partner', 'Head of Litigation', 'Lead Trial Attorney', 'Director of Operations', 'Senior Partner'],
-  buyer: ['Law Firm Administrator', 'Litigation Manager', 'Intake Manager', 'Case Management Director', 'Pre-Litigation Manager'],
-  inf: ['Personal Injury Attorney', 'Senior Paralegal', 'Case Manager', 'Legal Assistant', 'Demand Writer', 'Medical Records Specialist'],
-};
-const lawTitle = (p) => {
-  const titles = LAW_TITLES[roleKey(p)];
-  return titles[Number(p.id.slice(1)) % titles.length];
-};
 
-// How this page shows a person: a made-up name and a law office title.
-const shown = (p) => ({ ...p, name: anonName(p.id), title: lawTitle(p) });
+// How this page shows a person: a made-up name with their job title.
+const shown = (p) => ({ ...p, name: anonName(p.id) });
 
 // Whoever fills a role, a direct match before a fallback, or undefined when it is empty.
 const memberFor = (a, key) => a.people.filter((p) => roleKey(p) === key).sort((x, y) => x.fallback - y.fallback)[0];
@@ -51,16 +40,17 @@ const warm = (a) => a.stage !== 'Unaware';
 const cold = (a) => !warm(a);
 
 // Every list on this page uses the same table.
-// All Accounts also has the industry, size and owner, since those differ from one account to the next.
+// All Accounts also has the practice area, size and owner, since those differ from one account to the next.
 const accountTable = (accounts, mem, none) => `
           <table class="data">
-            <thead><tr><th>Company</th>${ui.book === 'all' ? '<th>Industry</th><th>Size</th><th>Owner</th>' : ''}<th>Stage</th><th>Status</th><th>Why now</th><th>Best contact</th><th>Buying Committee</th><th>History</th><th>Enrollment</th></tr></thead>
+            <thead><tr><th>Law firm</th>${ui.book === 'all' ? '<th>Practice area</th><th>Size</th><th>Owner</th>' : ''}<th>Best fit</th><th>Stage</th><th>Status</th><th>Why now</th><th>Best contact</th><th>Buying Committee</th><th>History</th><th>Enrollment</th></tr></thead>
             <tbody>
               ${accounts.map((a) => {
                 const p = shown(bestContact(a));
                 return `<tr>
                   <td>${companyCell(a)}</td>
-                  ${ui.book === 'all' ? `<td>${a.industry}</td><td class="nowrap">${a.size}</td><td class="nowrap">${a.owner}</td>` : ''}
+                  ${ui.book === 'all' ? `<td>${a.area}</td><td class="nowrap">${a.size}</td><td class="nowrap">${a.owner}</td>` : ''}
+                  <td><span title="${fitOf(a).why}">${fitOf(a).name}</span></td>
                   <td>${stageHtml(a)}</td>
                   <td>${statusSelect(a, mem)}</td>
                   <td class="muted">${activityText(a) || 'None yet'}</td>
@@ -69,7 +59,7 @@ const accountTable = (accounts, mem, none) => `
                   <td>${historyHtml(a)}</td>
                   <td><div class="actions">${actionsHtml(a, p, mem, { small: true })}</div></td>
                 </tr>`;
-              }).join('') || `<tr><td colspan="${ui.book === 'all' ? 11 : 8}" class="empty-row">${none}</td></tr>`}
+              }).join('') || `<tr><td colspan="${ui.book === 'all' ? 12 : 9}" class="empty-row">${none}</td></tr>`}
             </tbody>
           </table>`;
 

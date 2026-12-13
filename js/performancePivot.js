@@ -1,4 +1,4 @@
-import { ACCOUNTS, REPS, TODAY, isoDate } from './data.js';
+import { ACCOUNTS, OFFERING_NAMES, REPS, TODAY, fitOf, isoDate } from './data.js';
 import { rng } from './rng.js';
 import { load } from './store.js';
 import { STATUSES, ODDS, statusOf } from './accountStatus.js';
@@ -127,13 +127,13 @@ function between(rows, [from, to], mem) {
   const end = dayNumber(to);
   const sizes = companies();
   return rows.map(({ account, lead, events }, i) => {
-    const row = { lead, ...Object.fromEntries([...Object.keys(BANDS), ...Object.keys(VALUES)].map((k) => [k, 0])) };
+    const row = { lead, offering: fitOf(account).name, ...Object.fromEntries([...Object.keys(BANDS), ...Object.keys(VALUES)].map((k) => [k, 0])) };
     for (const e of events) if (e.day >= start && e.day <= end) row[e.what] += 1;
     for (const k of Object.keys(BANDS)) row[`${k}Band`] = bandOf(k, row[k]);
     const status = statusOf(account, mem);
     row.status = status || NO_STATUS;
     for (const s of STATUSES) row[s] = s === status ? 1 : 0;
-    // Everyone at the company as a user, times the chance of a sale. Left out where there is no status.
+    // Everyone at the firm as a user, times the chance of a sale. Left out where there is no status.
     row.expected = status ? Math.round(sizes[i].employees * PRICE * ODDS[status]) : null;
     return row;
   });
@@ -186,6 +186,7 @@ export function createPerformancePivot(booked) {
     dimensions: {
       ...Object.fromEntries(Object.entries(BANDS).map(([k, b]) => [`${k}Band`, { label: b.label, order: b.bands.map(([name]) => name) }])),
       status: { label: 'Status', order: [...STATUSES, NO_STATUS] },
+      offering: { label: 'Best-fit offering', order: OFFERING_NAMES },
       lead: { label: 'GTM lead', order: REPS },
     },
     measures: {
@@ -199,7 +200,7 @@ export function createPerformancePivot(booked) {
     totalsChoice: false,
     noun: 'accounts',
     intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and GTM lead',
-    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year at $200 per user per month, with everyone at the company as a user, multiplied by the chance of a sale: ' + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
+    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year at $200 per user per month, with everyone at the law firm as a user, multiplied by the chance of a sale: ' + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });

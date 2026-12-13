@@ -1,4 +1,4 @@
-import { ACCOUNTS, REPS, TODAY, isoDate } from './data.js';
+import { ACCOUNTS, REPS, TODAY, isoDate, firmName } from './data.js';
 import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
 import { rng } from './rng.js';
@@ -185,7 +185,7 @@ export function renderPerformance(el) {
 
   const met = MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, values: peopleMet(ui.book, i) }));
   bandChart(el.querySelector('[data-met]'), met, SEATS, 'People met per month by influence', (mi, si) => downloadCsv(`people-met-${MONTHS[mi].toLowerCase()}-${SEATS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
-    ['Person', 'Company', 'Seat', 'Month'], metPeople(ui.book, mi, si).map((p) => [p.name, p.company, SEATS[si].name, `${MONTHS[mi]} 2026`])));
+    ['Person', 'Law firm', 'Seat', 'Month'], metPeople(ui.book, mi, si).map((p) => [p.name, p.company, SEATS[si].name, `${MONTHS[mi]} 2026`])));
   drawDiscovery(el);
   drawTeam(el);
   teamPeriod.bind(el.querySelector('.pf-team'), () => drawTeam(el));
@@ -320,7 +320,7 @@ function deals(book, mi) {
   return discovery(book, mi).flatMap((n, si) => Array.from({ length: n }, (_, k) => {
     let x = r() * all;
     const source = EARNED_BY.find((s) => (x -= EARNED[s] || 1) < 0) || EARNED_BY[0];
-    return { company: `Company ${((mi * 97 + si * 31 + k * 13) % 1500) + 1}`, si, k, source };
+    return { company: firmName(((mi * 97 + si * 31 + k * 13) % 1500) + 1), si, k, source };
   }));
 }
 

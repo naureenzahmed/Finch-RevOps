@@ -54,7 +54,7 @@ const option = (name, value, label, desc) => `
 
 /* ---------- Email and LinkedIn campaigns ---------- */
 
-// Three campaigns that fit: by the person's role, by what the account is doing, and by industry.
+// Three campaigns that fit: by the person's role, by what the account is doing, and by practice area.
 function campaignsFor(a, p, channel) {
   const slot = slotById(p.slotId);
   const situation = {
@@ -66,18 +66,18 @@ function campaignsFor(a, p, channel) {
   return [
     { name: channel === 'email' ? slot.email : slot.linkedin, why: `Matches their role: ${slot.label.toLowerCase()}` },
     { name: `${situation.name} ${suffix}`, why: situation.why },
-    { name: `${a.industry} ${suffix}`, why: `Matches their industry: ${a.industry.toLowerCase()}` },
+    { name: `${a.area} ${suffix}`, why: `Matches their practice area: ${a.area.toLowerCase()}` },
   ];
 }
 
 const CHANNELS = {
   linkedin: {
     title: 'HeyReach',
-    note: "This will lead you to the HeyReach campaign that this company is linked to. Here are three HeyReach campaigns currently running that fit your prospect's situation. Select the campaign, then click Continue to have them enrolled. All changes will be auto-updated on HubSpot.",
+    note: "This will lead you to the HeyReach campaign that this law firm is linked to. Here are three HeyReach campaigns currently running that fit your prospect's situation. Select the campaign, then click Continue to have them enrolled. All changes will be auto-updated on HubSpot.",
   },
   email: {
     title: 'Email Campaign',
-    note: "Here are the email sequences you can enroll this company in. These are three email campaigns currently running that fit your prospect's situation. Select the campaign, then click Continue to have them enrolled. All changes will be auto-updated on HubSpot.",
+    note: "Here are the email sequences you can enroll this law firm in. These are three email campaigns currently running that fit your prospect's situation. Select the campaign, then click Continue to have them enrolled. All changes will be auto-updated on HubSpot.",
   },
 };
 
@@ -208,7 +208,7 @@ export function openCall(a, p, onContinue) {
     title: 'Call',
     who: `${p.name}, ${p.title} · ${a.name}`,
     body: `
-      <p class="q-note">You will be cold calling this company. Choose how to call from the following options. When you click Continue, we will pull the call information from your Granola or Sybill.</p>
+      <p class="q-note">You will be cold calling this law firm. Choose how to call from the following options. When you click Continue, we will pull the call information from your Granola or Sybill.</p>
       <fieldset class="q-options"><legend class="sr">Call from</legend>
         ${option('from', 'your personal number', 'Your personal number')}
         ${option('from', 'a Nooks online number', 'Nooks online number')}

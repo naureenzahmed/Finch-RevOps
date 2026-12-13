@@ -1,4 +1,4 @@
-import { ACCOUNTS, ACCOUNT_BY_ID, ME, isoDate } from './data.js';
+import { ACCOUNTS, ACCOUNT_BY_ID, ME, OFFERINGS, fitOf, isoDate } from './data.js';
 import { load, save } from './store.js';
 import { companyLink } from './companyPanel.js';
 import { openPoints } from './queueDialogs.js';
@@ -15,14 +15,14 @@ const SECTIONS = [
 ];
 const PAGE = 10;
 
-const ui = { book: 'mine', shown: {} };
+const ui = { book: 'mine', offering: '', shown: {} };
 
 // The person to reach at an account. This list shows a stand-in name with their real job title.
 const leadOf = (a) => ({ ...a.people[0], name: 'Lead name' });
 
 export function renderQueue(el, { search, toast }) {
   const mem = load();
-  const inBook = ACCOUNTS.filter((a) => ui.book === 'all' || a.owner === ME);
+  const inBook = ACCOUNTS.filter((a) => (ui.book === 'all' || a.owner === ME) && (!ui.offering || a.offering === ui.offering));
   const matches = inBook.filter((a) => !search
     || a.name.toLowerCase().includes(search)
     || a.people.some((p) => p.name.toLowerCase().includes(search)));
@@ -40,6 +40,10 @@ export function renderQueue(el, { search, toast }) {
       <button type="button" data-book="mine" class="${ui.book === 'mine' ? 'on' : ''}" aria-pressed="${ui.book === 'mine'}">My book</button>
       <button type="button" data-book="all" class="${ui.book === 'all' ? 'on' : ''}" aria-pressed="${ui.book === 'all'}">All accounts</button>
     </div>
+    <select class="select small-sq" data-offering aria-label="Offering">
+      <option value="">All offerings</option>
+      ${Object.entries(OFFERINGS).map(([k, o]) => `<option value="${k}" ${ui.offering === k ? 'selected' : ''}>${o.name}</option>`).join('')}
+    </select>
     <div class="progress" title="${doneCount} of ${inBook.length} accounts done today"><span style="width:${inBook.length ? (doneCount / inBook.length) * 100 : 0}%"></span></div>
     <div class="summary"><b>${intent} showing intent</b> · ${moved} moved · ${toSequence} people still to sequence · out of ${people.toLocaleString()} in ${ui.book === 'mine' ? 'your book' : 'all accounts'}</div>
     ${search && !matches.length ? '<div class="empty-view">Nothing in this view matches your search.</div>' : ''}
@@ -54,6 +58,12 @@ export function renderQueue(el, { search, toast }) {
     ui.shown = {};
     redraw();
   }));
+  el.querySelector('[data-offering]').addEventListener('change', (e) => {
+    ui.offering = e.target.value;
+    ui.shown = {};
+    redraw();
+    el.querySelector('[data-offering]').focus();
+  });
   el.querySelectorAll('[data-more]').forEach((b) => b.addEventListener('click', () => {
     ui.shown[b.dataset.more] = (ui.shown[b.dataset.more] || PAGE) + PAGE;
     redraw();
@@ -117,10 +127,10 @@ function card(a, i, mem) {
         <span class="num">${i + 1}</span>
         ${companyLink(a.name, 'acct')}
         ${SHARE}
-        <span class="meta">${a.industry} · ${a.size}</span>
+        <span class="meta">${a.area} · ${a.size} people</span>
         <span class="right">${right}</span>
       </div>
-      <div class="qbody">${body(a)}</div>
+      <div class="qbody">${body(a)}<p><b>Best fit: ${fitOf(a).name}.</b> ${fitOf(a).why}</p></div>
       ${chips ? `<div class="chips">${chips}</div>` : ''}
       <div class="person">
         <span class="who">${p.name}, <span>${p.title}</span> ${p.linkedin ? LINKEDIN : ''} ${SHARE}</span>

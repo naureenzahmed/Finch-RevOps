@@ -27,17 +27,15 @@ const PLACES = [
   { place: 'Virginia', territory: 'South', codes: ['757'] },
   { place: 'New York', territory: 'Northeast', codes: ['718', '212'] },
   { place: 'Massachusetts', territory: 'Northeast', codes: ['617'] },
-  { place: 'Canada', territory: 'International', codes: ['416'] },
+  { place: 'Pennsylvania', territory: 'Northeast', codes: ['215'] },
 ];
-// For tables by state. Canada is the only place in the sample data that is not one.
-export const stateName = (place) => (place === 'Canada' ? 'Canada (outside the US)' : place);
 const TERRITORIES = [...new Set(PLACES.map((p) => p.territory))];
 const COMPETITORS = ['Competitor A', 'Competitor B', 'Competitor C', 'Competitor D'];
 
-// Every company has the first five roles and a few of the rest, listed most senior first.
-const ROLES = ['Head of Legal', 'Lead Attorney', 'Attorney', 'Lawyer', 'Paralegal'];
-const MORE_ROLES = ['Managing Partner', 'General Counsel', 'Associate Attorney', 'Case Manager', 'Legal Assistant', 'Office Manager'];
-const SENIORITY = ['Managing Partner', 'General Counsel', 'Head of Legal', 'Lead Attorney', 'Attorney', 'Lawyer', 'Associate Attorney', 'Case Manager', 'Paralegal', 'Legal Assistant', 'Office Manager'];
+// Every firm has the first five roles and a few of the rest, listed most senior first.
+const ROLES = ['Managing Partner', 'Lead Trial Attorney', 'Personal Injury Attorney', 'Senior Paralegal', 'Legal Assistant'];
+const MORE_ROLES = ['Founding Partner', 'Head of Litigation', 'Associate Attorney', 'Law Firm Administrator', 'Intake Specialist', 'Office Manager'];
+const SENIORITY = ['Founding Partner', 'Managing Partner', 'Head of Litigation', 'Lead Trial Attorney', 'Personal Injury Attorney', 'Associate Attorney', 'Law Firm Administrator', 'Office Manager', 'Senior Paralegal', 'Intake Specialist', 'Legal Assistant'];
 
 // Made-up people with only a last initial. Addresses end in .example, which never belongs to anyone.
 const domain = (name) => `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.example`;
@@ -171,13 +169,13 @@ function panelHtml() {
     </header>
 
     <section class="ci-section" aria-labelledby="ci-about">
-      <div class="ci-section-head"><h3 id="ci-about">About the Company</h3><span class="ci-status" aria-live="polite"></span></div>
+      <div class="ci-section-head"><h3 id="ci-about">About the Law Firm</h3><span class="ci-status" aria-live="polite"></span></div>
       <form class="ci-about">
         ${field('competitor', 'Competitor tool they use', 'list="ci-competitors" placeholder="Add a tool"')}
         ${field('territory', 'Territory', 'list="ci-territories"')}
         ${field('phone', 'Phone number', 'type="tel"')}
         ${field('email', 'Email', 'type="email"')}
-        ${field('place', 'Country or state', 'list="ci-places"')}
+        ${field('place', 'State', 'list="ci-places"')}
         <label class="ci-field"><span>Assigned GTM lead</span>
           <select name="lead">${about.lead ? '' : '<option value="">Not assigned</option>'}${REPS.map((x) => `<option ${x === about.lead ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
         ${options('ci-competitors', COMPETITORS)}${options('ci-territories', TERRITORIES)}${options('ci-places', PLACES.map((p) => p.place))}

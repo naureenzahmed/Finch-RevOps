@@ -1,8 +1,8 @@
-import { SIZES, INDUSTRY_NAMES, STAGES, committee } from './data.js';
+import { SIZES, AREA_NAMES, OFFERING_NAMES, STAGES, committee, fitOf } from './data.js';
 import { STAGE_RANK } from './shared.js';
 
 // Pull analytics, on Accounts: type what to compare and get it back from the accounts on the page.
-// It looks for words it knows, such as "points" and "company size". It is not an AI and never guesses:
+// It looks for words it knows, such as "points" and "firm size". It is not an AI and never guesses:
 // if it can't tell what is being asked, it says what it can answer.
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -22,8 +22,9 @@ const METRICS = {
 
 // What it can be compared across. ordered: the groups run from low to high, so a link can be measured.
 const GROUPS = {
-  industry: { words: /\bindustr(y|ies)\b|\bsectors?\b|\bmarkets?\b/, name: 'industry', list: INDUSTRY_NAMES, of: (a) => a.industry },
-  size: { words: /\bsizes?\b|\bemployees?\b|\bheadcount\b/, name: 'company size', list: SIZES, of: (a) => a.size, ordered: true },
+  area: { words: /\bpractices?\b|\bareas?\b|\bkinds? of (work|case)\b|\bcase types?\b|\bmarkets?\b/, name: 'practice area', list: AREA_NAMES, of: (a) => a.area },
+  offering: { words: /\bofferings?\b|\bproducts?\b|\bbest fit\b|\bservices\b|\bdemand engine\b/, name: 'offering', list: OFFERING_NAMES, of: (a) => fitOf(a).name },
+  size: { words: /\bsizes?\b|\bemployees?\b|\bheadcount\b/, name: 'firm size', list: SIZES, of: (a) => a.size, ordered: true },
   stage: { words: /\bstages?\b|\bsales cycle\b|\bfunnel\b/, name: 'stage', list: [...STAGES].reverse(), of: (a) => a.stage, ordered: true },
   committee: { words: METRICS.committee.words, name: 'Buying Committee roles filled', list: ['0 of 3', '1 of 3', '2 of 3', '3 of 3'], of: (a) => `${filledRoles(a)} of 3`, ordered: true },
   active: { words: METRICS.active.words, name: 'recent activity', list: ['No recent activity', 'Active in 30 days'], of: (a) => (a.activity ? 'Active in 30 days' : 'No recent activity'), ordered: true },
@@ -31,13 +32,13 @@ const GROUPS = {
 };
 
 const EXAMPLES = [
-  'Points correlated to company size',
-  'Email replies correlated to industry',
+  'Points correlated to firm size',
+  'Email replies correlated to practice area',
   'Activity correlated to Buying Committee coverage',
   'How many accounts are in each stage?',
 ];
 
-const HELP = 'Try comparing points, replies, activity, engaged accounts, accounts that moved up, lost deals, or Buying Committee coverage with industry, company size, or stage.';
+const HELP = 'Try comparing points, replies, activity, engaged accounts, accounts that moved up, lost deals, or Buying Committee coverage with practice area, offering, firm size, or stage.';
 
 function understand(text) {
   const t = text.toLowerCase();

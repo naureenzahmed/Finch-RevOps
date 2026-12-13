@@ -1,4 +1,4 @@
-import { ACCOUNTS, ACCOUNT_BY_ID, UNLINKED, NO_CONTACT, SIZES, slotById, committee } from './data.js';
+import { ACCOUNTS, ACCOUNT_BY_ID, UNLINKED, NO_CONTACT, SIZES, slotById, committee, fitOf } from './data.js';
 import { load, save } from './store.js';
 import { STAGE_RANK, activityText, downloadCsv } from './shared.js';
 import { renderSequencing } from './sequencing.js';
@@ -138,7 +138,7 @@ function table(rows) {
         const gap = c.find((r) => r.state === 'gap');
         return `<tr>
           <td class="prio">${p}</td>
-          <td><span class="co"><b>${companyLink(a.name)}</b><span>${a.industry} · ${a.size}</span></span></td>
+          <td><span class="co"><b>${companyLink(a.name)}</b><span>${a.area} · ${a.size}</span></span></td>
           <td><span class="role gap">${gap.short} · ${gap.name}</span></td>
           <td><span class="badge ${a.stage} tiny">${a.stage}</span></td>
           <td class="muted small">${activityText(a) || 'None yet'}</td>
@@ -147,15 +147,16 @@ function table(rows) {
         </tr>`;
       }).join('') : empty(7, 'No account is one role short.')}</tbody>`;
   }
-  return `<thead><tr><th>Account</th><th>Industry</th><th>Size</th><th>Owner</th><th></th></tr></thead>
+  return `<thead><tr><th>Account</th><th>Practice area</th><th>Best fit</th><th>Size</th><th>Owner</th><th></th></tr></thead>
     <tbody>${slice.length ? slice.map((a) => `
       <tr>
         <td><span class="co"><b>${companyLink(a.name)}</b><span>${a.domain}</span></span></td>
-        <td>${a.industry}</td>
+        <td>${a.area}</td>
+        <td>${fitOf(a).name}</td>
         <td>${a.size}</td>
         <td>${ownerOf(a)}</td>
         <td><button class="btn mini" type="button" data-find="contacts at ${a.name}">Find contacts</button></td>
-      </tr>`).join('') : empty(5, 'Every target account has someone mapped.')}</tbody>`;
+      </tr>`).join('') : empty(6, 'Every target account has someone mapped.')}</tbody>`;
 }
 
 const empty = (cols, msg) => `<tr><td colspan="${cols}" class="empty-row">${msg}</td></tr>`;
@@ -165,10 +166,10 @@ function exportRows(rows) {
     downloadCsv('enrichment-already-in-hubspot.csv', ['Priority', 'Account', 'Size', 'Person', 'Title', 'Slot it fills', 'Owner'],
       rows.map(({ u, a, s, p }) => [p, a.name, a.size, u.name, u.title, slotName(s), ownerOf(a)]));
   } else if (ui.tab === 'oneRole') {
-    downloadCsv('enrichment-missing-one-role.csv', ['Priority', 'Account', 'Industry', 'Size', 'Missing', 'Stage', 'Owner'],
-      rows.map(({ a, c, p }) => [p, a.name, a.industry, a.size, c.find((r) => r.state === 'gap').name, a.stage, ownerOf(a)]));
+    downloadCsv('enrichment-missing-one-role.csv', ['Priority', 'Account', 'Practice area', 'Size', 'Missing', 'Stage', 'Owner'],
+      rows.map(({ a, c, p }) => [p, a.name, a.area, a.size, c.find((r) => r.state === 'gap').name, a.stage, ownerOf(a)]));
   } else {
-    downloadCsv('enrichment-no-contacts.csv', ['Account', 'Domain', 'Industry', 'Size', 'Owner'],
-      rows.map((a) => [a.name, a.domain, a.industry, a.size, ownerOf(a)]));
+    downloadCsv('enrichment-no-contacts.csv', ['Account', 'Domain', 'Practice area', 'Best fit', 'Size', 'Owner'],
+      rows.map((a) => [a.name, a.domain, a.area, fitOf(a).name, a.size, ownerOf(a)]));
   }
 }

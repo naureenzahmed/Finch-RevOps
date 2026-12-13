@@ -2,7 +2,7 @@ import { renderQualification } from './qualification.js';
 import { whyHtml } from './why.js';
 import { salesPivot } from './salesPivot.js';
 
-// The companies pivot table and correlation map, with Qualification below them.
+// The law firms pivot table and correlation map, with Qualification below them.
 export function renderMatrix(el, { search }) {
   el.innerHTML = `
     <h1>Activity Mapping</h1>

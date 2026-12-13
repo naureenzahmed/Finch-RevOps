@@ -29,16 +29,16 @@ const WHY = {
     ],
   },
   accounts: {
-    goal: 'See the whole company, not just one lead.',
+    goal: 'See the whole law firm, not just one lead.',
     points: [
-      ['Leads grouped by company', 'A clearer view of the sales cycle'],
+      ['Leads grouped by law firm', 'A clearer view of the sales cycle'],
       ['Factors that may influence the need for a product like Finch', 'We know who needs us most'],
-      ['Activity compared across companies', 'Earlier sight of market trends'],
+      ['Activity compared across law firms', 'Earlier sight of market trends'],
       ['Engagement within our ICP', 'Better targeting'],
     ],
   },
   matrix: {
-    goal: 'Know which companies to go after next.',
+    goal: 'Know which personal injury law firms to go after next.',
     points: [
       ['Heat map of our territories', 'We find new leads faster'],
       ['Filters, correlations, and qualification', 'Higher hit rates'],

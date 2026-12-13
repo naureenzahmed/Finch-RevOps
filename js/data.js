@@ -1,4 +1,6 @@
-// Sample data, anonymized: Company N, Person N, GTM Lead N. Replace with HubSpot data once connected.
+// Sample data, anonymized: personal injury law firms in the United States, named Injury Firm N, with
+// Person N and GTM Lead N. Replace with HubSpot data once connected.
+import { rng } from './rng.js';
 
 export const TODAY = new Date('2026-12-08T12:00:00');
 
@@ -7,158 +9,52 @@ export const SIZES = ['1–10', '11–50', '51–200', '201+'];
 
 export const STAGES = ['Hot', 'Engaged', 'Aware', 'Unaware'];
 
-// Industry groups, with what each group uses us for, the proof behind the message,
-// and the pain point and value prop for each product line (sourcing, events).
-export const INDUSTRIES = [
-  {
-    name: 'Tech and software',
-    useCase: 'Field events, sales kickoffs, user conferences, team offsites',
-    proof: { companies: 361, signed: 10, legal: 17, pricing: 28, scoping: 27, qualified: 121 },
-    pain: {
-      sourcing: ['No single view of vendor spend across teams; contracts signed outside policy by fast-growing departments', 'Several overlapping tools, none mandated, so spend and data scatter'],
-      events: ['No org-wide view of meetings and events spend across offices and business units', 'Assistants booking small meetings with no simple path'],
-    },
-    value: {
-      sourcing: ['One view of vendor spend, with policy and approvals applied before anything is signed', 'Sourcing support that gives a lean team time back'],
-      events: ['One standard path for meetings across teams and tools, with every booking and dollar in one place', 'A meetings program stood up without hiring, with one view from day one'],
-    },
-  },
-  {
-    name: 'Professional services',
-    useCase: 'Partner retreats, client events, recruiting weekends',
-    proof: { companies: 214, signed: 6, legal: 9, pricing: 15, scoping: 19, qualified: 70 },
-    pain: {
-      sourcing: ['Each practice buys on its own terms, so the firm pays different rates for the same thing'],
-      events: ['Client events run by each office with its own vendors and no shared budget view'],
-    },
-    value: {
-      sourcing: ['Firm-wide rates and one approval path, without slowing partners down'],
-      events: ['Every client event on one budget, with the firm brand kept consistent'],
-    },
-  },
-  {
-    name: 'Financial services and insurance',
-    useCase: 'Advisor conferences, client summits, board meetings',
-    proof: { companies: 402, signed: 8, legal: 21, pricing: 33, scoping: 30, qualified: 140 },
-    pain: {
-      sourcing: ['Compliance needs an audit trail for every vendor, and today it lives in inboxes'],
-      events: ['Client entertainment spend is hard to report and harder to cap'],
-    },
-    value: {
-      sourcing: ['An audit-ready record of every vendor decision, built as the work happens'],
-      events: ['Caps and reporting on client entertainment, applied before the booking'],
-    },
-  },
-  {
-    name: 'Pharma and life sciences',
-    useCase: 'HCP meetings, medical congresses, investigator meetings',
-    proof: { companies: 188, signed: 9, legal: 12, pricing: 14, scoping: 11, qualified: 52 },
-    pain: {
-      sourcing: ['HCP spend rules differ by country and are tracked by hand'],
-      events: ['Medical meetings need transparency reporting that takes weeks to assemble'],
-    },
-    value: {
-      sourcing: ['Country rules for HCP spend checked at the point of purchase'],
-      events: ['Transparency reports produced from the bookings themselves'],
-    },
-  },
-  {
-    name: 'Manufacturing and industrial',
-    useCase: 'Plant visits, dealer meetings, trade shows',
-    proof: { companies: 233, signed: 4, legal: 8, pricing: 12, scoping: 16, qualified: 81 },
-    pain: {
-      sourcing: ['Indirect spend is an afterthought next to direct materials, so nobody owns it'],
-      events: ['Trade show costs are spread across regions and only added up after the fact'],
-    },
-    value: {
-      sourcing: ['Indirect spend managed without adding headcount to procurement'],
-      events: ['One trade show budget, tracked as it is spent'],
-    },
-  },
-  {
-    name: 'Consumer and retail',
-    useCase: 'Store openings, buyer meetings, brand events',
-    proof: { companies: 176, signed: 3, legal: 6, pricing: 9, scoping: 13, qualified: 64 },
-    pain: {
-      sourcing: ['Seasonal peaks mean rushed buying and off-contract rates'],
-      events: ['Brand events planned by marketing with no link to finance'],
-    },
-    value: {
-      sourcing: ['Contracted rates held through the busy season'],
-      events: ['Brand events planned and paid for in one place finance can see'],
-    },
-  },
-  {
-    name: 'Media and entertainment',
-    useCase: 'Premieres, press junkets, talent travel',
-    proof: { companies: 58, signed: 0, legal: 2, pricing: 4, scoping: 6, qualified: 21 },
-    tag: 'no client to point at',
-    pain: {
-      sourcing: ['Production budgets move daily and vendor commitments lag behind'],
-      events: ['Premieres and junkets booked by many hands at the last minute'],
-    },
-    value: {
-      sourcing: ['Vendor commitments that keep up with the production budget'],
-      events: ['Last-minute bookings with the budget still in view'],
-    },
-  },
-  {
-    name: 'Transport, logistics and energy',
-    useCase: 'Safety summits, site visits, customer days',
-    proof: { companies: 97, signed: 1, legal: 3, pricing: 6, scoping: 8, qualified: 33 },
-    tag: 'thin proof',
-    tagTone: 'amber',
-    pain: {
-      sourcing: ['Remote sites buy locally with no central view'],
-      events: ['Site visits and safety summits organised by each region separately'],
-    },
-    value: {
-      sourcing: ['Local buying at remote sites, visible centrally'],
-      events: ['Regional events on one calendar and one budget'],
-    },
-  },
-  {
-    name: 'Public sector and nonprofit',
-    useCase: 'Board meetings, donor events, conferences',
-    proof: { companies: 84, signed: 1, legal: 2, pricing: 5, scoping: 7, qualified: 30 },
-    tag: 'thin proof',
-    tagTone: 'amber',
-    pain: {
-      sourcing: ['Every purchase needs to show it was competitive, and that takes paperwork'],
-      events: ['Donor events must show every dollar was well spent'],
-    },
-    value: {
-      sourcing: ['Competitive buying shown automatically, without the paperwork'],
-      events: ['A clear account of every event dollar for the board and donors'],
-    },
-  },
+// The kind of injury work a firm mostly does. share is how many of the sample firms do it, and groups are
+// the matching practice groups in Revenue Operations (cases-data.js), so the two always agree.
+export const AREAS = [
+  { name: 'Motor vehicle accidents', share: 0.27, groups: ['Motor vehicle', 'Uninsured / underinsured motorist (UM/UIM)', 'PIP / no-fault'] },
+  { name: 'Truck and commercial vehicle accidents', share: 0.11, groups: ['Trucking / commercial vehicle'] },
+  { name: 'Premises liability', share: 0.13, groups: ['Premises liability'] },
+  { name: 'Workers’ compensation', share: 0.12, groups: ["Workers' compensation"] },
+  { name: 'Medical malpractice', share: 0.09, groups: ['Medical malpractice'] },
+  { name: 'Catastrophic injury and wrongful death', share: 0.08, groups: ['Catastrophic injury / wrongful death'] },
+  { name: 'Mass torts and product liability', share: 0.07, groups: ['Mass torts', 'Product liability'] },
+  { name: 'Nursing home abuse and neglect', share: 0.05, groups: ['Nursing home abuse & neglect'] },
+  { name: 'Abuse and assault', share: 0.04, groups: ['Sexual abuse / institutional liability', 'Intentional torts'] },
+  { name: 'Specialty injury claims', share: 0.04, groups: ['Specialty niches'] },
 ];
+export const AREA_NAMES = AREAS.map((a) => a.name);
 
-export const INDUSTRY_NAMES = INDUSTRIES.map((i) => i.name);
+// What we sell, priced as on the home page: a share of the fee, or a subscription per user.
+// why is the reason a firm is matched to it.
+export const OFFERINGS = {
+  services: { name: 'Pre-litigation services', short: 'Services', why: 'They have no in-house pre-litigation team, so we would run intake, case management, and medical records for them.' },
+  demand: { name: 'Demand engine', short: 'Demand', why: 'They have their own pre-litigation team, who would use it to write demands faster.' },
+};
+export const OFFERING_NAMES = Object.values(OFFERINGS).map((o) => o.name);
 
-// Persona slots: two product lines, three roles each.
-const slot = (id, line, role, titles, message) => ({
-  id,
+// SAMPLE DATA: whether a firm has its own pre-litigation team, which bigger firms usually do. That decides
+// the offering that fits them best.
+const IN_HOUSE = { '1–10': 0.05, '11–50': 0.35, '51–200': 0.75, '201+': 0.95 };
+const bestFit = (name, size) => (rng(`in-house-${name}`)() < IN_HOUSE[size] ? 'demand' : 'services');
+export const fitOf = (a) => OFFERINGS[a.offering];
+
+// Who we talk to at a firm: three roles for each offering.
+const slot = (line, key, role, titles) => ({
+  id: `${line}-${key}`,
   line,
-  label: `${line === 'sourcing' ? 'Sourcing' : 'Events'}, ${role}`,
-  email: `${line === 'sourcing' ? 'Sourcing' : 'Events'}, ${role.replace(/\b\w/g, (c) => c.toUpperCase())} Automated Sequence`,
+  label: `${OFFERINGS[line].name}, ${role}`,
+  email: `${OFFERINGS[line].name}, ${role.replace(/\b\w/g, (c) => c.toUpperCase())} Automated Sequence`,
   titles,
-  message,
 });
 
 export const SLOTS = [
-  slot('sourcing-dm', 'sourcing', 'decision maker', ['Director, Global Sourcing', 'Head of Indirect Procurement', 'VP, Strategic Sourcing', 'Global Head of Procurement'],
-    'Lead with cost control. They own the vendor decision and answer for the spend, so open with what consolidating onto one platform saves in a year and how long switching takes.'),
-  slot('sourcing-buyer', 'sourcing', 'buyer', ['Procurement Category Manager, Services', 'Senior Buyer, Indirect', 'Category Lead, Corporate Services'],
-    'Make the buying easy. Offer the comparison sheet and pricing up front, and show how approvals run.'),
-  slot('sourcing-inf', 'sourcing', 'influencer', ['Sourcing Analyst', 'Procurement Specialist', 'Procurement Operations Manager'],
-    'Make their evaluation easy. Offer the security pack and a sandbox, and ask who else sits on the buying committee.'),
-  slot('events-dm', 'events', 'decision maker', ['VP, Corporate Events', 'Head of Meetings & Events', 'Director, Global Events'],
-    'Start with their next big event. Ask what went wrong at the last one and show how attendee booking and budgets sit in one place.'),
-  slot('events-buyer', 'events', 'buyer', ['Senior Manager, Meetings & Events', 'Events Procurement Manager', 'Meetings Program Manager'],
-    'Show the booking flow. They run the program day to day, so walk through one meeting from request to invoice.'),
-  slot('events-inf', 'events', 'influencer', ['Executive Assistant', 'Event Coordinator', 'Office Manager'],
-    'Talk about time back. They book the small meetings, so show the two-minute path for a team offsite.'),
+  slot('services', 'dm', 'decision maker', ['Managing Partner', 'Founding Partner', 'Senior Partner', 'Director of Operations']),
+  slot('services', 'buyer', 'buyer', ['Law Firm Administrator', 'Office Manager', 'Intake Manager']),
+  slot('services', 'inf', 'influencer', ['Personal Injury Attorney', 'Senior Paralegal', 'Legal Assistant', 'Intake Specialist']),
+  slot('demand', 'dm', 'decision maker', ['Managing Partner', 'Head of Litigation', 'Lead Trial Attorney', 'Senior Partner']),
+  slot('demand', 'buyer', 'buyer', ['Pre-Litigation Manager', 'Litigation Manager', 'Case Management Director']),
+  slot('demand', 'inf', 'influencer', ['Demand Writer', 'Case Manager', 'Medical Records Specialist', 'Personal Injury Attorney']),
 ];
 
 export const REPS = ['GTM Lead 1', 'GTM Lead 2', 'GTM Lead 3', 'GTM Lead 4'];
@@ -166,11 +62,12 @@ export const ME = 'GTM Lead 1';
 
 // Each slot's LinkedIn sequence is owned by one GTM lead.
 SLOTS.forEach((s, i) => {
-  s.linkedin = `ABM ${s.label.replace(', decision maker', ' DM').replace(', buyer', ' Buyer').replace(', influencer', ' Influencer')} - ${REPS[i % REPS.length]}`;
+  const role = { dm: 'DM', buyer: 'Buyer', inf: 'Influencer' }[s.id.split('-')[1]];
+  s.linkedin = `ABM ${OFFERINGS[s.line].short} ${role} - ${REPS[i % REPS.length]}`;
 });
 
 // Small seeded random so the sample data is the same on every load.
-let seed = 7;
+let seed = 40;
 const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 const int = (a, b) => a + Math.floor(rand() * (b - a + 1));
@@ -181,24 +78,24 @@ const daysAgo = (n) => {
   return d;
 };
 
-// How likely each industry is to have each slot filled, so the matrix has a shape.
-const FILL = INDUSTRIES.map((ind, i) => SLOTS.map((s, j) => {
-  const base = s.line === 'sourcing' ? 0.32 : 0.18;
-  const tilt = ((i * 7 + j * 5) % 9) / 30;
-  return Math.min(0.75, base + tilt + (ind.name.startsWith('Pharma') ? 0.15 : 0));
-}));
+// How likely we are to have found someone for each role, by kind of firm. Roles are tried twice, since a
+// firm can have more than one person in the same role.
+const FILL = AREAS.map((_, i) => SLOTS.map((s, j) => (j < 3 ? 0.32 : 0.18) + ((i * 7 + j * 5) % 9) / 30));
 const SIZE_W = [0.3, 0.4, 0.22, 0.08];
 const pickSize = () => {
   let r = rand();
   for (let i = 0; i < SIZE_W.length; i++) { r -= SIZE_W[i]; if (r <= 0) return SIZES[i]; }
   return SIZES[SIZES.length - 1];
 };
-const IND_W = [0.17, 0.13, 0.2, 0.09, 0.11, 0.1, 0.05, 0.08, 0.07];
-const pickIndustry = () => {
+const pickArea = () => {
   let r = rand();
-  for (let i = 0; i < IND_W.length; i++) { r -= IND_W[i]; if (r <= 0) return i; }
-  return IND_W.length - 1;
+  for (let i = 0; i < AREAS.length; i++) { r -= AREAS[i].share; if (r <= 0) return i; }
+  return AREAS.length - 1;
 };
+
+// Addresses end in .example, which never belongs to anyone.
+export const firmName = (n) => `Injury Firm ${n}`;
+const firmDomain = (n) => `injuryfirm${n}.example`;
 
 // How far a past evaluation got, in order.
 export const FURTHEST = ['was qualified', 'meeting booked', 'meeting happened', 'reached scoping', 'reached pricing', 'reached legal'];
@@ -241,9 +138,11 @@ const ACCOUNT_COUNT = 1500;
 let personN = 0;
 for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
   const id = `a${idx}`;
-  const name = `Company ${idx + 1}`;
-  const ind = pickIndustry();
+  const name = firmName(idx + 1);
+  const area = pickArea();
   const size = pickSize();
+  const offering = bestFit(name, size);
+  const roles = SLOTS.filter((s) => s.line === offering);
   const people = [];
 
   const addContact = (s) => {
@@ -268,24 +167,24 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
     CONTACTS.push(c);
   };
 
-  SLOTS.forEach((s, j) => {
-    if (rand() < FILL[ind][j]) {
+  [...roles, ...roles].forEach((s, j) => {
+    if (rand() < FILL[area][j]) {
       addContact(s);
       if (rand() < 0.2) addContact(s);
     }
   });
-  if (!people.length) addContact(pick(SLOTS));
+  if (!people.length) addContact(pick(roles));
 
   const r = rand();
   const kind = r < 0.06 ? 'intent' : r < 0.14 ? 'quiet' : 'cold';
   const points = kind === 'intent' ? int(3, 28) : kind === 'quiet' ? int(0, 4) : (rand() < 0.08 ? int(3, 6) : 0);
   const stage = points >= 25 ? 'Hot' : points >= 12 ? 'Engaged' : points >= 3 ? 'Aware' : 'Unaware';
-  const filled = new Set(people.map((p) => p.slotId)).size;
 
   const account = {
     id,
     name,
-    industry: INDUSTRIES[ind].name,
+    area: AREAS[area].name,
+    offering,
     size,
     owner: REPS[idx % REPS.length],
     kind,
@@ -293,7 +192,6 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
     points,
     people,
     unsequenced: people.filter((c) => !c.sequenced).length,
-    emptySeats: SLOTS.length - filled,
   };
 
   if (kind === 'intent') {
@@ -313,7 +211,7 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
     account.dropTags = rand() < 0.5 ? ['high-intent page', 'website intent'] : ['website intent'];
     account.wasQualified = rand() < 0.4;
   }
-  account.domain = `company${idx + 1}.com`;
+  account.domain = firmDomain(idx + 1);
 
   // A past evaluation that did not close, for about one account in eight.
   if (rand() < 0.12) {
@@ -366,7 +264,7 @@ export const ACCOUNT_BY_ID = new Map(ACCOUNTS.map((a) => [a.id, a]));
 // People already in HubSpot but not linked to their account, who would fill a slot the account is missing.
 export const UNLINKED = [];
 ACCOUNTS.forEach((a) => {
-  const missing = SLOTS.filter((s) => !a.people.some((p) => p.slotId === s.id));
+  const missing = SLOTS.filter((s) => s.line === a.offering && !a.people.some((p) => p.slotId === s.id));
   if (!missing.length || rand() > 0.12) return;
   const s = pick(missing);
   const n = rand() < 0.3 ? int(2, 3) : 1;
@@ -379,7 +277,8 @@ ACCOUNTS.forEach((a) => {
 // Target accounts with nobody mapped yet. Not in ACCOUNTS, which lists accounts with at least one contact.
 export const NO_CONTACT = Array.from({ length: 420 }, (_, k) => {
   const n = ACCOUNT_COUNT + k + 1;
-  return { id: `n${k}`, name: `Company ${n}`, domain: `company${n}.com`, industry: INDUSTRIES[pickIndustry()].name, size: pickSize(), owner: REPS[n % REPS.length] };
+  const firm = { id: `n${k}`, name: firmName(n), domain: firmDomain(n), area: AREAS[pickArea()].name, size: pickSize(), owner: REPS[n % REPS.length] };
+  return { ...firm, offering: bestFit(firm.name, firm.size) };
 });
 
 // Contacts take their account's stage, so every view agrees.
@@ -422,7 +321,7 @@ export const DEALS = Array.from({ length: 420 }, (_, k) => {
     id: `d${k}`,
     name: a.name,
     rep: REPS[repIdx],
-    industry: rand() < 0.08 ? null : a.industry,
+    area: rand() < 0.08 ? null : a.area,
     pipeline,
     reached,
     answers,
