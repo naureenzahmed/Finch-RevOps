@@ -248,12 +248,6 @@ export const DIMENSIONS = {
 export const MEASURES = {
   cases: { label: 'Cases', format: 'count', aggs: ['count'] },
   value: { label: 'Expected value', format: 'money', aggs: ['sum', 'average', 'min', 'max', 'count'] },
-  medicals: { label: 'Medical specials', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
-  lostIncome: { label: 'Lost income', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
-  futureEarnings: { label: 'Lost future earning capacity', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
-  painSuffering: { label: 'Pain and suffering', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
-  enjoyment: { label: 'Loss of enjoyment of life', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
-  familyImpact: { label: 'Impact on family', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
   settlement: { label: 'Settlement', format: 'money', aggs: ['sum', 'average', 'min', 'max', 'count'] },
   fee: { label: 'Fee', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
   marketingCost: { label: 'Marketing cost', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },

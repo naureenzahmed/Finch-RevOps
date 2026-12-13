@@ -33,13 +33,8 @@ const DEFAULTS = {
 // nothing new. They stay in the map but are marked and left out of the list.
 const BY_DEFINITION = new Set([
   'caseType|practiceGroup', 'caseType|liabilityBasis', 'practiceGroup|liabilityBasis', 'theory|liabilityBasis',
-  'theory|duty', 'theory|breach', 'liabilityBasis|duty', 'liabilityBasis|breach', 'duty|breach',
-  'injury|injuryType', 'claim|injuryType', 'claim|injury',
-  'stage|role', 'stage|department', 'role|department', 'stage|damagesProof', 'stage|solStatus',
-  'practiceGroup|department', 'caseType|department', 'practiceGroup|court', 'caseType|court',
-  // Both follow from how old the case is / how far it has got.
-  'month|stage', 'month|damagesProof', 'month|solStatus', 'damagesProof|solStatus', 'role|damagesProof',
-  'department|damagesProof', 'role|solStatus', 'department|solStatus',
+  'claim|injuryType',
+  'stage|solStatus', 'practiceGroup|court', 'caseType|court',
 ]);
 // Makes one pivot table. Each page has its own records (a function), fields, values and starting layout.
 // totalsChoice: false drops the Grand totals checkbox, and the totals always show.
@@ -655,16 +650,19 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
   return { view, bind };
 }
 
+// These stay in the spreadsheet below the pivot table, but are not fields in the table.
+const { injury, duty, breach, damagesProof, role, department, month, ...CASE_FIELDS } = DIMENSIONS;
+
 const cases = createPivot({
   storeKey: 'revops.pivot.cases',
   records: () => RECORDS,
-  dimensions: DIMENSIONS,
+  dimensions: CASE_FIELDS,
   measures: MEASURES,
   start: { filterFields: ['stage', 'court'], rows: ['practiceGroup'], cols: ['valueTier'], value: { measure: 'cases', agg: 'count' } },
   noun: 'cases',
   intro: 'Slice personal injury cases by practice group, value, stage, liability, defendant, procedure, claim type and court, the way you would in Excel',
   note: 'Sample data. These numbers are hypothetical.',
-  linkedExample: 'case type and practice group, or stage and who handles it',
+  linkedExample: 'case type and practice group, or stage and SOL deadline',
 });
 export const pivotView = cases.view;
 export const bindPivot = cases.bind;
