@@ -646,6 +646,15 @@ thead .sh-sticky { z-index: 4; background: #eef2f1; }
 .sh-more { position: sticky; left: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
 
 /* Incoming users: law firm cards */
+.co-head { cursor: pointer; }
+.co-name { flex: 1; min-width: 0; }
+.co-body[hidden] { display: none; }
+.co-toggle { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; background: #fff; cursor: pointer; }
+.co-toggle i { width: 8px; height: 8px; border-right: 2px solid var(--icon); border-bottom: 2px solid var(--icon); transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.co-card.open .co-toggle i { transform: translateY(2px) rotate(225deg); }
+.co-head:hover .co-toggle { background: #f0f0fd; }
+.co-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.results-btns { display: flex; gap: 8px; }
 .co-site { display: inline-block; margin-top: 2px; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .co-site:hover { color: var(--ink); }
 .co-users .s-plus { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 2px; }

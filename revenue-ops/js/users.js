@@ -8,6 +8,8 @@ import { companyLink } from '../../js/companyPanel.js';
 
 const filters = { q: '', industry: '', state: '', caseType: '', employees: '', deal: '', sort: 'name' };
 
+const opened = new Set(); // the firms that are expanded. They all start out collapsed.
+
 const SORTS = [
   ['name', 'Name'],
   ['employees', 'Employees'],
@@ -86,10 +88,13 @@ function workflowHtml(c) {
 function cardHtml(c) {
   const pv = potentialValue(c);
   const n = known(c);
+  const isOpen = opened.has(c.company);
+  const id = `co-${c.website.replace(/\W/g, '-')}`;
   return `
-    <article class="card co-card">
+    <article class="card co-card${isOpen ? ' open' : ''}">
       <header class="co-head">
-        <div>
+        <button type="button" class="co-toggle" data-toggle="${esc(c.company)}" aria-expanded="${isOpen}" aria-controls="${id}" aria-label="Details for ${esc(c.company)}"><i aria-hidden="true"></i></button>
+        <div class="co-name">
           <h2>${companyLink(c.company)}</h2>
           <a class="co-site" href="https://${esc(c.website)}" target="_blank" rel="noopener noreferrer">${esc(c.website)}</a>
           <p class="co-meta">
@@ -105,7 +110,7 @@ function cardHtml(c) {
         </div>
       </header>
 
-      <div class="co-body">
+      <div class="co-body" id="${id}" ${isOpen ? '' : 'hidden'}>
         <div class="co-col">
           <dl class="co-facts">
             <div><dt>Specialty</dt><dd>${esc(c.specialty)}
@@ -143,13 +148,19 @@ function cardHtml(c) {
     </article>`;
 }
 
+const shown = () => sorted(COMPANIES.filter(matches));
+const allOpen = (list) => list.every((c) => opened.has(c.company));
+
 function listHtml() {
-  const list = sorted(COMPANIES.filter(matches));
+  const list = shown();
   const active = Object.entries(filters).some(([k, v]) => k !== 'sort' && v);
   return `
     <div class="results-line">
       <span>Showing ${list.length} of ${COMPANIES.length} firms</span>
-      ${active ? '<button class="btn btn-small clear-filters" type="button">Clear filters</button>' : ''}
+      <span class="results-btns">
+        ${active ? '<button class="btn btn-small clear-filters" type="button">Clear filters</button>' : ''}
+        ${list.length ? `<button class="btn btn-small" type="button" data-toggle-all>${allOpen(list) ? 'Collapse all' : 'Expand all'}</button>` : ''}
+      </span>
     </div>
     ${list.length ? list.map(cardHtml).join('') : '<div class="card empty-view">No firms match these filters.</div>'}
     <p class="note">From the PI law firm profiles sheet (public websites and data vendors). Employee counts are estimates; where the sheet gives a range we use the middle. Potential is estimated employees × $${SAAS_PER_USER_MONTH} a user a month × 12. Grey text means the firm doesn’t say.</p>`;
@@ -173,6 +184,27 @@ export function bindUsers(root) {
   bar.addEventListener('input', update);
   bar.addEventListener('change', update);
   list.addEventListener('click', (e) => {
+    if (e.target.closest('[data-toggle-all]')) {
+      const firms = shown();
+      const close = allOpen(firms);
+      firms.forEach((c) => (close ? opened.delete(c.company) : opened.add(c.company)));
+      list.innerHTML = listHtml();
+      list.querySelector('[data-toggle-all]').focus({ preventScroll: true });
+      return;
+    }
+    // Clicking anywhere on a firm's header works, apart from its links.
+    const head = e.target.closest('.co-head');
+    if (head && !e.target.closest('a, .co-link')) {
+      const btn = head.querySelector('.co-toggle');
+      const name = btn.dataset.toggle;
+      const open = !opened.has(name);
+      if (open) opened.add(name); else opened.delete(name);
+      btn.setAttribute('aria-expanded', String(open));
+      head.parentElement.classList.toggle('open', open);
+      head.nextElementSibling.hidden = !open;
+      list.querySelector('[data-toggle-all]').textContent = allOpen(shown()) ? 'Collapse all' : 'Expand all';
+      return;
+    }
     if (!e.target.closest('.clear-filters')) return;
     Object.keys(filters).forEach((k) => { if (k !== 'sort') filters[k] = ''; });
     bar.querySelectorAll('[data-filter]').forEach((el) => { if (el.dataset.filter !== 'sort') el.value = ''; });
