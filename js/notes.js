@@ -38,6 +38,13 @@ export function bindNotes(root, page) {
   };
   grow();
   document.fonts.ready.then(grow);
+  // And again when the page changes width. Only the width counts, so dragging the box taller still works.
+  let width = text.offsetWidth;
+  new ResizeObserver(() => {
+    if (text.offsetWidth === width) return;
+    width = text.offsetWidth;
+    grow();
+  }).observe(text);
 
   text.addEventListener('input', () => {
     grow();
