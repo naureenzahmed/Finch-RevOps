@@ -11,17 +11,15 @@ import { goToMyAccounts } from './accounts.js';
 const UNASSIGNED = { name: 'Unassigned', email: 0.4, linkedin: 0, unassigned: true };
 const EVERYONE = [...TEAM, UNASSIGNED];
 
-// One colour per rep for the first eight, in the validated order; everyone after shares "Other".
-const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
-const OTHER = '#98a1a6';
-const NO_OWNER = '#c9cdd0';
-const colorOf = (r) => (r.unassigned ? NO_OWNER : COLORS[TEAM.indexOf(r)] || OTHER);
-const OTHERS = EVERYONE.filter((r) => colorOf(r) === OTHER);
-const SERIES = [
-  ...TEAM.slice(0, COLORS.length).map((r) => ({ name: r.name, color: colorOf(r), reps: [r] })),
-  { name: `Other (${OTHERS.length})`, color: OTHER, reps: OTHERS },
-  { name: 'Unassigned', color: NO_OWNER, reps: [UNASSIGNED] },
+// One colour per rep, in the order of js/team.js. The order matters: neighbours in a bar stay easy to
+// tell apart, including for colour-blind readers. Add a colour here when someone joins the team.
+const COLORS = [
+  '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647',
+  '#581378', '#53360a', '#be08a5', '#6eb2fe', '#216970', '#000db8', '#a32745',
 ];
+const NO_OWNER = '#c9cdd0';
+const colorOf = (r) => (r.unassigned ? NO_OWNER : COLORS[TEAM.indexOf(r) % COLORS.length]);
+const SERIES = EVERYONE.map((r) => ({ name: r.name, color: colorOf(r), reps: [r] }));
 
 const METRICS = {
   email: 'Email sequences started',

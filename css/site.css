@@ -22,7 +22,7 @@ body :is(.section-head h2, .sec > summary h2, h2.h2, .pv-card h2, .card .card-he
 body :is(h3.h2, .as-head h3, .pv-corr h3, .mt-head h3) { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 body :is(.sq-card h4, .ind-box h3, .bw-who h3, .pv-panel h3, .an-a h3) { font-size: 16px; font-weight: 600; }
 /* The line under a title. */
-body :is(.lede, .section-desc, .sec-desc, .card-head .sub, .home-card ~ .as-card .sub) { font-size: 15px; line-height: 1.5; color: var(--muted); }
+body :is(.lede, .section-desc, .card-head .sub, .home-card ~ .as-card .sub) { font-size: 15px; line-height: 1.5; color: var(--muted); }
 @media (max-width: 900px) { body .main h1:not(.home-title) { font-size: 28px; } }
 
 /* ---------- Logo, top left on every page ---------- */

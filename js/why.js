@@ -58,7 +58,7 @@ const WHY = {
     points: [
       ['Every stage from MQL to expected revenue', 'We see where deals stall'],
       ['GTM activity and who we are meeting', 'We do more of what works'],
-      ['What earned each discovery meeting', 'A growing top of funnel'],
+      ['What earned a qualified discovery meeting, and what revenue we were able to add to the forecast with the lead', 'Grow the top of funnel with what works with qualified leads'],
     ],
   },
   admin: {

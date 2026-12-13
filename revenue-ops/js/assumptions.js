@@ -110,6 +110,7 @@ export function assumptionsView() {
           <p class="hypo">* These numbers are hypothetical.</p>
           <p class="hypo">* All numbers are fake.</p>
           <p class="hypo">* All prospects, users, and cases are anonymized.</p>
+          <p class="hypo">* The responsibilities assigned in this project are hypothetical and based on job titles.</p>
           <p class="hypo">* Our current outbound strategy is mass outbound.</p>
         </div>
       </div>

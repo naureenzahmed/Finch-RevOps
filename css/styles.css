@@ -440,7 +440,6 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .sec > summary h2 { font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
 .sec > summary .caret { font-size: 13px; color: var(--muted); transition: transform .15s; align-self: center; }
 .sec[open] > summary .caret { transform: rotate(90deg); }
-.sec-desc { color: var(--muted); font-size: 16px; }
 .sec .stat-row { margin-top: 14px; }
 
 /* ---------- Sequencing ---------- */
@@ -480,7 +479,7 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .sq-tip { position: absolute; top: 10px; z-index: 5; pointer-events: none; background: var(--ink); color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 13px; min-width: 210px; }
 .sq-tip b { display: block; font-weight: 600; margin-bottom: 4px; }
 .sq-tip span { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
-.sq-tip i { width: 9px; height: 9px; border-radius: 3px; }
+.sq-tip i { width: 10px; height: 10px; border-radius: 3px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); } /* outlined, since some colours are dark */
 .sq-tip em { font-style: normal; margin-left: auto; padding-left: 16px; font-variant-numeric: tabular-nums; }
 .sq-tip .sum { border-top: 1px solid rgba(255,255,255,.2); margin-top: 4px; padding-top: 4px; }
 .sq-table { margin-top: 18px; }
