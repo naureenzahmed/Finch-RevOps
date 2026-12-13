@@ -26,16 +26,16 @@ const pick = (rand, items, weights) => {
 const TIERS = ['Tier 1 · Soft tissue', 'Tier 2 · Objective injury', 'Tier 3 · Surgical', 'Tier 4 · Catastrophic / death'];
 const CLARITY = ['Clear liability', 'Disputed liability'];
 const COVERAGE = ['Policy limits case', 'Adequate coverage', 'Coverage issues', 'UM/UIM'];
-const STAGES = ['Intake / sign-up', 'Investigation', 'Property damage', 'Treating', 'Records & bills', 'Demand', 'Negotiation', 'Settlement', 'Liens & disbursement', 'Closed', 'Transferred to litigation'];
+const STAGES = ['Intake / sign-up', 'Investigation', 'Property damage', 'Treating', 'Records & bills', 'Demand', 'Negotiation', 'Settlement', 'Liens & disbursement', 'Closed']; // every case stays in pre-litigation
 // How long files tend to sit in each stage (Treating is the longest).
 const STAGE_TIME = [3, 5, 4, 18, 8, 6, 10, 5, 6, 35];
 const ROLES = ['Intake specialist', 'Case manager', 'Records specialist', 'Demand writer', 'Negotiator', 'Lien resolution specialist', 'Supervising attorney'];
 const ROLE_BY_STAGE = {
   'Intake / sign-up': 'Intake specialist', Investigation: 'Case manager', 'Property damage': 'Case manager', Treating: 'Case manager',
   'Records & bills': 'Records specialist', Demand: 'Demand writer', Negotiation: 'Negotiator', Settlement: 'Supervising attorney',
-  'Liens & disbursement': 'Lien resolution specialist', Closed: 'Case manager', 'Transferred to litigation': 'Supervising attorney',
+  'Liens & disbursement': 'Lien resolution specialist', Closed: 'Case manager',
 };
-const DEPARTMENTS = ['Pre-litigation', 'Specialized team', 'Litigation'];
+const DEPARTMENTS = ['Pre-litigation', 'Specialized team'];
 const THEORIES = ['Negligence', 'Gross negligence / recklessness', 'Strict liability', 'Intentional tort'];
 const DEFENDANTS = ['Individual', 'Business / insurer', 'Professional', 'Manufacturer', 'Government entity'];
 const PROCEDURES = ['Single event', 'Mass tort', 'Class action'];
@@ -146,7 +146,7 @@ function damagesFor(rand, value, medicals, tierIndex, injuryType, group) {
   return out;
 }
 
-export const SOL_STATUS = ['Past due', 'Under 30 days', '1–3 months', '3–6 months', '6–12 months', 'Over 1 year', 'Met (settled or suit filed)'];
+export const SOL_STATUS = ['Past due', 'Under 30 days', '1–3 months', '3–6 months', '6–12 months', 'Over 1 year', 'Met (settled)'];
 
 function solRule(state, group, claim, defendant) {
   const yrs = (n) => (n === 1 ? '1 year' : `${n} years`);
@@ -309,7 +309,7 @@ function build() {
       : practiceGroup === 'Product liability' ? pick(rand, PROCEDURES, [84, 8, 8])
       : 'Single event';
 
-    const between = ([a, b]) => a + rand() * (b - a);
+    const between = ([a, b], from = rand) => a + from() * (b - a);
     const logBetween = ([a, b]) => Math.exp(Math.log(a) + rand() * (Math.log(b) - Math.log(a)));
     const medicals = Math.round(logBetween(MEDICALS[valueTier]) / 100) * 100;
     const value = Math.round((medicals * between(MULTIPLE[valueTier])) / 500) * 500;
@@ -318,14 +318,14 @@ function build() {
     const back = Math.floor(729 * (1 - Math.sqrt(rand())));
     const opened = new Date(t.getFullYear(), t.getMonth(), t.getDate() - back);
 
-    // Stage. Complex, disputed and catastrophic files move to litigation more often.
+    // Stage. Complex, disputed and catastrophic files are often hard-fought, so they take longer to settle.
     let stage = STAGES[stageFor(rand, back)];
     const lateStage = STAGES.indexOf(stage) >= STAGES.indexOf('Demand');
     const pastIntake = STAGES.indexOf(stage) >= STAGES.indexOf('Investigation');
-    const toLit = specialized ? 0.35
+    const hardChance = specialized ? 0.35
       : lateStage ? 0.04 + (clear ? 0 : 0.08) + (valueTier === TIERS[3] ? 0.3 : 0)
       : valueTier === TIERS[3] ? 0.15 : 0;
-    if (pastIntake && rand() < toLit) stage = 'Transferred to litigation';
+    let hard = pastIntake && rand() < hardChance;
     if (stage === 'Property damage' && !['Motor vehicle', 'Trucking / commercial vehicle', 'Uninsured / underinsured motorist (UM/UIM)'].includes(practiceGroup)) stage = 'Investigation';
     if (stage === 'Treating' && practiceGroup === 'Mass torts') stage = 'Records & bills';
 
@@ -348,12 +348,9 @@ function build() {
       ? new Date(injuryDate.getFullYear(), injuryDate.getMonth(), injuryDate.getDate() + rule.days)
       : new Date(injuryDate.getFullYear(), injuryDate.getMonth() + rule.months, injuryDate.getDate());
     const daysLeft = Math.round((solDate - t) / 864e5);
-    // Firms file suit before the deadline, so most open files that are near or past it have moved to litigation.
-    if (!SETTLED_STAGES.includes(stage) && stage !== 'Transferred to litigation' && stage !== 'Intake / sign-up') {
-      if ((daysLeft < 0 && rand() < 0.8) || (daysLeft < 60 && rand() < 0.3)) stage = 'Transferred to litigation';
+    if (!hard && !SETTLED_STAGES.includes(stage) && stage !== 'Intake / sign-up') {
+      hard = (daysLeft < 0 && rand() < 0.8) || (daysLeft < 60 && rand() < 0.3);
     }
-    const solMet = SETTLED_STAGES.includes(stage) || stage === 'Transferred to litigation';
-    const solDays = solMet ? null : daysLeft;
 
     // The four negligence elements. Strict liability and intentional torts don't need duty and breach.
     const negligent = theory === 'Negligence' || theory === 'Gross negligence / recklessness';
@@ -361,17 +358,26 @@ function build() {
     const breach = negligent ? (rand() < (clear ? 0.9 : 0.25) ? ELEMENT[0] : ELEMENT[1]) : ELEMENT[2];
     const causeDoubt = 0.12 + (practiceGroup === 'Medical malpractice' ? 0.3 : 0) + (injuryType === 'Aggravation of pre-existing condition' ? 0.35 : 0) + (injuryType === 'Illness' ? 0.25 : 0);
     const causation = rand() < causeDoubt ? ELEMENT[1] : ELEMENT[0];
+
+    // Firms settle before the deadline, so hard-fought files near or past it have settled. The rest are
+    // in negotiation, or still gathering records.
+    const hardReached = hard && rand() < 0.5 && back > 200;
+    if (hard) stage = daysLeft < 60 && back >= 60 ? 'Settlement' : hardReached ? 'Negotiation' : 'Records & bills';
+    const solMet = SETTLED_STAGES.includes(stage);
+    const solDays = solMet ? null : daysLeft;
+
     const damagesProof = solMet || STAGES.indexOf(stage) >= STAGES.indexOf('Records & bills') ? DAMAGES_PROOF[0] : DAMAGES_PROOF[1];
 
-    const department = stage === 'Transferred to litigation' ? 'Litigation' : specialized ? 'Specialized team' : 'Pre-litigation';
+    const department = specialized ? 'Specialized team' : 'Pre-litigation';
 
     // Timings, settlement and fee follow from how far the file has got.
     const at = STAGES.indexOf(stage);
-    const reachedDemand = stage !== 'Transferred to litigation' ? at >= STAGES.indexOf('Demand') : rand() < 0.5 && back > 200;
+    const reachedDemand = at >= STAGES.indexOf('Demand');
+    const spare = hard ? rnd(i) : rand; // so hard-fought files leave the random numbers of the other cases alone
     const settled = SETTLED_STAGES.includes(stage);
-    const daysToDemand = reachedDemand ? Math.max(20, Math.min(back - (settled ? 25 : 5), Math.round(between(TO_DEMAND[valueTier])))) : null;
-    const daysToSettle = settled ? Math.max(10, Math.min(back - daysToDemand, Math.round(between(TO_SETTLE[valueTier])))) : null;
-    const settlement = settled ? Math.round((value * between([0.75, 1.15])) / 500) * 500 : null;
+    const daysToDemand = reachedDemand ? Math.max(20, Math.min(back - (settled ? 25 : 5), Math.round(between(TO_DEMAND[valueTier], hardReached ? rand : spare)))) : null;
+    const daysToSettle = settled ? Math.max(10, Math.min(back - daysToDemand, Math.round(between(TO_SETTLE[valueTier], spare)))) : null;
+    const settlement = settled ? Math.round((value * between([0.75, 1.15], spare)) / 500) * 500 : null;
     const source = pick(rand, SOURCES, SOURCE_W);
     const touchpoints = Math.round(2 + (back / 14) * between([0.6, 1.4]));
     const responseHours = Math.round(Math.exp(Math.log(2) + rand() * Math.log(14)) * 10) / 10;

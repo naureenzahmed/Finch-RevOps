@@ -61,7 +61,7 @@ const METRICS = [
         <div class="${u30.length ? 'sol-30' : ''}"><p class="mt-big">${u30.length}</p><p class="mt-sub">Under 30 days</p></div>
         <div class="${u90.length ? 'sol-90' : ''}"><p class="mt-big">${u90.length}</p><p class="mt-sub">Under 90 days</p></div>
       </div>
-      <p class="mt-sub">Open files not yet settled or filed · ${open.length} in view${open.length ? ` · closest deadline in ${num(Math.min(...open.map((c) => c.solDays)))} days` : ''}</p>
+      <p class="mt-sub">Open files not yet settled · ${open.length} in view${open.length ? ` · closest deadline in ${num(Math.min(...open.map((c) => c.solDays)))} days` : ''}</p>
       ${list.length ? `<p class="mt-sub mt-sublabel">Under 90 days or past due, by case manager</p><ul class="mt-bars">${list.map(([m, n]) => `<li><span>${esc(m)}</span><span class="mt-bar"><i class="hot" style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join('')}</ul>` : ''}
       <p class="mt-sub">Simplified sample rules by state and claim. Real deadlines have exceptions (minors, discovery rule, tolling) and need an attorney's check.</p>`;
   }],
@@ -97,16 +97,6 @@ const METRICS = [
     const overall = ratio(settled);
     const rows = DIMENSIONS.valueTier.order.map((t) => { const r = ratio(settled.filter((c) => c.valueTier === t)); return [esc(t), r ? `${num(r, 1)}×` : '–']; });
     return `<p class="mt-big">${overall ? `${num(overall, 1)}×` : '–'}<small> settlement to medical bills</small></p>${rowsHtml(rows, 1)}`;
-  }],
-  ['litigation', 'Transfer-to-litigation rate', (recs) => {
-    const moved = recs.filter((c) => c.stage === 'Transferred to litigation').length;
-    const settled = recs.filter(isSettled).length;
-    const resolved = moved + settled;
-    const rate = resolved >= 10 ? moved / resolved : null;
-    return `
-      <p class="mt-big">${rate == null ? '–' : `${num(rate * 100, 1)}%`}<small> of resolved files</small></p>
-      ${resolved < 10 ? '<p class="mt-sub mt-warn">Too few resolved files in view to give a rate. Try a longer period.</p>' : ''}
-      <p class="mt-sub">${moved} transferred to litigation vs ${settled} settled · ${recs.length ? num((moved / recs.length) * 100, 1) : '–'}% of all cases in view</p>`;
   }],
   ['comms', 'Client communication', (recs) => {
     const t = avg(recs.map((c) => c.touchpoints));

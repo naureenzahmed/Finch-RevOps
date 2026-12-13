@@ -161,11 +161,6 @@ function bodyHtml(snap) {
           <p class="sub" aria-live="polite"><b>${money(sum(cols, (d) => d.actual))}</b> actual against <b>${money(sum(cols, (d) => d.forecast))}</b> forecast, ${rangeText(period.range())}</p>
           <p class="hypo">* These numbers are hypothetical.</p>
         </div>
-        <div class="legend">
-          <span><i class="sw ac"></i>Actual</span>
-          <span><i class="sw fc"></i>Forecast</span>
-          <span><i class="sw-line"></i>A year earlier</span>
-        </div>
       </div>
 
       <div class="kpis">
@@ -180,6 +175,11 @@ function bodyHtml(snap) {
       <div class="chart-wrap">
         ${chartSvg(snap)}
         <div class="tip" hidden></div>
+      </div>
+      <div class="legend">
+        <span><i class="sw ac"></i>Actual</span>
+        <span><i class="sw fc"></i>Forecast</span>
+        <span><i class="sw-line"></i>A year earlier</span>
       </div>
       <p class="note">Sample data.${cols.some((d) => d.current) ? ' Today is still filling in.' : ''} Updated ${updated}</p>`;
 }

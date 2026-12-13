@@ -66,9 +66,9 @@ export const SAMPLE_COMPANIES = [
     state: 'IL',
     cases: [
       { type: 'Defective medical device', size: 4800000, desc: 'Hip implant failures causing revision surgeries; 140 injured clients signed so far.', stage: 1,
-        timeline: [['Intake', '2026-04-15'], ['Medical records', '2026-08-30'], ['Expert review', '2027-02-15'], ['Filing', '2027-07-01']] },
+        timeline: [['Intake', '2026-04-15'], ['Medical records', '2026-08-30'], ['Expert review', '2027-02-15'], ['Settlement', '2027-07-01']] },
       { type: 'Burn injury', size: 620000, desc: 'Pressure cooker lid blew off, causing second-degree burns; manufacturer recall issued.', stage: 2,
-        timeline: [['Intake', '2026-06-01'], ['Medical records', '2026-08-15'], ['Expert review', '2026-11-30'], ['Filing', '2027-03-15']] },
+        timeline: [['Intake', '2026-06-01'], ['Medical records', '2026-08-15'], ['Expert review', '2026-11-30'], ['Settlement', '2027-03-15']] },
     ],
   },
   {

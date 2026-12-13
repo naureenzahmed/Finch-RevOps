@@ -10,7 +10,7 @@ import { companyLink } from '../../js/companyPanel.js';
 const PHASES = [
   { id: 'opened', label: 'Opened', desc: 'Intake, notice or claim opened', color: '#b9d3d6' },
   { id: 'review', label: 'Records & review', desc: 'Medical records, treatment, liens, experts', color: '#6f9ea5' },
-  { id: 'demand', label: 'Demand', desc: 'Demand sent or case filed', color: '#2f6f79' },
+  { id: 'demand', label: 'Demand', desc: 'Demand sent', color: '#2f6f79' },
   { id: 'closing', label: 'Closing', desc: 'Settlement or payout', color: '#1d3a3f' },
 ];
 
@@ -18,7 +18,7 @@ function phaseOf(cs) {
   const step = cs.timeline[cs.stage][0];
   if (cs.stage === 0) return 'opened';
   if (cs.stage === cs.timeline.length - 1) return 'closing';
-  if (step === 'Demand' || step === 'Filing') return 'demand';
+  if (step === 'Demand') return 'demand';
   return 'review';
 }
 
