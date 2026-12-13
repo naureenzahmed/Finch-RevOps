@@ -1,6 +1,8 @@
 // Assumptions on the Revenue Operations home page and the site home page, which also
 // lists the software stack. Each entry is one box; add more to ASSUMPTIONS to grow the list.
 
+import { birdIcon } from '../../js/switcher.js';
+
 // Pricing: we take a share of the law firm's contingency fee, covering
 // intake, case management and medical records together.
 const PRICING = {
@@ -103,6 +105,7 @@ export function assumptionsView({ stack = false } = {}) {
   return `
     <section class="card as-card" aria-labelledby="as-title">
       <div class="card-head">
+        ${stack ? birdIcon('taking-notes') : ''}
         <div>
           <h2 id="as-title">Assumptions</h2>
           <p class="sub">What the revenue numbers are based on</p>

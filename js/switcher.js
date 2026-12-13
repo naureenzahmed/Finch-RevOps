@@ -1,9 +1,9 @@
-// The bird drawings beside each page's name.
+// The bird drawings beside each page's name. "plain" is the one from the Finch logo.
 export const birdIcon = (name) => `<img class="bird" src="img/bird-${name}.png" alt="" />`;
 
 // The top-level pages, offered in the page switcher.
 const PAGES = [
-  { key: 'home', label: 'Home', href: '#home', bird: 'taking-notes' },
+  { key: 'home', label: 'Home', href: '#home', bird: 'plain' },
   { key: 'sales', label: 'Sales Operations', href: '#sales-queue', bird: 'reading-chart' },
   { key: 'revenue', label: 'Revenue Operations', href: '#revenue', bird: 'giving-presentation' },
   { key: 'deck', label: 'Deck Builder', href: '#deck', bird: 'reviewing-presentation' },

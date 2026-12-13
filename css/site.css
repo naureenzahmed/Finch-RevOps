@@ -63,6 +63,8 @@ html { zoom: var(--zoom); }
 .as-stack b { display: block; font-size: 16px; font-weight: 600; color: var(--text); }
 /* On the site home page the dark accents are Finch blue. */
 .home-card ~ .as-card { --ink: var(--icon); background: var(--card); border-radius: var(--radius); padding: 28px 28px 24px; margin-top: 24px; }
+.home-card ~ .as-card .card-head { display: flex; align-items: center; gap: 18px; }
+.home-card ~ .as-card .bird { width: 104px; height: 68px; object-fit: contain; flex-shrink: 0; }
 .home-card ~ .as-card h2 { font-size: 18px; font-weight: 600; margin: 0; }
 .home-card ~ .as-card .sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 .home-card ~ .as-card .as-big { color: var(--icon); }

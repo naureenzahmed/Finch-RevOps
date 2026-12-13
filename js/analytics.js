@@ -55,14 +55,14 @@ function understand(text) {
 const mean = (xs) => xs.reduce((n, x) => n + x, 0) / xs.length;
 
 // How closely two lists of numbers move together, from -1 to 1. null when one of them never changes.
-export function correlation(xs, ys) {
+function correlation(xs, ys) {
   const mx = mean(xs), my = mean(ys);
   const sum = (f) => xs.reduce((n, x, i) => n + f(x - mx, ys[i] - my), 0);
   const spread = Math.sqrt(sum((x) => x * x) * sum((_, y) => y * y));
   return spread ? sum((x, y) => x * y) / spread : null;
 }
 
-export const strength = (r) => (Math.abs(r) < 0.3 ? 'weak' : Math.abs(r) < 0.6 ? 'moderate' : 'strong');
+const strength = (r) => (Math.abs(r) < 0.3 ? 'weak' : Math.abs(r) < 0.6 ? 'moderate' : 'strong');
 
 // Answers one question about the accounts given. Returns { html }.
 export function answer(text, accounts) {
