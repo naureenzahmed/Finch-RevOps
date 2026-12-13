@@ -44,7 +44,8 @@ export function matchesSearch(a, search) {
 
 export async function downloadCsv(filename, header, rows) {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const text = [header.map(esc).join(',')].concat(rows.map((r) => r.map(esc).join(','))).join('\n');
+  // The first character tells Excel the file is UTF-8, so dashes and dots show correctly.
+  const text = '\ufeff' + [header.map(esc).join(',')].concat(rows.map((r) => r.map(esc).join(','))).join('\n');
   // The published page saves files through Claude, which may ask first.
   if (window.claude?.use) {
     const downloads = await window.claude.use('downloads');

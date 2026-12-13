@@ -62,7 +62,7 @@ function quality() {
   return [
     { issue: 'Contact has no job title', rows: pick(CONTACTS, 9).map((c) => [c.name, c.company]) },
     { issue: 'No contacts associated', rows: NO_CONTACT.map((a) => [a.name, a.domain]) },
-    { issue: 'No usable employee count; counted as 1,000+ by the segment stamp', rows: pick(ACCOUNTS, 13).map((a) => [a.name, a.domain]) },
+    { issue: 'No usable employee count; counted as 1–10 by the segment stamp', rows: pick(ACCOUNTS, 13).map((a) => [a.name, a.domain]) },
     { issue: 'Contact’s job title is a placeholder such as null or other', rows: pick(CONTACTS, 41).map((c) => [c.name, c.company]) },
     { issue: 'No HubSpot owner', rows: pick(ACCOUNTS, 47).map((a) => [a.name, a.domain]) },
     { issue: 'No usable industry value on any source property', rows: pick(ACCOUNTS, 89).map((a) => [a.name, a.domain]) },

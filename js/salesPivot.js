@@ -9,11 +9,19 @@ import { createPivot } from '../revenue-ops/js/pivot.js';
 // Stage and size are the ones on All Accounts, and state is the one in the company panel.
 // SAMPLE DATA: the rest is made up, starting from a sample case of the kind the company mostly handles.
 
-const EMPLOYEES = { '<201': [20, 200], '201-999': [201, 999], '1000-4999': [1000, 4999], '5000-9999': [5000, 9999], '10000+': [10000, 18000] };
+const EMPLOYEES = { '1–10': [2, 10], '11–50': [11, 50], '51–200': [51, 200], '201+': [201, 600] };
 // Warmer companies tend to have been opened more recently. Cases are listed newest first.
 const RECENT = { Unaware: 1, Aware: 1.5, Engaged: 2.2, Hot: 3 };
 const GROUPS = CASE_FIELDS.practiceGroup.order;
 const SOURCES = CASE_FIELDS.source.order;
+// How we reach out ourselves, on top of the marketing sources.
+const OUTBOUND = ['Email outbound', 'Cold call', 'LinkedIn message'];
+
+// About half of the companies came from our own outreach: mostly email, then LinkedIn, then calls.
+function outbound(name) {
+  const x = rng(`lead-source-${name}`)();
+  return x < 0.22 ? OUTBOUND[0] : x < 0.33 ? OUTBOUND[1] : x < 0.5 ? OUTBOUND[2] : null;
+}
 
 let cache;
 function companies() {
@@ -34,17 +42,17 @@ function companies() {
       court: like.court,
       state,
       // Each practice group has a source that brings in more of its work.
-      source: r() < 0.35 ? SOURCES[GROUPS.indexOf(like.practiceGroup) % SOURCES.length] : like.source,
+      source: outbound(a.name) || (r() < 0.35 ? SOURCES[GROUPS.indexOf(like.practiceGroup) % SOURCES.length] : like.source),
       month: like.month,
       companies: 1,
       employees,
-      revenue: Math.round(employees * (80 + r() * 120)) * 1000,
+      revenue: Math.round(employees * (150 + r() * 200)) * 1000,
     };
   });
   return cache;
 }
 
-const { practiceGroup, caseType, department, court, source, month } = CASE_FIELDS;
+const { practiceGroup, caseType, department, court, month } = CASE_FIELDS;
 
 export const salesPivot = createPivot({
   storeKey: 'finch-revops-sales-pivot',
@@ -56,18 +64,18 @@ export const salesPivot = createPivot({
     department,
     court,
     state: { label: 'State', order: [...new Set(companies().map((c) => c.state))].sort() },
-    source,
-    month,
+    source: { label: 'Lead source', order: [...SOURCES, ...OUTBOUND] },
+    month: { ...month, label: 'Month, buying signal' },
   },
   measures: {
     companies: { label: 'Number of companies', format: 'count', aggs: ['count'], plain: true },
     employees: { label: 'Number of employees', format: 'number', aggs: ['sum', 'average', 'min', 'max'] },
-    revenue: { label: 'Revenue generated', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
+    revenue: { label: 'Estimated revenue', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
   },
   start: { filterFields: ['state', 'source'], rows: ['practiceGroup'], cols: ['stage'], value: { measure: 'companies', agg: 'count' } },
   noun: 'companies',
-  intro: 'Slice companies by practice group, case type, stage, department, court, state, marketing source and month, the way you would in Excel',
-  note: 'Sample data. Revenue generated is each company’s own revenue for a year.',
+  intro: 'Slice companies by practice group, case type, stage, department, court, state, lead source and month of buying signal, the way you would in Excel',
+  note: 'Sample data. Estimated revenue is each company’s own revenue for a year.',
   linkedExample: 'case type and practice group',
   linked: new Set(['caseType|practiceGroup', 'practiceGroup|department', 'caseType|department', 'practiceGroup|court', 'caseType|court']),
 });

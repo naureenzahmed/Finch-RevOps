@@ -2,7 +2,8 @@
 
 export const TODAY = new Date('2026-12-08T12:00:00');
 
-export const SIZES = ['<201', '201-999', '1000-4999', '5000-9999', '10000+'];
+// Employee bands that fit personal injury law firms, smallest first.
+export const SIZES = ['1–10', '11–50', '51–200', '201+'];
 
 export const STAGES = ['Hot', 'Engaged', 'Aware', 'Unaware'];
 
@@ -186,7 +187,7 @@ const FILL = INDUSTRIES.map((ind, i) => SLOTS.map((s, j) => {
   const tilt = ((i * 7 + j * 5) % 9) / 30;
   return Math.min(0.75, base + tilt + (ind.name.startsWith('Pharma') ? 0.15 : 0));
 }));
-const SIZE_W = [0.08, 0.22, 0.34, 0.18, 0.18];
+const SIZE_W = [0.3, 0.4, 0.22, 0.08];
 const pickSize = () => {
   let r = rand();
   for (let i = 0; i < SIZE_W.length; i++) { r -= SIZE_W[i]; if (r <= 0) return SIZES[i]; }
