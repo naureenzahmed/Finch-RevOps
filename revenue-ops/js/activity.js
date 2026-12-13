@@ -1,5 +1,5 @@
-// Activity mapping page: all cases and cases by phase, the pivot table, Pull analytics, then the cases spreadsheet (with
-// its period picker, multi-select filters and metrics panel), then case types.
+// Activity Mapping by Cases: all cases and cases by phase, the pivot table, case types, Pull analytics,
+// then the cases spreadsheet (with its period picker, multi-select filters, metrics panel and timeline).
 
 import { caseAnalyticsView, bindCaseAnalytics } from './case-analytics.js';
 import { casePhasesView, bindCasePhases } from './case-phases.js';
@@ -11,9 +11,9 @@ export function activityView() {
   return `
     ${casePhasesView()}
     ${pivotView()}
+    ${caseTypesView()}
     ${caseAnalyticsView()}
-    ${caseSheetView()}
-    ${caseTypesView()}`;
+    ${caseSheetView()}`;
 }
 
 export function bindActivity(root) {

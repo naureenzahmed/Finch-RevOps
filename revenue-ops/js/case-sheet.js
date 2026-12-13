@@ -479,7 +479,7 @@ export function bindCaseSheet(root) {
       redrawRange();
       redrawFilters();
       refresh();
-      if (stage) card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (stage) card.scrollIntoView({ block: 'start' }); // a jump, since it is a long way down the page
     },
   };
 }

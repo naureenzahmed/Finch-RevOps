@@ -37,7 +37,7 @@ const WHY = {
     <p>Then, we have the metrics to understand how our operations, from intake to litigation, are running in terms of the time and resources committed.</p>
     <p>Lastly, we can see our cases by case type to make sure that we have full coverage that is comparable to the cases happening in the market.</p>`,
   'revenue-users': 'This allows Finch to get a better understanding of how many users are being onboarded onto our platform from the law firms, and what the potential account expansions are going forward to increase our revenue. This is on a user level, so that we can better understand the analytics, how we can improve our services, and where people are finding the most value.',
-  'revenue-bandwidth': 'This page allows us to see each person’s workload right now and over the next six weeks, so that we can give the next account to someone who has the capacity for it.',
+  'revenue-bandwidth': 'This page allows us to have a better idea of whether there are inefficiencies within the team. This is not a page for competition. It is truly to understand whether everyone is adequately enabled to do their best work and put their best foot forward.',
 };
 
 export function whyHtml(page) {
