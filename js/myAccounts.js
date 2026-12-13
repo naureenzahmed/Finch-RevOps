@@ -2,6 +2,7 @@ import { ACCOUNTS, ME, bestContact, committee } from './data.js';
 import { load, save } from './store.js';
 import { STAGE_RANK, stageHtml, committeeHtml, activityText, historyHtml, howBuilt, companyCell, matchesSearch } from './shared.js';
 import { whyHtml } from './why.js';
+import { companyLink } from './companyPanel.js';
 
 const ui = { limit: 25 };
 
@@ -68,14 +69,14 @@ export function renderMyAccounts(el, { search, toast }) {
       <aside>
         <h2 class="h2">Moved up in the last 15 days</h2>
         ${moved.length ? `<div class="side-list">${moved.slice(0, 8).map((a) => `
-          <div class="side-item"><div><b>${a.name}</b><span>${a.prevStage} → ${a.stage}</span></div></div>`).join('')}</div>`
+          <div class="side-item"><div><b>${companyLink(a.name)}</b><span>${a.prevStage} → ${a.stage}</span></div></div>`).join('')}</div>`
           : '<div class="empty-box">No account changed stage in the last 15 days.</div>'}
 
         <h2 class="h2" style="margin-top:34px">Gaps at warm accounts</h2>
         <div class="side-list">
           ${warmGaps.flatMap((a) => committee(a).filter((r) => r.state === 'gap').map((r) => ({ a, r }))).slice(0, 10).map(({ a, r }) => `
             <div class="side-item">
-              <div><u>${a.name}</u><span>No ${r.name} found</span></div>
+              <div>${companyLink(a.name)}<span>No ${r.name} found</span></div>
               <button class="btn" type="button" data-find="${a.name}|${r.name}">Find contacts</button>
             </div>`).join('') || '<div class="empty-box">No gaps at warm accounts.</div>'}
         </div>

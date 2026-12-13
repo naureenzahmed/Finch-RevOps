@@ -2,6 +2,8 @@
 // already spoken for, what it is spent on, the load over the next six weeks,
 // and who has room to take the next account.
 
+import { companyLink } from '../../js/companyPanel.js';
+
 // SAMPLE DATA (made up) — replace with real figures.
 // hours: a typical week's committed hours, split by kind of work.
 // weeks: committed hours for each of the next six weeks (WEEKS below).
@@ -119,8 +121,8 @@ function memberHtml(m) {
         <div><dt>Onboarding next 6 weeks</dt><dd>${m.onboarding.length}</dd></div>
       </dl>
       <div class="bw-lists">
-        <p><span class="bw-label">Accounts</span>${m.accounts.map(esc).join(', ')}</p>
-        ${m.onboarding.length ? `<p><span class="bw-label">Starting soon</span>${m.onboarding.map((o) => `${esc(o.company)} <span class="bw-date">${day(o.start)}</span>`).join(', ')}</p>` : ''}
+        <p><span class="bw-label">Accounts</span>${m.accounts.map((a) => companyLink(a)).join(', ')}</p>
+        ${m.onboarding.length ? `<p><span class="bw-label">Starting soon</span>${m.onboarding.map((o) => `${companyLink(o.company)} <span class="bw-date">${day(o.start)}</span>`).join(', ')}</p>` : ''}
       </div>
     </article>`;
 }

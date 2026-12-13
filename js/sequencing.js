@@ -1,5 +1,5 @@
 import { TODAY } from './data.js';
-import { rng } from './performance.js';
+import { rng } from './rng.js';
 
 // Sequencing: who is sending this week, how that has moved, and each rep's daily run.
 // Every figure is generated sample data until HubSpot and HeyReach are connected.

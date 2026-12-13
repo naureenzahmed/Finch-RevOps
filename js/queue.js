@@ -1,6 +1,6 @@
 import { ACCOUNTS, ACCOUNT_BY_ID, ME, fmtDate, isoDate } from './data.js';
 import { load, save } from './store.js';
-import { setAccountsFilter } from './accounts.js';
+import { companyLink } from './companyPanel.js';
 import { openCall, openCampaigns, openSnooze, localIso, fromIso, inDays } from './queueDialogs.js';
 import { whyHtml } from './why.js';
 
@@ -90,8 +90,6 @@ export function renderQueue(el, { search, toast }) {
     save(mem);
     redraw();
   }));
-  // The domain is unique, where "Company 50" would also match "Company 505".
-  el.querySelectorAll('[data-account]').forEach((l) => l.addEventListener('click', () => setAccountsFilter({ q: ACCOUNT_BY_ID.get(l.dataset.account).domain })));
   el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
     const a = ACCOUNT_BY_ID.get(b.dataset.id);
     const p = a.people[0];
@@ -165,7 +163,7 @@ function card(a, i, mem) {
     <article class="qcard ${a.kind === 'quiet' ? 'quiet' : ''} ${i === 0 && a.kind === 'intent' && !done ? 'first' : ''} ${done ? 'done' : ''}">
       <div class="qtop">
         <span class="num">${i + 1}</span>
-        <a class="acct" href="#/sales/accounts" data-account="${a.id}">${a.name}</a>
+        ${companyLink(a.name, 'acct')}
         ${SHARE}
         <span class="meta">${a.industry} · ${a.size}</span>
         <span class="right">${right}</span>

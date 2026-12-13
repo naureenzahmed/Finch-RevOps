@@ -1,5 +1,5 @@
-// Assumptions on the Revenue Operations home page. Each entry is one box;
-// add more entries to ASSUMPTIONS to grow the list.
+// Assumptions on the Revenue Operations home page and the site home page, which also
+// lists the software stack. Each entry is one box; add more to ASSUMPTIONS to grow the list.
 
 // Pricing: we take a share of the law firm's contingency fee, covering
 // intake, case management and medical records together.
@@ -16,6 +16,14 @@ const SAAS = {
   includes: ['Demand engine', 'Treatment histories', 'Client histories'],
   example: { users: 40 },
 };
+
+// Software currently in the Finch stack, and what each is for.
+const STACK = [
+  { name: 'HubSpot', use: 'CRM and email sequencing' },
+  { name: 'HeyReach', use: 'LinkedIn messaging' },
+  { name: 'LinkedIn' },
+  { name: 'Nooks', use: 'Online calling and AI dialer' },
+];
 
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US');
 const pct = (v) => `${+(v * 100).toFixed(1)}%`;
@@ -77,9 +85,21 @@ function saasBox(n) {
     </article>`;
 }
 
+function stackBox(n) {
+  return `
+    <article class="as-box as-wide">
+      <header class="as-head">
+        <span class="as-num">${n}</span>
+        <h3>Software currently in the Finch stack</h3>
+      </header>
+      <ul class="as-stack">${STACK.map((s) => `<li><b>${s.name}</b>${s.use || ''}</li>`).join('')}</ul>
+    </article>`;
+}
+
 const ASSUMPTIONS = [pricingBox, saasBox];
 
-export function assumptionsView() {
+export function assumptionsView({ stack = false } = {}) {
+  const boxes = stack ? [...ASSUMPTIONS, stackBox] : ASSUMPTIONS;
   return `
     <section class="card as-card" aria-labelledby="as-title">
       <div class="card-head">
@@ -89,6 +109,6 @@ export function assumptionsView() {
           <p class="hypo">* These numbers are hypothetical.</p>
         </div>
       </div>
-      <div class="as-list">${ASSUMPTIONS.map((box, i) => box(i + 1)).join('')}</div>
+      <div class="as-list">${boxes.map((box, i) => box(i + 1)).join('')}</div>
     </section>`;
 }

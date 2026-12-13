@@ -3,6 +3,7 @@ import { load, save } from './store.js';
 import { STAGE_RANK, activityText, downloadCsv } from './shared.js';
 import { renderSequencing } from './sequencing.js';
 import { whyHtml } from './why.js';
+import { companyLink } from './companyPanel.js';
 
 const TABS = {
   linked: {
@@ -105,7 +106,7 @@ function table(rows) {
       <tbody>${slice.length ? slice.map(({ u, a, s, p }) => `
         <tr>
           <td class="prio">${p}</td>
-          <td><span class="co"><b>${a.name}</b><span>${a.size}</span></span></td>
+          <td><span class="co"><b>${companyLink(a.name)}</b><span>${a.size}</span></span></td>
           <td><span class="co"><b>${u.name}</b><span>${u.title}</span></span></td>
           <td><span class="chip grey tiny">${slotName(s)}</span></td>
           <td class="muted small">${u.engaged ? `engaged in the last 30 days, would fill the ${slotName(s).toLowerCase()}` : `would fill the ${slotName(s).toLowerCase()}`}</td>
@@ -119,7 +120,7 @@ function table(rows) {
         const gap = c.find((r) => r.state === 'gap');
         return `<tr>
           <td class="prio">${p}</td>
-          <td><span class="co"><b>${a.name}</b><span>${a.industry} · ${a.size}</span></span></td>
+          <td><span class="co"><b>${companyLink(a.name)}</b><span>${a.industry} · ${a.size}</span></span></td>
           <td><span class="role gap">${gap.short} · ${gap.name}</span></td>
           <td><span class="badge ${a.stage} tiny">${a.stage}</span></td>
           <td class="muted small">${activityText(a) || '—'}</td>
@@ -131,7 +132,7 @@ function table(rows) {
   return `<thead><tr><th>Account</th><th>Industry</th><th>Size</th><th>Owner</th><th></th></tr></thead>
     <tbody>${slice.length ? slice.map((a) => `
       <tr>
-        <td><span class="co"><b>${a.name}</b><span>${a.domain}</span></span></td>
+        <td><span class="co"><b>${companyLink(a.name)}</b><span>${a.domain}</span></span></td>
         <td>${a.industry}</td>
         <td>${a.size}</td>
         <td>${a.owner}</td>

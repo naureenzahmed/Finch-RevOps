@@ -347,7 +347,6 @@ button { font: inherit; color: inherit; }
 
 /* ---------- Revenue chart: last year line, ARR, hypothetical note ---------- */
 :root { --last-year: #c8312f; }
-.hypo { margin: 4px 0 0; font-size: 12px; color: var(--muted); font-style: italic; }
 .k-unit { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .sw-line { display: inline-block; width: 14px; height: 2px; background: var(--last-year); border-radius: 1px; position: relative; }
 .sw-line::after { content: ''; position: absolute; left: 4px; top: -2.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--last-year); }
@@ -362,26 +361,6 @@ button { font: inherit; color: inherit; }
 .ind-meter.lit span { background: #a3223a; }
 
 /* ---------- Assumptions (home page) ---------- */
-.as-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; margin-top: 20px; }
-.as-box { border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-.as-head { display: flex; align-items: center; gap: 10px; }
-.as-num { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; flex-shrink: 0; }
-.as-head h3 { margin: 0; font-size: 17px; font-weight: 600; }
-.as-lead { margin: 0; font-size: 14px; color: var(--muted); }
-.as-big { margin: -6px 0 0; font-size: 36px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-.as-big span { display: block; font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-top: 4px; }
-.as-label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 8px; }
-.as-includes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.as-includes li { font-size: 13px; padding: 4px 12px; border-radius: 999px; background: #eef2f2; color: var(--ink); }
-.as-example { background: #f7f8f7; border-radius: 12px; padding: 14px 16px; }
-.as-example dl { margin: 0; display: flex; flex-direction: column; }
-.as-example dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; }
-.as-example dt { color: var(--muted); }
-.as-example dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
-.as-example .as-total { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; }
-.as-example .as-total dt { color: var(--text); font-weight: 600; }
-.as-example .as-total dd { font-weight: 700; }
-.as-flag { margin: -4px 0 0; font-size: 12px; color: var(--muted); font-style: italic; }
 
 /* ---------- Team bandwidth management ---------- */
 :root { --bw-room: #d7e8e3; --bw-ok: #9cc3bd; --bw-full: #f1c48f; --bw-over: #e7a0aa; }

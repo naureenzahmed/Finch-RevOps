@@ -1,4 +1,5 @@
 import { committee } from './data.js';
+import { companyLink } from './companyPanel.js';
 
 export const STAGE_RANK = { Hot: 0, Engaged: 1, Aware: 2, Unaware: 3 };
 
@@ -37,7 +38,7 @@ export function howBuilt(text) {
 }
 
 export function companyCell(a) {
-  return `<span class="co"><b>${a.name}</b><span>${a.domain}</span></span>`;
+  return `<span class="co"><b>${companyLink(a.name)}</b><span>${a.domain}</span></span>`;
 }
 
 export function matchesSearch(a, search) {

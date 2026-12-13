@@ -2,6 +2,7 @@
 // one place — totals, how many sit in each phase, and a table that can be
 // filtered by phase and sorted by value or next date.
 import { COMPANIES, STATE_NAMES } from './users-data.js';
+import { companyLink } from '../../js/companyPanel.js';
 
 // Each company names its steps a little differently, so cases are grouped
 // into four broad phases by where their current step sits.
@@ -113,7 +114,7 @@ function tableHtml() {
           ${list.map((c) => `
             <tr>
               <td class="text"><span class="company">${esc(c.type)}</span><span class="sub-val cs-desc">${esc(c.desc)}</span></td>
-              <td class="text nowrap">${esc(c.company)}<span class="sub-val">${esc(STATE_NAMES[c.state] || c.state)}</span></td>
+              <td class="text nowrap">${companyLink(c.company)}<span class="sub-val">${esc(STATE_NAMES[c.state] || c.state)}</span></td>
               <td class="num">${money(c.size)}</td>
               <td class="text nowrap">${esc(c.step)}<span class="sub-val">Step ${c.stage + 1} of ${c.timeline.length}</span></td>
               <td class="text nowrap">${c.nextStep ? esc(c.nextStep) : 'Final step'}<span class="sub-val">${date(c.nextDate)}</span></td>

@@ -1,4 +1,4 @@
-import { ME } from './data.js';
+import { ME, ACCOUNTS, NO_CONTACT } from './data.js';
 import { renderQueue } from './queue.js';
 import { renderMatrix } from './matrix.js';
 import { renderMyAccounts } from './myAccounts.js';
@@ -9,6 +9,15 @@ import { renderAdmin } from './admin.js';
 import { birdIcon, siteLogo, pageSwitcher, wireSwitcher } from './switcher.js';
 import { notesHtml, bindNotes } from './notes.js';
 import { whyHtml, ABOUT } from './why.js';
+import { assumptionsView } from '../revenue-ops/js/assumptions.js';
+import { setCompanyLookup } from './companyPanel.js';
+
+// What the company panel shows for an account: its owner and the people mapped there.
+const BY_NAME = new Map([...ACCOUNTS, ...NO_CONTACT].map((a) => [a.name, a]));
+setCompanyLookup((name) => {
+  const a = BY_NAME.get(name);
+  return a && { owner: a.owner, people: (a.people || []).map((p) => p.name) };
+});
 
 // Side menu icons. Their colour comes from --icon in css/site.css.
 const ICONS = {
@@ -77,6 +86,7 @@ function render() {
         <h1 class="home-title">Finch Sales and Revenue Operations Platform Prototype</h1>
         ${whyHtml('home')}
         ${HOME_CARDS.map(homeCard).join('')}
+        ${assumptionsView({ stack: true })}
       </div>`;
     HOME_CARDS.forEach((c) => bindNotes(root, c.notes));
     return;

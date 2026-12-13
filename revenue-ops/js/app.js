@@ -1,5 +1,5 @@
 import { forecastingView, bindForecasting } from './forecasting.js';
-import { customersView, bindCustomers } from './customers.js';
+import { customersView, bindCustomers, CUSTOMERS } from './customers.js';
 import { activityView, bindActivity, ADD_INDUSTRY_BUTTON } from './activity.js';
 import { usersView, bindUsers } from './users.js';
 import { whyHtml } from '../../js/why.js';
@@ -7,6 +7,16 @@ import { assumptionsView } from './assumptions.js';
 import { teamView, bindTeam } from './team.js';
 import { casesView, bindCases } from './cases.js';
 import { siteLogo, pageSwitcher, wireSwitcher } from '../../js/switcher.js';
+import { COMPANIES, STATE_NAMES } from './users-data.js';
+import { setCompanyLookup } from '../../js/companyPanel.js';
+
+// What the company panel shows for a customer or an incoming company.
+setCompanyLookup((name) => {
+  const c = CUSTOMERS.find((x) => x.company === name);
+  if (c) return { phone: c.phone, people: [c.champion] };
+  const n = COMPANIES.find((x) => x.company === name);
+  return n && { place: STATE_NAMES[n.state], people: n.incoming.map((p) => p.name) };
+});
 
 // The pages in the side menu, in order. Icon colour comes from --icon in css/site.css.
 const PAGES = {

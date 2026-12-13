@@ -1,6 +1,7 @@
 // Incoming users page: one card per company with its people, cases and
 // feedback, and a filter bar at the top.
 import { COMPANIES, DEAL_SIZES, EMPLOYEE_BANDS, STATE_NAMES } from './users-data.js';
+import { companyLink } from '../../js/companyPanel.js';
 
 const filters = { q: '', industry: '', state: '', deal: '', employees: '' };
 
@@ -61,7 +62,7 @@ function cardHtml(c) {
     <article class="card co-card">
       <header class="co-head">
         <div>
-          <h2>${esc(c.company)}</h2>
+          <h2>${companyLink(c.company)}</h2>
           <p class="co-meta">
             <span>${esc(c.industry)}</span>
             <span>${esc(STATE_NAMES[c.state] || c.state)}</span>

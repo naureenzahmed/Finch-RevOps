@@ -1,4 +1,5 @@
 import { DEALS, BANT, DEAL_STAGES, REPS, ME, INDUSTRY_NAMES } from './data.js';
+import { companyLink } from './companyPanel.js';
 
 const PIPELINES = { live: 'Live pipeline', won: 'Closed won', lost: 'Closed lost', all: 'All deals' };
 const REACHED = { '': 'Any stage', Scoping: 'Scoping or later', Pricing: 'Pricing or later', Legal: 'Legal' };
@@ -125,7 +126,7 @@ export function renderQualification(el, { search }) {
       <table class="data">
         <thead><tr><th>Deal</th><th>Rep</th><th>Lines without a yes or no</th></tr></thead>
         <tbody>
-          ${unclear.length ? unclear.map((d) => `<tr><td><b class="n">${d.name}</b></td><td>${d.rep}</td><td>${BANT.filter((b) => d.answers[b].v === 'unclear').join(', ')}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-row">Every written line opens with a yes or a no.</td></tr>'}
+          ${unclear.length ? unclear.map((d) => `<tr><td><b class="n">${companyLink(d.name)}</b></td><td>${d.rep}</td><td>${BANT.filter((b) => d.answers[b].v === 'unclear').join(', ')}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-row">Every written line opens with a yes or a no.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -135,7 +136,7 @@ export function renderQualification(el, { search }) {
       <table class="data">
         <thead><tr><th>Deal</th><th>Rep</th><th class="r">Fields waiting</th></tr></thead>
         <tbody>
-          ${waiting.length ? waiting.map(({ d, n }) => `<tr><td><b class="n">${d.name}</b></td><td>${d.rep}</td><td class="r">${n}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-row">Nothing waiting.</td></tr>'}
+          ${waiting.length ? waiting.map(({ d, n }) => `<tr><td><b class="n">${companyLink(d.name)}</b></td><td>${d.rep}</td><td class="r">${n}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-row">Nothing waiting.</td></tr>'}
         </tbody>
       </table>
     </div>

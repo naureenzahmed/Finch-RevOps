@@ -2,12 +2,13 @@
 // customer company with users, revenue and their champion.
 
 import { openContact } from './contact.js';
+import { companyLink } from '../../js/companyPanel.js';
 
 // SAMPLE DATA (made up companies and people) — replace with real figures.
 // Emails use the reserved .example domain and phones the 555-01xx fiction
 // range, so nothing here reaches a real person. `linkedin` (profile URL) and
 // `slack` ({ team, user } IDs) can be added per champion for direct links.
-const CUSTOMERS = [
+export const CUSTOMERS = [
   { company: 'Northwind Logistics', currentUsers: 184, allUsers: 220, expected: 1450000, current: 1210000, champion: 'Priya Raman', title: 'VP of Operations', email: 'priya.raman@northwind.example', phone: '(312) 555-0142', startDate: '2021-03-15', reportsTo: { name: 'Daniel Brooks', title: 'Chief Operating Officer' }, championType: 'Executive sponsor' },
   { company: 'Bluefin Analytics', currentUsers: 96, allUsers: 140, expected: 980000, current: 905000, champion: 'Marcus Lee', title: 'Analytics lead', email: 'marcus.lee@bluefin.example', phone: '(617) 555-0158', startDate: '2023-08-01', reportsTo: { name: 'Rachel Simmons', title: 'VP of Data' }, championType: 'Power user' },
   { company: 'Cedar & Pine Health', currentUsers: 212, allUsers: 260, expected: 1320000, current: 1125000, champion: 'Elena Vasquez', title: 'Chief Financial Officer', email: 'elena.vasquez@cedar.example', phone: '(503) 555-0123', startDate: '2019-06-10', reportsTo: { name: 'Michael Grant', title: 'Chief Executive Officer' }, championType: 'Economic buyer' },
@@ -64,7 +65,7 @@ function tableHtml() {
           const pct = Math.round((c.currentUsers / c.allUsers) * 100);
           const rev = Math.round((c.current / c.expected) * 100);
           return `<tr>
-            <td class="text company">${esc(c.company)}</td>
+            <td class="text company">${companyLink(c.company)}</td>
             <td class="num">${num(c.currentUsers)}<span class="sub-val">${pct}% active</span></td>
             <td class="num">${num(c.allUsers)}</td>
             <td class="num">${money(c.expected)}</td>
