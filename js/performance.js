@@ -1,10 +1,10 @@
-import { ACCOUNTS, REPS, TODAY, isoDate, firmName } from './data.js';
+import { ACCOUNTS, REPS, TODAY, isoDate } from './data.js';
 import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
 import { rng } from './rng.js';
 import { createPerformancePivot } from './performancePivot.js';
 import { createPeriod, dayNumber, bars } from './period.js';
-import { LEAD_SOURCES } from './salesPivot.js';
+import { allMeetings, peopleAt, EARNED_BY } from './meetings.js';
 import { load } from './store.js';
 import { funnelView } from './funnel.js';
 import { bindTestLog } from './testLog.js';
@@ -126,7 +126,7 @@ function drawStages(host, stages) {
 let pivot;
 
 export function renderPerformance(el) {
-  pivot ||= createPerformancePivot(bookedByDates());
+  pivot ||= createPerformancePivot();
   const book = ACCOUNTS.filter((a) => !ui.book || a.owner === ui.book);
   const bookKey = ui.book || 'all';
 
@@ -191,15 +191,16 @@ export function renderPerformance(el) {
       <p class="mx-foot">${MONTHS[MONTHS.length - 1]} is still in progress.</p>
     </div>
     <div class="pf-grid three" data-disc-stats></div>
-    <p class="mx-foot" style="max-width:900px">These are deals by the date each meeting was booked, so implementation calls and reviews with signed clients are not included. A security or pricing meeting is credited to whatever earned the deal its discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings.</p>
+    <p class="mx-foot" style="max-width:900px">These are the same law firms as in How deals move from stage to stage, by the date each meeting was booked. Before 2026 includes the clients in Revenue Operations. Implementation calls and reviews with signed clients are not included. A security or pricing meeting is credited to whatever earned the deal its discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
   `;
 
   pivot.bind(el);
   bindTestLog(el.querySelector('[data-tests]'));
 
-  const met = MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, values: peopleMet(ui.book, i) }));
+  const people = peopleMet(ui.book);
+  const met = MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, values: SEATS.map((_, k) => people[i].filter((p) => p.seat === k).length) }));
   bandChart(el.querySelector('[data-met]'), met, SEATS, 'People met per month by influence', (mi, si) => downloadCsv(`people-met-${MONTHS[mi].toLowerCase()}-${SEATS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
-    ['Person', 'Law firm', 'Seat', 'Month'], metPeople(ui.book, mi, si).map((p) => [p.name, p.company, SEATS[si].name, `${MONTHS[mi]} 2026`])));
+    ['Person', 'Law firm', 'Seat', 'Month'], people[mi].filter((p) => p.seat === si).map((p) => [p.name, p.company, SEATS[si].name, `${MONTHS[mi]} 2026`])));
   drawDiscovery(el);
   drawTeam(el);
   teamPeriod.bind(el.querySelector('.pf-team'), () => drawTeam(el));
@@ -277,7 +278,7 @@ function lineChart(host, values, labels, fmt, muted = false) {
   hit.addEventListener('pointerleave', hide);
 }
 
-// ---- Meetings: people met by seat, discovery meetings by origin (sample data, Jan to Dec 2026) ----
+// ---- Meetings: people met by seat, and meetings by origin (see meetings.js), Jan to Dec 2026 ----
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // Ordered seats, darkest for the decision maker; one family of Finch blue so the order reads.
 const SEATS = [
@@ -291,83 +292,31 @@ const ORIGINS = [
   { name: 'Cold', color: '#a19df5' },
   { name: 'Not scored yet', color: '#e2e2ec' },
 ];
-const bookShare = (book) => (book ? 1 / REPS.length : 1);
+// The month of 2026 a meeting was booked in, from 0. Anything earlier is -1.
+const FIRST_OF_2026 = dayNumber('2026-01-01');
+const monthOf = (m) => (m.day < FIRST_OF_2026 ? -1 : new Date(m.day * 86400000).getUTCMonth());
+const meetingsOf = (book) => allMeetings(load()).filter((m) => !book || m.book === book);
 
-function peopleMet(book, mi) {
-  const r = rng(`met-${book || 'all'}-${mi}`);
-  const total = Math.round((230 + mi * 14 + r() * 80) * (mi === 11 ? 0.5 : 1) * bookShare(book));
-  const dm = Math.round(total * (0.1 + r() * 0.08));
-  const buyer = Math.round(total * (0.1 + r() * 0.06));
-  const inf = Math.round(total * (0.08 + r() * 0.1));
-  return [dm, buyer, inf, Math.max(0, total - dm - buyer - inf)];
-}
-
-function metPeople(book, mi, si) {
-  const n = peopleMet(book, mi)[si];
-  return Array.from({ length: n }, (_, k) => {
-    const idx = ((mi * 409 + si * 131 + k * 37) % ACCOUNTS.length);
-    const a = ACCOUNTS[idx];
-    const p = a.people[k % a.people.length];
-    return { name: p.name, company: a.name };
-  });
-}
-
-// Nothing could be judged until October; after that, a share is signal-led or cold.
-function discovery(book, mi) {
-  const r = rng(`disc-${book || 'all'}-${mi}`);
-  const total = Math.round((40 + r() * 90 + (mi === 7 ? 110 : 0) + (mi === 9 ? 100 : 0)) * (mi === 11 ? 0.25 : 1) * bookShare(book));
-  if (mi < 9) return [0, 0, total];
-  const signal = Math.round(total * (mi === 9 ? 0.02 : 0.12 + r() * 0.06));
-  const cold = Math.round(total * (mi === 9 ? 0.04 : 0.15 + r() * 0.08));
-  return [signal, cold, Math.max(0, total - signal - cold)];
-}
-
-// What can earn a meeting, and how often it does: the lead sources in the Analysis Table on Activity Mapping,
-// plus people who looked around the website or signed up on it.
-const EARNED = { 'Email outbound': 20, 'LinkedIn message': 15, 'Cold call': 13, 'Website signup page': 12, 'Google Ads': 9, 'SEO / organic': 7, 'Website visit': 6, 'Social media': 5, 'Attorney referral': 5, 'Former client referral': 4, TV: 2, Billboards: 2 };
-const SOURCE_NAMES = { 'LinkedIn message': 'LinkedIn messaging' };
-const EARNED_BY = [...new Set([...Object.keys(EARNED), ...LEAD_SOURCES])];
-
-// The meetings behind discovery(), one by one, each with what earned it.
-function deals(book, mi) {
-  const r = rng(`earned-${book || 'all'}-${mi}`);
-  const all = EARNED_BY.reduce((sum, s) => sum + (EARNED[s] || 1), 0);
-  return discovery(book, mi).flatMap((n, si) => Array.from({ length: n }, (_, k) => {
-    let x = r() * all;
-    const source = EARNED_BY.find((s) => (x -= EARNED[s] || 1) < 0) || EARNED_BY[0];
-    return { company: firmName(((mi * 97 + si * 31 + k * 13) % 1500) + 1), si, k, source };
-  }));
-}
-
-// The types of meeting in the sales process, and how often a deal goes on to each from the one before,
-// close to the percentages in How deals move from stage to stage.
-const MEETINGS = { discovery: 'Discovery', security: 'Security', pricing: 'Pricing', all: 'All meetings' };
-const GOES_ON = { security: 0.54, pricing: 0.66 };
-
-// Every meeting booked in 2026, with its type and the month (m) it was booked in. A later meeting is booked in
-// the same month as the one before it or the next, and December so far only has room for some of them.
-function meetingsBooked(book) {
-  const now = MONTHS.length - 1;
-  const before = discovery(book, now - 1).map((v) => Math.round(v * 0.3)); // as in bookedLast30()
-  return MONTHS.flatMap((_, mi) => deals(book, mi).flatMap((d) => {
-    const out = [{ ...d, type: 'discovery', m: mi, recent: mi === now || (mi === now - 1 && d.k < before[d.si]) }];
-    const r = rng(`next-${book || 'all'}-${mi}-${d.si}-${d.k}`);
-    let m = mi;
-    for (const type of ['security', 'pricing']) {
-      const on = r() < GOES_ON[type];
-      const later = r() < 0.5 ? 1 : 0;
-      const room = r();
-      m += later;
-      if (!on || m > now || (m === now && room > 0.3)) break;
-      out.push({ ...d, type, m, recent: m === now || (m === now - 1 && room < 0.3) });
+// Everyone who came to a meeting in each month, once each.
+function peopleMet(book) {
+  const months = MONTHS.map(() => new Map());
+  for (const m of meetingsOf(book)) {
+    if (monthOf(m) < 0) continue;
+    for (const p of peopleAt(m)) {
+      const key = `${m.company}|${p.name}`;
+      const met = months[monthOf(m)];
+      if (!met.has(key)) met.set(key, { ...p, company: m.company });
     }
-    return out;
-  }));
+  }
+  return months.map((met) => [...met.values()]);
 }
+
+const SOURCE_NAMES = { 'LinkedIn message': 'LinkedIn messaging' };
+const MEETINGS = { discovery: 'Discovery', security: 'Security', pricing: 'Pricing', all: 'All meetings' };
 
 // The options, the chart and the three figures, for the type of meeting and what earned it.
 function drawDiscovery(el) {
-  const ofType = meetingsBooked(ui.book).filter((d) => ui.meeting === 'all' || d.type === ui.meeting);
+  const ofType = meetingsOf(ui.book).filter((d) => ui.meeting === 'all' || d.type === ui.meeting);
   const picked = ofType.filter((d) => !ui.source || d.source === ui.source);
   const split = (list) => ORIGINS.map((_, si) => list.filter((d) => d.si === si).length);
   const nameOf = (s) => SOURCE_NAMES[s] || s;
@@ -380,39 +329,19 @@ function drawDiscovery(el) {
       <select class="select small-sq" data-source>${option('', 'Everything')}${EARNED_BY.map((s) => option(s, nameOf(s))).join('')}</select></label>`;
   const title = ui.meeting === 'all' ? 'All meetings booked per month' : `${MEETINGS[ui.meeting]} meetings booked per month`;
   el.querySelector('[data-disc-title]').textContent = [title, nameOf(ui.source)].filter(Boolean).join(' · ');
-  const months = MONTHS.map((_, m) => picked.filter((d) => d.m === m));
-  bandChart(el.querySelector('[data-disc]'), months.map((list, i) => ({ label: i === 0 ? `${MONTHS[i]} 2026` : MONTHS[i], values: split(list) })), ORIGINS, `${title} by origin`, (mi, si) => downloadCsv(
-    `${['meetings', ui.meeting, MONTHS[mi], ORIGINS[si].name, nameOf(ui.source)].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`,
-    ['Deal', 'Meeting', 'Origin', 'Earned by', 'Month'], months[mi].filter((d) => d.si === si).map((d) => [d.company, MEETINGS[d.type], ORIGINS[si].name, nameOf(d.source), `${MONTHS[mi]} 2026`])));
-  const last30 = split(picked.filter((d) => d.recent));
+  // The first bar is everything before 2026, so the bars add up to every law firm that got this far.
+  const cols = [{ label: 'Before 2026', m: -1 }, ...MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, m: i }))].map((c) => ({ ...c, list: picked.filter((d) => monthOf(d) === c.m) }));
+  const when = (c) => (c.m < 0 ? c.label : `${MONTHS[c.m]} 2026`);
+  bandChart(el.querySelector('[data-disc]'), cols.map((c) => ({ label: c.label, values: split(c.list) })), ORIGINS, `${title} by origin`, (ci, si) => downloadCsv(
+    `${['meetings', ui.meeting, when(cols[ci]), ORIGINS[si].name, nameOf(ui.source)].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`,
+    ['Deal', 'Meeting', 'Origin', 'Earned by', 'Booked on'], cols[ci].list.filter((d) => d.si === si).map((d) => [d.company, MEETINGS[d.type], ORIGINS[si].name, nameOf(d.source), isoDate(new Date(d.day * 86400000))])));
+  const today = dayNumber(LAST_DAY);
+  const last30 = split(picked.filter((d) => d.day > today - 30));
   const judged = last30[0] + last30[1];
   el.querySelector('[data-disc-stats]').innerHTML = `
     <div class="stat"><span>SIGNAL-LED</span><b>${last30[0]}</b><small>${judged ? `${Math.round((last30[0] / judged) * 100)}% of the ${judged} that could be judged` : 'none that could be judged'}</small></div>
     <div class="stat"><span>COLD</span><b>${last30[1]}</b><small>the account had no stage when it was booked</small></div>
     <div class="stat"><span>BOOKED IN THE LAST 30 DAYS</span><b>${last30[0] + last30[1] + last30[2]}</b><small>${last30[2]} with no stage to judge them by</small></div>`;
-}
-
-// This month so far, and the last part of the month before.
-function bookedLast30(book) {
-  const before = discovery(book, MONTHS.length - 2);
-  return discovery(book, MONTHS.length - 1).map((v, k) => v + Math.round(before[k] * 0.3));
-}
-
-// Meetings booked between two days, for the Analysis Table: the totals of the chart month by month, with
-// the last 30 days adding up to the figure below it. 2025 is before the chart starts, so it is made up here.
-function bookedByDates() {
-  const sum = (a) => a.reduce((x, y) => x + y, 0);
-  const now = MONTHS.length - 1;
-  const day = (y, m, d) => isoDate(new Date(y, m, d, 12));
-  const out = MONTHS.map((_, m) => ({ from: day(2025, m, 1), to: day(2025, m + 1, 0), count: Math.round(30 + m * 2 + rng(`disc-2025-${m}`)() * 30) }));
-  for (let m = 0; m < now - 1; m++) out.push({ from: day(2026, m, 1), to: day(2026, m + 1, 0), count: sum(discovery('', m)) });
-  const thisMonth = sum(discovery('', now));
-  const recent = sum(bookedLast30('')) - thisMonth;
-  const cut = TODAY.getDate() - 29;
-  out.push({ from: day(2026, now - 1, 1), to: day(2026, now, cut - 1), count: sum(discovery('', now - 1)) - recent });
-  out.push({ from: day(2026, now, cut), to: day(2026, now, 0), count: recent });
-  out.push({ from: day(2026, now, 1), to: isoDate(TODAY), count: thisMonth });
-  return out;
 }
 
 // Stacked monthly bars: one band per series, total on top, 2px surface gap between bands,

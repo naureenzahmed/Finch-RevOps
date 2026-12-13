@@ -12,7 +12,7 @@ const at = (stage) => JOURNEY.indexOf(stage);
 // How far a past deal got, from the history on Accounts. "Reached legal" covers two stages here, so about
 // one in three is counted at Negotiations. SAMPLE DATA: which ones is made up.
 const FURTHEST = { 'was qualified': 'SQL', 'meeting booked': 'Discovery meeting', 'meeting happened': 'Discovery meeting', 'reached scoping': 'Security meeting', 'reached pricing': 'Pricing meeting' };
-const pastStage = (a) => FURTHEST[a.history.furthest] || (rng(`legal-${a.name}`)() < 0.35 ? 'Negotiations' : 'Contract review');
+export const pastStage = (a) => FURTHEST[a.history.furthest] || (rng(`legal-${a.name}`)() < 0.35 ? 'Negotiations' : 'Contract review');
 
 // leads is one { account, mql, sql } per law firm; mem is what this browser remembers.
 export function stageMoves(leads, mem) {

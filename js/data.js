@@ -221,7 +221,7 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
     account.history = {
       furthest,
       lost: reason.label,
-      lostDate: reason.dated ? daysAgo(int(60, 1400)) : null,
+      lostDate: reason.dated ? daysAgo(int(40, 640)) : null,
     };
   }
 
