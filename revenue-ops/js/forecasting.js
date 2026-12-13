@@ -75,9 +75,29 @@ function revenueBetween([from, to], now) {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v)]));
 }
 
+// A whole year: the forecast for this year, since it isn't over, and what came in for the others.
+const yearTotal = (ago) => sum((ago ? ACTUALS : FORECASTS)[ago], (v) => v);
+// How many times bigger a year is than the one before it, or null for the first.
+const growthOf = (ago) => (ACTUALS[ago + 1] ? yearTotal(ago) / yearTotal(ago + 1) : null);
+const times = (v) => `${Number(v.toFixed(1))}×`;
+
+// One bar per year when all three are picked. This year's forecast is for the whole year, so that
+// the bars show the same growth as the box above them.
+function yearCols(now) {
+  const [from, to] = period.range();
+  const year = now.getFullYear();
+  if (from !== `${year - 2}-01-01` || to < `${year}-01-01`) return null;
+  return [2, 1, 0].map((ago) => {
+    const range = [`${year - ago}-01-01`, ago ? `${year - ago}-12-31` : to];
+    return { range, label: String(year - ago), ...revenueBetween(range, now), forecast: sum(FORECASTS[ago], (v) => v), current: !ago, total: yearTotal(ago), growth: growthOf(ago) };
+  });
+}
+
 // What the page shows at a given moment, for the period picked.
 let period = null;
 function snapshot(now = new Date()) {
+  const years = yearCols(now);
+  if (years) return { per: 'Year', cols: years, now };
   const { per, list } = bars(period.range(), { maxDays: 31, wholeWeeks: true });
   const today = isoLocal(now);
   const cols = list.map((b) => ({ ...b, ...revenueBetween(b.range, now), current: b.range[1] === today }));
@@ -102,18 +122,20 @@ function niceMax(v) {
 // every window size; redrawn whenever that width changes.
 function chartSvg({ per, cols }, W = 760) {
   const H = W < 480 ? 220 : W < 700 ? 260 : 300;
-  const padL = 50, padR = 4, padT = 12, padB = 28;
+  const byYear = per === 'Year';
+  const padL = 50, padR = 4, padT = byYear ? 46 : 12, padB = 28;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const max = niceMax(Math.max(1, ...cols.map((d) => Math.max(d.actual, d.forecast, d.lastYear))));
   const y = (v) => padT + plotH - (v / max) * plotH;
   const slot = plotW / cols.length;
-  const fW = Math.min(44, slot * 0.72);  // forecast bar (lighter, wider)
+  const fW = Math.min(byYear ? 120 : 44, slot * 0.72);  // forecast bar (lighter, wider)
   const aW = fW * 0.55;                   // actual bar (solid, inside it)
   const ticks = (H < 260 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((t) => t * max);
   // Too tight for "Jan 2026": use "Jan", then "J". Days and weeks skip some labels instead.
   const label = (d) => (per !== 'Month' || slot >= 60 ? d.label : d.label.slice(0, slot < 30 ? 1 : 3));
   const every = Math.ceil((per === 'Month' ? 12 : 46) / slot);
-  const hasLastYear = cols.some((d) => d.lastYear);
+  const hasLastYear = !byYear && cols.some((d) => d.lastYear);
+  const barTop = (d) => y(Math.max(d.actual, d.forecast));
 
   // Bar with 4px rounded top, square at the baseline.
   const bar = (x, w, v, cls) => {
@@ -135,6 +157,8 @@ function chartSvg({ per, cols }, W = 760) {
         ${bar(cx - fW / 2, fW, d.forecast, 'fc')}
         ${bar(cx - aW / 2, aW, d.actual, 'ac')}
         <text class="axis${d.current ? ' now' : ''}" x="${cx}" y="${H - 8}" text-anchor="middle">${i % every ? '' : label(d)}</text>
+        ${byYear ? `<text class="yr-total" x="${cx}" y="${barTop(d) - 10}" text-anchor="middle">${money(d.total)}${d.current ? ' forecast' : ''}</text>` : ''}
+        ${d.growth ? `<text class="yr-growth" x="${cx}" y="${barTop(d) - 28}" text-anchor="middle">${times(d.growth)}</text>` : ''}
       </g>`;
     }).join('')}
     ${!hasLastYear ? '' : `<g class="ly" aria-hidden="true">
@@ -156,18 +180,12 @@ function yearFacts(now) {
   };
 }
 
-// How many times bigger each year is than the one before: last year, then this year's forecast.
+// The growth box: how many times bigger last year and this year's forecast are than the year before.
 function growthHtml(now) {
   const year = now.getFullYear();
-  const all = (list) => sum(list, (v) => v);
-  const times = (v) => `${Number(v.toFixed(1))}×`;
   return `
-      <div class="yoy">
-        <span class="yoy-title">Year over year growth</span>
-        <span class="yoy-step"><b>${times(all(LAST_YEAR) / all(FIRST_YEAR))}</b> ${year - 1}</span>
-        <svg viewBox="0 0 40 20" role="img" aria-label="increasing to"><path d="M2 17 35 4M26 3l9.5 1-5 8"/></svg>
-        <span class="yoy-step now"><b>${times(sum(MONTHS, (d) => d.forecast) / all(LAST_YEAR))}</b> ${year} forecast</span>
-      </div>`;
+        <div><span class="k-label">Year over year growth <small>(${year - 1} → ${year} forecast)</small></span>
+          <span class="k-val">${times(growthOf(1))} <span class="k-arrow" role="img" aria-label="increasing to">→</span> ${times(growthOf(0))}</span></div>`;
 }
 
 // When only the first year is picked, say how far it got: its last month, times 12.
@@ -178,27 +196,27 @@ function firstYearText(now) {
 }
 
 function bodyHtml(snap) {
-  const { cols, now } = snap;
+  const { per, cols, now } = snap;
+  const { actual, forecast } = revenueBetween(period.range(), now);
   const { last, growth, fullYear, vs } = yearFacts(now);
   const updated = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   return `
       <div class="card-head">
         <div>
-          <p class="sub" aria-live="polite"><b>${money(sum(cols, (d) => d.actual))}</b> actual against <b>${money(sum(cols, (d) => d.forecast))}</b> forecast, ${rangeText(period.range())}${firstYearText(now)}</p>
+          <p class="sub" aria-live="polite"><b>${money(actual)}</b> actual against <b>${money(forecast)}</b> forecast, ${rangeText(period.range())}${firstYearText(now)}</p>
           <p class="hypo">* These numbers are hypothetical.</p>
         </div>
       </div>
 
-      <div class="kpis">
+      <div class="kpis five">
         <div><span class="k-label">Revenue to date</span><span class="k-val">${money(ARR).replace('.00M', 'M')} <small class="k-unit">ARR</small></span></div>
         <div><span class="k-label">Monthly revenue growth <small>${growth == null ? '' : `(Jan → ${last.m})`}</small></span>
           <span class="k-val">${growth == null ? '—' : `${growth.toFixed(1)}×`}</span></div>
         <div><span class="k-label">Full-year forecast</span><span class="k-val">${money(fullYear)}</span></div>
         <div><span class="k-label">YTD vs forecast <small>(closed months)</small></span>
-          <span class="k-val">${vs == null ? '—' : `${vs >= 0 ? '+' : '−'}${Math.abs(vs).toFixed(1)}%`}</span></div>
+          <span class="k-val">${vs == null ? '—' : `${vs >= 0 ? '+' : '−'}${Math.abs(vs).toFixed(1)}%`}</span></div>${growthHtml(now)}
       </div>
 
-      ${growthHtml(now)}
       <div class="chart-wrap">
         ${chartSvg(snap)}
         <div class="tip" hidden></div>
@@ -206,7 +224,7 @@ function bodyHtml(snap) {
       <div class="legend">
         <span><i class="sw ac"></i>Actual</span>
         <span><i class="sw fc"></i>Forecast</span>
-        ${cols.some((d) => d.lastYear) ? '<span><i class="sw-line"></i>A year earlier</span>' : ''}
+        ${per !== 'Year' && cols.some((d) => d.lastYear) ? '<span><i class="sw-line"></i>A year earlier</span>' : ''}
       </div>
       <p class="note">Sample data.${cols.some((d) => d.current) ? ' Today is still filling in.' : ''} Updated ${updated}</p>`;
 }
@@ -243,14 +261,15 @@ function bindChart(card, snap) {
   const show = (g) => {
     const d = cols[Number(g.dataset.i)];
     const diff = d.actual - d.forecast;
-    const title = per === 'Month' && isWholeMonth(d.range)
+    const title = per === 'Year' ? d.label : per === 'Month' && isWholeMonth(d.range)
       ? new Date(`${d.range[0]}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
       : rangeText(d.range);
     tip.innerHTML = `
       <strong>${title}${d.current ? ' · so far' : ''}</strong>
       <div><i class="sw ac"></i>Actual <b>${moneyFull(d.actual)}</b></div>
-      <div><i class="sw fc"></i>Forecast <b>${moneyFull(d.forecast)}</b></div>
-      ${d.lastYear ? `<div><i class="sw-line"></i>A year earlier <b>${moneyFull(d.lastYear)}</b></div>` : ''}
+      <div><i class="sw fc"></i>${per === 'Year' && d.current ? 'Full-year forecast' : 'Forecast'} <b>${moneyFull(d.forecast)}</b></div>
+      ${d.growth ? `<div class="muted">${times(d.growth)} year over year</div>` : ''}
+      ${per !== 'Year' && d.lastYear ? `<div><i class="sw-line"></i>A year earlier <b>${moneyFull(d.lastYear)}</b></div>` : ''}
       ${d.current ? '' : `<div class="muted">${diff >= 0 ? '+' : '−'}${moneyFull(Math.abs(diff))} vs forecast</div>`}`;
     tip.hidden = false;
     wrap.querySelectorAll('.col').forEach((c) => c.classList.toggle('dim', c !== g));
