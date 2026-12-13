@@ -42,7 +42,7 @@ button, select, input { font: inherit; color: inherit; }
 .home-head .bird { width: 190px; height: auto; flex-shrink: 0; }
 .home .home-head h1 { margin: 0; }
 @media (max-width: 760px) { .home-head { flex-direction: column; align-items: flex-start; gap: 16px; } .home-head .bird { width: 150px; } }
-.home h1.home-title { font-family: 'Google Sans', 'Inter', system-ui, sans-serif; font-size: 64px; font-weight: 500; letter-spacing: 0; line-height: 1.12; text-wrap: balance; }
+.home h1.home-title { font-family: 'Google Sans', 'Inter', system-ui, sans-serif; font-size: 32px; font-weight: 500; letter-spacing: 0; line-height: 1.12; text-wrap: balance; }
 .home-card {
   position: relative; display: flex; align-items: center; gap: 18px;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
