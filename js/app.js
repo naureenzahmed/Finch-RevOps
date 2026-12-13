@@ -46,11 +46,11 @@ function route() {
   // Page names are plain, like #sales-queue, so links to them work on the published page too.
   // Older links looked like #/sales/queue, and before that #/gtm/queue.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);
+  // Revenue Operations opens on its first page, Forecasting & Client Management.
   // Two pages moved: Qualification is now part of Activity Mapping, and My Accounts part of Accounts.
   const moved = { qualification: 'matrix', myAccounts: 'accounts' };
   if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'queue') };
-  if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'home' };
-  if (page === 'deck') return { page };
+  if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'forecasting' };
   return { page: 'home' };
 }
 
@@ -92,21 +92,9 @@ function render() {
         </div>
         ${whyHtml('home')}
         ${HOME_CARDS.map(homeCard).join('')}
-        ${assumptionsView({ stack: true })}
+        ${assumptionsView()}
       </div>`;
     HOME_CARDS.forEach((c) => bindNotes(root, c.notes));
-    return;
-  }
-  if (r.page === 'deck') {
-    document.title = 'Deck Builder · Finch RevOps';
-    root.innerHTML = `
-      <header class="topbar">${siteLogo()}</header>
-      <div class="home">
-        ${pageSwitcher('deck')}
-        <h1>Deck Builder</h1>
-        ${whyHtml('deck')}
-      </div>`;
-    wireSwitcher(root);
     return;
   }
   renderShell(root, r.view);

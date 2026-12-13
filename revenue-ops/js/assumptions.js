@@ -1,5 +1,4 @@
-// Assumptions on the Revenue Operations home page and the site home page, which also
-// lists the software stack. Each entry is one box; add more to ASSUMPTIONS to grow the list.
+// Assumptions on the home page, with the software stack. Each entry is one box; add more to ASSUMPTIONS to grow the list.
 
 import { birdIcon } from '../../js/switcher.js';
 
@@ -98,22 +97,21 @@ function stackBox(n) {
     </article>`;
 }
 
-const ASSUMPTIONS = [pricingBox, saasBox];
+const ASSUMPTIONS = [pricingBox, saasBox, stackBox];
 
-export function assumptionsView({ stack = false } = {}) {
-  const boxes = stack ? [...ASSUMPTIONS, stackBox] : ASSUMPTIONS;
+export function assumptionsView() {
   return `
     <section class="card as-card" aria-labelledby="as-title">
       <div class="card-head">
-        ${stack ? birdIcon('taking-notes') : ''}
+        ${birdIcon('taking-notes')}
         <div>
           <h2 id="as-title">Assumptions</h2>
           <p class="sub">What the revenue numbers are based on</p>
           <p class="hypo">* These numbers are hypothetical.</p>
-          ${stack ? `<p class="hypo">* All numbers are fake.</p>
-          <p class="hypo">* Current outbound strategy is mass outbound.</p>` : ''}
+          <p class="hypo">* All numbers are fake.</p>
+          <p class="hypo">* Current outbound strategy is mass outbound.</p>
         </div>
       </div>
-      <div class="as-list">${boxes.map((box, i) => box(i + 1)).join('')}</div>
+      <div class="as-list">${ASSUMPTIONS.map((box, i) => box(i + 1)).join('')}</div>
     </section>`;
 }

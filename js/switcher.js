@@ -6,7 +6,6 @@ const PAGES = [
   { key: 'home', label: 'Home', href: '#home', bird: 'plain' },
   { key: 'sales', label: 'Sales Operations', href: '#sales-queue', bird: 'reading-chart' },
   { key: 'revenue', label: 'Revenue Operations', href: '#revenue', bird: 'giving-presentation' },
-  { key: 'deck', label: 'Deck Builder', href: '#deck', bird: 'reviewing-presentation' },
 ];
 
 // The Finch logo for the top left corner of every page. It always leads to the home page.

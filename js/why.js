@@ -9,7 +9,6 @@ export const ABOUT = {
 const WHY = {
   // Finch RevOps
   home: [ABOUT.sales, ABOUT.revenue].join('</p><p>'),
-  deck: 'Decks get rebuilt from scratch for every meeting. This is the place for building them alongside the account and revenue information they draw on. The builder itself is still to come.',
 
   // Sales Operations
   queue: 'This will allow the GTM team to see what is on their priority list today that they need to reach out to, to reengage the accounts and understand the context behind the outreach. The hottest leads that need immediate engagement are on top from the priority level. You can also see all the accounts that need to be reached out to today when you switch from My Book to All Accounts. At the end of the page, you’ll see the list of people that everyone is assigned to and that have not been reached out to. The points for each company are determined based on engagement with a direct message by email, marketing material, and our landing page.',
@@ -25,7 +24,6 @@ const WHY = {
       </ul>`,
 
   // Revenue Operations
-  'revenue-home': 'A forecast is only useful if people trust what is behind it. This sets out the pricing and fee assumptions up front, so everyone reads the revenue numbers the same way.',
   'revenue-forecasting': 'Revenue and customer health are often tracked apart. This puts actuals against forecast next to each customer’s usage, revenue and champion, so a gap can be traced to the account behind it.',
   'revenue-activity': 'Personal injury cases can be grouped in many ways, and it is hard to see which groups matter. This pivot table shows how cases break down, which factors go together, and how each case is moving, so Finch can focus on the work its law firm clients need most.',
   'revenue-users': 'New law firms go more smoothly when the team knows them before day one. This gathers each incoming firm’s size, locations, case types and the way it runs cases, so onboarding starts prepared.',

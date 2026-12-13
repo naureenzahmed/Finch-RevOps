@@ -159,8 +159,6 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
 /* Page icons share one width, so the names line up. */
 .pg-icon { display: grid; place-items: center; width: 52px; height: 34px; flex: none; }
 .pg-icon .bird { width: 100%; height: 100%; object-fit: contain; }
-.home .switcher { display: inline-block; }
-.home .switcher-btn { width: auto; }
 
 @media (max-width: 900px) {
   .switcher { margin-bottom: 12px; margin-right: 96px; }

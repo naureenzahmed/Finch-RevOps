@@ -3,7 +3,6 @@ import { customersView, bindCustomers, CUSTOMERS } from './customers.js';
 import { activityView, bindActivity } from './activity.js';
 import { usersView, bindUsers } from './users.js';
 import { whyHtml } from '../../js/why.js';
-import { assumptionsView } from './assumptions.js';
 import { teamView, bindTeam } from './team.js';
 import { casesView, bindCases } from './cases.js';
 import { siteLogo, pageSwitcher, wireSwitcher } from '../../js/switcher.js';
@@ -51,7 +50,7 @@ export const PAGES = {
 
 // Drawn by js/app.js, which also handles the address.
 export function renderRevenue(root, page) {
-  document.title = page === 'home' ? 'Revenue Operations · Finch RevOps' : `${PAGES[page].label} · Revenue Operations`;
+  document.title = `${PAGES[page].label} · Revenue Operations`;
 
   root.innerHTML = `
     <div class="shell">
@@ -67,9 +66,9 @@ export function renderRevenue(root, page) {
             </a>`).join('')}
         </nav>
       </aside>
-      <main class="main ${page === 'home' ? 'home' : ''}">
+      <main class="main">
         <div class="page-head">
-          <h1>${page === 'home' ? 'Revenue Operations' : PAGES[page].label}</h1>
+          <h1>${PAGES[page].label}</h1>
         </div>
         ${whyHtml(`revenue-${page}`)}
         ${page === 'forecasting' ? forecastingView() + customersView()
@@ -77,7 +76,6 @@ export function renderRevenue(root, page) {
           : page === 'users' ? usersView()
           : page === 'cases' ? casesView()
           : page === 'bandwidth' ? teamView()
-          : page === 'home' ? assumptionsView()
           : '<div class="empty-view">Not built yet.</div>'}
       </main>
     </div>`;
