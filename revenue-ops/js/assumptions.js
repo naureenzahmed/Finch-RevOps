@@ -26,6 +26,17 @@ const STACK = [
   { name: 'Nooks', use: 'Online calling and AI dialer' },
 ];
 
+// The sales process, in order, also shown on Weekly Pipeline. There is one step for each status in
+// js/accountStatus.js, in the same order.
+export const SALES_PROCESS = [
+  { name: 'Discovery meeting', what: 'Understand the prospect’s needs and show the product features.' },
+  { name: 'Security meeting', what: 'Understand how Finch would be integrated into the firm and how information will be stored.' },
+  { name: 'Pricing meeting', what: 'Discuss what they would like Finch for and the pricing model.' },
+  { name: 'Contract review', what: 'The firm reviews the contract.' },
+  { name: 'Negotiations', what: 'Agree on the final terms.' },
+  { name: 'Signed contract and onboarding', what: 'The contract is signed, the deal is closed won, and we onboard the firm.' },
+];
+
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US');
 const pct = (v) => `${+(v * 100).toFixed(1)}%`;
 
@@ -97,7 +108,18 @@ function stackBox(n) {
     </article>`;
 }
 
-const ASSUMPTIONS = [pricingBox, saasBox, stackBox];
+function salesBox(n) {
+  return `
+    <article class="as-box as-wide">
+      <header class="as-head">
+        <span class="as-num">${n}</span>
+        <h3>Our sales process</h3>
+      </header>
+      <ol class="as-stack as-steps">${SALES_PROCESS.map((s) => `<li><b>${s.name}</b>${s.what}</li>`).join('')}</ol>
+    </article>`;
+}
+
+const ASSUMPTIONS = [pricingBox, saasBox, stackBox, salesBox];
 
 export function assumptionsView() {
   return `

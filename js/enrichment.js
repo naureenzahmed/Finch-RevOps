@@ -43,23 +43,6 @@ function rowsFor(tab, mem, search) {
     .sort((x, y) => SIZES.indexOf(y.size) - SIZES.indexOf(x.size));
 }
 
-// The owners shown in the Enrichment tables, taking turns down each list. An account keeps the same
-// owner in every tab, after a search and in the CSV. Other pages still use the owners in data.js.
-const OWNERS = ['Meg Richards', 'Kelly Jacques', 'Dougall Hamilton', 'Kyle Winter', 'Cam Krystkowiak'];
-let owners;
-function ownerOf(account) {
-  if (!owners) {
-    owners = new Map();
-    for (const tab of Object.keys(TABS)) {
-      for (const row of rowsFor(tab, { linked: {} }, '')) {
-        const { id } = row.a || row;
-        if (!owners.has(id)) owners.set(id, OWNERS[owners.size % OWNERS.length]);
-      }
-    }
-  }
-  return owners.get(account.id);
-}
-
 // Two collapsible sections. Each draws itself, and stays open or closed while you move around.
 export function renderEnrichment(el, { search, toast }) {
   const section = (key, title) => `
@@ -128,7 +111,7 @@ function table(rows) {
           <td><span class="co"><b>${u.name}</b><span>${u.title}</span></span></td>
           <td><span class="chip grey tiny">${slotName(s)}</span></td>
           <td class="muted small">${u.engaged ? `engaged in the last 30 days, would fill the ${slotName(s).toLowerCase()}` : `would fill the ${slotName(s).toLowerCase()}`}</td>
-          <td>${ownerOf(a)}</td>
+          <td>${a.owner}</td>
           <td><button class="btn mini" type="button" data-link="${u.id}" data-who="${u.name}" data-acct="${a.name}">Link</button></td>
         </tr>`).join('') : empty(7, 'Everyone the classifier found is linked.')}</tbody>`;
   }
@@ -142,7 +125,7 @@ function table(rows) {
           <td><span class="role gap">${gap.short} · ${gap.name}</span></td>
           <td><span class="badge ${a.stage} tiny">${a.stage}</span></td>
           <td class="muted small">${activityText(a) || 'None yet'}</td>
-          <td>${ownerOf(a)}</td>
+          <td>${a.owner}</td>
           <td><button class="btn mini" type="button" data-find="a ${gap.name} at ${a.name}">Find contacts</button></td>
         </tr>`;
       }).join('') : empty(7, 'No account is one role short.')}</tbody>`;
@@ -154,7 +137,7 @@ function table(rows) {
         <td>${a.area}</td>
         <td>${fitOf(a).name}</td>
         <td>${a.size}</td>
-        <td>${ownerOf(a)}</td>
+        <td>${a.owner}</td>
         <td><button class="btn mini" type="button" data-find="contacts at ${a.name}">Find contacts</button></td>
       </tr>`).join('') : empty(6, 'Every target account has someone mapped.')}</tbody>`;
 }
@@ -164,12 +147,12 @@ const empty = (cols, msg) => `<tr><td colspan="${cols}" class="empty-row">${msg}
 function exportRows(rows) {
   if (ui.tab === 'linked') {
     downloadCsv('enrichment-already-in-hubspot.csv', ['Priority', 'Account', 'Size', 'Person', 'Title', 'Slot it fills', 'Owner'],
-      rows.map(({ u, a, s, p }) => [p, a.name, a.size, u.name, u.title, slotName(s), ownerOf(a)]));
+      rows.map(({ u, a, s, p }) => [p, a.name, a.size, u.name, u.title, slotName(s), a.owner]));
   } else if (ui.tab === 'oneRole') {
     downloadCsv('enrichment-missing-one-role.csv', ['Priority', 'Account', 'Practice area', 'Size', 'Missing', 'Stage', 'Owner'],
-      rows.map(({ a, c, p }) => [p, a.name, a.area, a.size, c.find((r) => r.state === 'gap').name, a.stage, ownerOf(a)]));
+      rows.map(({ a, c, p }) => [p, a.name, a.area, a.size, c.find((r) => r.state === 'gap').name, a.stage, a.owner]));
   } else {
     downloadCsv('enrichment-no-contacts.csv', ['Account', 'Domain', 'Practice area', 'Best fit', 'Size', 'Owner'],
-      rows.map((a) => [a.name, a.domain, a.area, fitOf(a).name, a.size, ownerOf(a)]));
+      rows.map((a) => [a.name, a.domain, a.area, fitOf(a).name, a.size, a.owner]));
   }
 }

@@ -1,5 +1,6 @@
 import { ME, ACCOUNTS, NO_CONTACT } from './data.js';
 import { renderQueue } from './queue.js';
+import { renderPipeline } from './pipeline.js';
 import { renderMatrix } from './matrix.js';
 import { renderAccounts } from './accounts.js';
 import { renderEnrichment } from './enrichment.js';
@@ -24,6 +25,7 @@ setCompanyLookup((name) => {
 // Side menu icons. Their colour comes from --icon in css/site.css.
 const ICONS = {
   queue: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
+  pipeline: '<path d="M3 4h16l-6 7.5V18l-4-2v-4.5Z"/>',
   accounts: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="13" y="3" width="6" height="6" rx="1"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/>',
   matrix: '<path d="M4 18.5 5.2 15A7.5 7.5 0 1 1 8 17.7Z"/>',
   enrichment: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>',
@@ -34,6 +36,7 @@ const ICONS = {
 // The Sales Operations views. Those without a render function show their purpose only.
 const VIEWS = {
   queue: { label: 'Priority Lead List', render: renderQueue },
+  pipeline: { label: 'Weekly Pipeline', render: renderPipeline },
   accounts: { label: 'Accounts', render: renderAccounts },
   matrix: { label: 'Activity Mapping', render: renderMatrix },
   enrichment: { label: 'Enrichment and Sequencing', render: renderEnrichment },

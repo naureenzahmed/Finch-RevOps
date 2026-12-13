@@ -118,7 +118,7 @@ function card(a, i, mem) {
     : `<span class="badge ${a.stage}">${a.stage}</span>${pointsButton(a, a.points, 'pts')}`;
 
   const chips = [
-    a.unsequenced ? `<span class="chip amber">${a.unsequenced} of ${a.people.length} mapped people are not in a recent sequence</span>` : '',
+    a.unsequenced ? `<span class="chip teal">${a.unsequenced} of ${a.people.length} mapped people are not in a recent sequence</span>` : '',
   ].join('');
 
   return `
@@ -150,7 +150,7 @@ function body(a) {
     return `${delta}${lines.length ? `<ul>${lines.join('')}</ul>` : ''}`;
   }
   if (a.kind === 'quiet') {
-    const tags = a.dropTags.map((t) => `<span class="chip amber">${t}</span>`).join(' and ');
+    const tags = a.dropTags.map((t) => `<span class="chip bad">${t}</span>`).join(' and ');
     return `
       <p>Was ${a.wasStage}, ${pointsButton(a, a.wasPoints, 'link-btn')}, ${a.wasDaysAgo} days ago</p>
       <p><b>−${a.drop} points</b> in the last 14 days after going quiet on ${tags}. ${a.wasStage} → ${a.stage}</p>`;

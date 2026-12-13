@@ -136,7 +136,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
     if (x == null || !Number.isFinite(x)) return '';
     const t = Math.max(-1, Math.min(1, Math.log2(Math.max(x, 0.01)) / 2));
     if (Math.abs(t) < 0.06) return '';
-    return t > 0 ? `rgba(62, 54, 238, ${(0.08 + 0.5 * t).toFixed(3)})` : `rgba(196, 72, 48, ${(0.08 + 0.5 * -t).toFixed(3)})`;
+    return t > 0 ? `rgba(62, 54, 238, ${(0.08 + 0.5 * t).toFixed(3)})` : `rgba(112, 112, 140, ${(0.08 + 0.5 * -t).toFixed(3)})`;
   }
 
   function correlationHtml() {

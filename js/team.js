@@ -3,6 +3,7 @@
 // Team Bandwidth Management has its own list, with roles, in revenue-ops/js/team.js.
 // email and linkedin set how busy the sample data makes each person; on is whether their weekly run
 // starts out on, until someone switches it on the page.
+// salesOnly leaves someone out of the case managers.
 export const TEAM = [
   { name: 'Remy Gordon', email: 5, linkedin: 16 },
   { name: 'Kelly Jacques', email: 3, linkedin: 9, on: true },
@@ -11,7 +12,7 @@ export const TEAM = [
   { name: 'Kelsey (Cunniff) Fazio', email: 4, linkedin: 7 },
   { name: 'Mo Abdulla', email: 6, linkedin: 11, on: true },
   { name: 'Chris Williams', email: 2, linkedin: 5 },
-  { name: 'Eloise Bowmer', email: 4, linkedin: 0, noLinkedin: true },
+  { name: 'Ellie Bowmer', email: 4, linkedin: 0, noLinkedin: true },
   { name: 'Cole Rider', email: 3, linkedin: 8 },
   { name: 'Jimena Abejon Fuertes', email: 5, linkedin: 10 },
   { name: 'Scott Elliott', email: 3, linkedin: 13 },
@@ -19,4 +20,9 @@ export const TEAM = [
   { name: 'Dougall Hamilton', email: 4, linkedin: 11 },
   { name: 'Rachel Fuld Cohen', email: 6, linkedin: 9 },
   { name: 'Cam Krystkowiak', email: 3, linkedin: 12 },
+  { name: 'Beeta Rezakhani', email: 5, linkedin: 9, salesOnly: true },
 ];
+
+// The GTM leads, who share out the accounts and deals on every Sales Operations page.
+// Each name must be spelled the same as in the list above.
+export const GTM_LEADS = ['Kelly Jacques', 'Meg Richards', 'Dougall Hamilton', 'Kyle Winter', 'Cam Krystkowiak', 'Ellie Bowmer', 'Beeta Rezakhani'];

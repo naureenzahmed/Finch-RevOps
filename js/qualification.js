@@ -34,11 +34,11 @@ function tally(list, el) {
   return t;
 }
 
-// Lower rates get a warmer cell, so the gaps stand out.
+// The higher the rate, the darker the blue. Red is only for the rates that are very low.
+const LOW = 25;
 function heat(pct) {
   if (pct == null) return 'transparent';
-  const a = Math.max(0, (85 - pct) / 85) * 0.75;
-  return `rgba(251, 196, 120, ${a.toFixed(2)})`;
+  return pct < LOW ? 'rgba(200, 40, 62, 0.16)' : `rgba(62, 54, 238, ${((pct / 100) * 0.3).toFixed(2)})`;
 }
 
 function rateCell(list, el) {
@@ -116,7 +116,7 @@ export function renderQualification(el, { search }) {
         </tbody>
       </table>
     </div>
-    <p class="mx-foot">Fewer than ${SMALL} deals show the count instead of a percentage.</p>
+    <p class="mx-foot">Fewer than ${SMALL} deals show the count instead of a percentage. A darker blue is a higher rate, and red is under ${LOW}%.</p>
   `;
 
   el.querySelectorAll('[data-f]').forEach((s) => s.addEventListener('change', () => { ui[s.dataset.f] = s.value; renderQualification(el, { search }); }));

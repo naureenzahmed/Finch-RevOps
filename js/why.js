@@ -28,6 +28,15 @@ const WHY = {
       ['Everyone who has not been contacted yet', 'No lead is missed'],
     ],
   },
+  pipeline: {
+    goal: 'One weekly view of our deals that everyone can trust.',
+    points: [
+      ['Open deals and their value by stage', 'We know what revenue to expect'],
+      ['What moved this week', 'We see progress as it happens'],
+      ['What is at risk, and why', 'We step in before a deal is lost'],
+      ['What counts as an MQL and an SQL', 'Everyone counts leads the same way'],
+    ],
+  },
   accounts: {
     goal: 'See the whole law firm, not just one lead.',
     points: [
@@ -57,6 +66,8 @@ const WHY = {
     goal: 'Know if our strategy is working.',
     points: [
       ['Every stage from MQL to expected revenue', 'We see where deals stall'],
+      ['The percentage of deals that move from each stage to the next', 'We fix the biggest drop first'],
+      ['A log of tests and results', 'We keep what works and stop what does not'],
       ['GTM activity and who we are meeting', 'We do more of what works'],
       ['What earned a qualified discovery meeting, and what revenue we were able to add to the forecast with the lead', 'Grow the top of funnel with what works with qualified leads'],
     ],

@@ -5,6 +5,9 @@ import { rng } from './rng.js';
 import { createPerformancePivot } from './performancePivot.js';
 import { createPeriod, dayNumber, bars } from './period.js';
 import { LEAD_SOURCES } from './salesPivot.js';
+import { load } from './store.js';
+import { funnelView } from './funnel.js';
+import { bindTestLog } from './testLog.js';
 
 // The stage charts and GTM team activity cover these days, and each has its own period buttons.
 const FIRST_DAY = '2025-01-01';
@@ -14,11 +17,12 @@ const period = createPeriod({ storeKey: 'finch-revops-performance-charts', today
 
 const teamPeriod = createPeriod({ storeKey: 'finch-revops-performance-team', today: LAST_DAY, first: FIRST_DAY, start: 'd30' });
 
-const ui = { book: '', act: 'emails', source: '' };
+const ui = { book: '', act: 'emails', source: '', meeting: 'discovery' };
 
 const ACTIVITY = { emails: 'Email sequences', linkedin: 'LinkedIn sequences', warm: 'Warm accounts touched', cold: 'Cold accounts touched' };
 // One colour per GTM lead, in fixed order (validated: CVD and normal-vision separation pass on white).
-const REP_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600'];
+const REP_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
+const repColor = (rep) => REP_COLORS[REPS.indexOf(rep) % REP_COLORS.length];
 
 // The bars and their table, for the activity and period picked.
 function drawTeam(el) {
@@ -50,7 +54,7 @@ function stackedBars(host, cols, reps, label) {
           if (!v) return '';
           const h = (v / max) * (H - T - B);
           const top = base - h;
-          const seg = `<rect x="${cx - bw / 2}" y="${top + 1}" width="${bw}" height="${Math.max(0, h - 2)}" rx="3" fill="${REP_COLORS[k % REP_COLORS.length]}"><title>${reps[k]}: ${v}</title></rect>`;
+          const seg = `<rect x="${cx - bw / 2}" y="${top + 1}" width="${bw}" height="${Math.max(0, h - 2)}" rx="3" fill="${repColor(reps[k])}"><title>${reps[k]}: ${v}</title></rect>`;
           base = top;
           return seg;
         }).join('');
@@ -59,7 +63,7 @@ function stackedBars(host, cols, reps, label) {
           <text x="${cx}" y="${H - 8}" text-anchor="middle" class="pf-axis">${cols.length > 14 && i % 2 ? '' : c.label}</text></g>`;
       }).join('')}
     </svg>
-    <div class="pf-legend">${reps.map((r, k) => `<span><i style="background:${REP_COLORS[k % REP_COLORS.length]}"></i>${r}</span>`).join('')}</div>`;
+    <div class="pf-legend">${reps.map((r) => `<span><i style="background:${repColor(r)}"></i>${r}</span>`).join('')}</div>`;
 }
 
 
@@ -132,6 +136,15 @@ export function renderPerformance(el) {
     <h1>Performance</h1>
     ${whyHtml('performance')}
     ${pivot.view()}
+
+    <h2 class="h2 q-h">How deals move from stage to stage</h2>
+    <p class="section-desc">The percentage of law firms that move from each stage to the next, and where we win and lose the most.</p>
+    ${funnelView(pivot.leads, load())}
+
+    <h2 class="h2 q-h">Log of tests and results</h2>
+    <p class="section-desc">What we tried to move more deals forward, and what happened. We can measure which tests make the biggest difference and where to invest our resources.</p>
+    <div data-tests></div>
+
     <section class="pf-moves" aria-labelledby="pf-moves">
       <div class="section-head"><h2 id="pf-moves">Accounts by stage</h2></div>
       <p class="section-desc">How many accounts are at each stage and how that has changed over the time period you pick.</p>
@@ -168,9 +181,9 @@ export function renderPerformance(el) {
     </div>
     <p class="mx-foot" style="max-width:900px">This chart counts people, so someone we met three times in a month only counts once. No seat means the person is not part of the Buying Committee or has not been reviewed yet. More than half of the people we meet have no seat, so the three roles do not show the full picture.</p>
 
-    <h2 class="h2 q-h">Discovery meetings booked, and what earned them</h2>
-    <p class="section-desc">Pick what earned the meeting. The number on each one is how many meetings it booked in 2026.</p>
-    <div class="pf-sources" role="group" aria-label="What earned the meeting" data-sources></div>
+    <h2 class="h2 q-h">Meetings booked, and what earned them</h2>
+    <p class="section-desc">Pick a type of meeting, and what earned it.</p>
+    <div class="pf-switches pf-meetings" data-meetings></div>
     <div class="pf-card pf-bars">
       <div class="pf-name" data-disc-title></div>
       <div data-disc></div>
@@ -178,10 +191,11 @@ export function renderPerformance(el) {
       <p class="mx-foot">${MONTHS[MONTHS.length - 1]} is still in progress.</p>
     </div>
     <div class="pf-grid three" data-disc-stats></div>
-    <p class="mx-foot" style="max-width:900px">These are deals by the date their discovery meeting was booked, so implementation calls and reviews with signed clients are not included. Signal-led means the account was already above Unaware when the meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot.</p>
+    <p class="mx-foot" style="max-width:900px">These are deals by the date each meeting was booked, so implementation calls and reviews with signed clients are not included. A security or pricing meeting is credited to whatever earned the deal its discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings.</p>
   `;
 
   pivot.bind(el);
+  bindTestLog(el.querySelector('[data-tests]'));
 
   const met = MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, values: peopleMet(ui.book, i) }));
   bandChart(el.querySelector('[data-met]'), met, SEATS, 'People met per month by influence', (mi, si) => downloadCsv(`people-met-${MONTHS[mi].toLowerCase()}-${SEATS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
@@ -191,13 +205,14 @@ export function renderPerformance(el) {
   teamPeriod.bind(el.querySelector('.pf-team'), () => drawTeam(el));
 
   el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => { ui.act = b.dataset.act; renderPerformance(el); }));
-  el.querySelector('[data-sources]').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-source]');
-    if (!b) return;
-    ui.source = b.dataset.source;
-    drawDiscovery(el);
-    el.querySelector(`[data-source="${ui.source}"]`).focus();
+  // The options are redrawn with the chart, so the one just used gets the keyboard back.
+  const pick = (change, again) => { Object.assign(ui, change); drawDiscovery(el); el.querySelector(again).focus(); };
+  const meetings = el.querySelector('[data-meetings]');
+  meetings.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-meeting]');
+    if (b) pick({ meeting: b.dataset.meeting }, `[data-meeting="${b.dataset.meeting}"]`);
   });
+  meetings.addEventListener('change', (e) => { if (e.target.matches('[data-source]')) pick({ source: e.target.value }, '[data-source]'); });
 
   const charts = el.querySelector('[data-stages]');
   drawStages(charts, stages);
@@ -264,19 +279,19 @@ function lineChart(host, values, labels, fmt, muted = false) {
 
 // ---- Meetings: people met by seat, discovery meetings by origin (sample data, Jan to Dec 2026) ----
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-// Ordered seats, darkest for the decision maker; one blue-teal family so the order reads.
+// Ordered seats, darkest for the decision maker; one family of Finch blue so the order reads.
 const SEATS = [
-  { name: 'Decision maker', color: '#1d3a3f' },
-  { name: 'Buyer', color: '#2f6f8f' },
-  { name: 'Influencer', color: '#a9d6d6' },
-  { name: 'No seat', color: '#dedfd8' },
+  { name: 'Decision maker', color: '#231c96' },
+  { name: 'Buyer', color: '#6b64f1' },
+  { name: 'Influencer', color: '#b3b0f7' },
+  { name: 'No seat', color: '#e2e2ec' },
 ];
 const ORIGINS = [
-  { name: 'Signal-led', color: '#2f8f8a' },
-  { name: 'Cold', color: '#8f8d85' },
-  { name: 'Not scored yet', color: '#dedfd8' },
+  { name: 'Signal-led', color: '#3e36ee' },
+  { name: 'Cold', color: '#a19df5' },
+  { name: 'Not scored yet', color: '#e2e2ec' },
 ];
-const bookShare = (book) => (book ? 0.25 : 1);
+const bookShare = (book) => (book ? 1 / REPS.length : 1);
 
 function peopleMet(book, mi) {
   const r = rng(`met-${book || 'all'}-${mi}`);
@@ -324,22 +339,52 @@ function deals(book, mi) {
   }));
 }
 
-// The options, the chart and the three figures, for what earned the meeting.
-function drawDiscovery(el) {
-  const months = MONTHS.map((_, mi) => deals(ui.book, mi));
-  const picked = months.map((list) => list.filter((d) => !ui.source || d.source === ui.source));
-  const split = (list) => ORIGINS.map((_, si) => list.filter((d) => d.si === si).length);
-  const total = (s) => months.reduce((sum, list) => sum + list.filter((d) => !s || d.source === s).length, 0);
-  el.querySelector('[data-sources]').innerHTML = ['', ...EARNED_BY].map((s) => `<button type="button" class="btn btn-small ${s === ui.source ? 'dark' : ''}" data-source="${s}" aria-pressed="${s === ui.source}">${SOURCE_NAMES[s] || s || 'All'} <span>${total(s).toLocaleString()}</span></button>`).join('');
-  const name = SOURCE_NAMES[ui.source] || ui.source;
-  el.querySelector('[data-disc-title]').textContent = `Discovery meetings booked per month${name ? ` · ${name}` : ''}`;
-  bandChart(el.querySelector('[data-disc]'), picked.map((list, i) => ({ label: i === 0 ? `${MONTHS[i]} 2026` : MONTHS[i], values: split(list) })), ORIGINS, 'Discovery meetings booked per month by origin', (mi, si) => downloadCsv(
-    `discovery-${[MONTHS[mi], ORIGINS[si].name, name].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`,
-    ['Deal', 'Origin', 'Earned by', 'Month'], picked[mi].filter((d) => d.si === si).map((d) => [d.company, ORIGINS[si].name, SOURCE_NAMES[d.source] || d.source, `${MONTHS[mi]} 2026`])));
-  // This month so far, and the last part of the month before, as in bookedLast30().
+// The types of meeting in the sales process, and how often a deal goes on to each from the one before,
+// close to the percentages in How deals move from stage to stage.
+const MEETINGS = { discovery: 'Discovery', security: 'Security', pricing: 'Pricing', all: 'All meetings' };
+const GOES_ON = { security: 0.54, pricing: 0.66 };
+
+// Every meeting booked in 2026, with its type and the month (m) it was booked in. A later meeting is booked in
+// the same month as the one before it or the next, and December so far only has room for some of them.
+function meetingsBooked(book) {
   const now = MONTHS.length - 1;
-  const before = discovery(ui.book, now - 1).map((v) => Math.round(v * 0.3));
-  const last30 = split([...picked[now], ...picked[now - 1].filter((d) => d.k < before[d.si])]);
+  const before = discovery(book, now - 1).map((v) => Math.round(v * 0.3)); // as in bookedLast30()
+  return MONTHS.flatMap((_, mi) => deals(book, mi).flatMap((d) => {
+    const out = [{ ...d, type: 'discovery', m: mi, recent: mi === now || (mi === now - 1 && d.k < before[d.si]) }];
+    const r = rng(`next-${book || 'all'}-${mi}-${d.si}-${d.k}`);
+    let m = mi;
+    for (const type of ['security', 'pricing']) {
+      const on = r() < GOES_ON[type];
+      const later = r() < 0.5 ? 1 : 0;
+      const room = r();
+      m += later;
+      if (!on || m > now || (m === now && room > 0.3)) break;
+      out.push({ ...d, type, m, recent: m === now || (m === now - 1 && room < 0.3) });
+    }
+    return out;
+  }));
+}
+
+// The options, the chart and the three figures, for the type of meeting and what earned it.
+function drawDiscovery(el) {
+  const ofType = meetingsBooked(ui.book).filter((d) => ui.meeting === 'all' || d.type === ui.meeting);
+  const picked = ofType.filter((d) => !ui.source || d.source === ui.source);
+  const split = (list) => ORIGINS.map((_, si) => list.filter((d) => d.si === si).length);
+  const nameOf = (s) => SOURCE_NAMES[s] || s;
+  const option = (s, label) => `<option value="${s}" ${s === ui.source ? 'selected' : ''}>${label} (${ofType.filter((d) => !s || d.source === s).length.toLocaleString()})</option>`;
+  el.querySelector('[data-meetings]').innerHTML = `
+    <div class="seg small" role="group" aria-label="Type of meeting">
+      ${Object.entries(MEETINGS).map(([k, l]) => `<button type="button" data-meeting="${k}" class="${k === ui.meeting ? 'on' : ''}" aria-pressed="${k === ui.meeting}">${l}</button>`).join('')}
+    </div>
+    <label class="q-filter"><span>Earned by</span>
+      <select class="select small-sq" data-source>${option('', 'Everything')}${EARNED_BY.map((s) => option(s, nameOf(s))).join('')}</select></label>`;
+  const title = ui.meeting === 'all' ? 'All meetings booked per month' : `${MEETINGS[ui.meeting]} meetings booked per month`;
+  el.querySelector('[data-disc-title]').textContent = [title, nameOf(ui.source)].filter(Boolean).join(' · ');
+  const months = MONTHS.map((_, m) => picked.filter((d) => d.m === m));
+  bandChart(el.querySelector('[data-disc]'), months.map((list, i) => ({ label: i === 0 ? `${MONTHS[i]} 2026` : MONTHS[i], values: split(list) })), ORIGINS, `${title} by origin`, (mi, si) => downloadCsv(
+    `${['meetings', ui.meeting, MONTHS[mi], ORIGINS[si].name, nameOf(ui.source)].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`,
+    ['Deal', 'Meeting', 'Origin', 'Earned by', 'Month'], months[mi].filter((d) => d.si === si).map((d) => [d.company, MEETINGS[d.type], ORIGINS[si].name, nameOf(d.source), `${MONTHS[mi]} 2026`])));
+  const last30 = split(picked.filter((d) => d.recent));
   const judged = last30[0] + last30[1];
   el.querySelector('[data-disc-stats]').innerHTML = `
     <div class="stat"><span>SIGNAL-LED</span><b>${last30[0]}</b><small>${judged ? `${Math.round((last30[0] / judged) * 100)}% of the ${judged} that could be judged` : 'none that could be judged'}</small></div>

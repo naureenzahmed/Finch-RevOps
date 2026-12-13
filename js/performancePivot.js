@@ -3,6 +3,7 @@ import { rng } from './rng.js';
 import { load } from './store.js';
 import { STATUSES, ODDS, statusOf } from './accountStatus.js';
 import { companies } from './salesPivot.js';
+import { yearlyPrice } from './deals.js';
 import { createPeriod, dayNumber } from './period.js';
 import { createPivot } from '../revenue-ops/js/pivot.js';
 import { PRICING, SAAS } from '../revenue-ops/js/assumptions.js';
@@ -16,7 +17,7 @@ const WORKED = { Unaware: 0.4, Aware: 0.75, Engaged: 0.9, Hot: 1 };
 const WARMTH = { Unaware: 1, Aware: 2, Engaged: 4, Hot: 7 };
 const EARNS = { dials: 0.1, coldCalls: 1.5, emails: 0.6, linkedin: 0.4 };
 // Each GTM lead leans on a different channel: the chance of [calling, emailing, using LinkedIn].
-const STYLE = [[0.75, 0.5, 0.35], [0.4, 0.8, 0.4], [0.35, 0.45, 0.8], [0.6, 0.6, 0.55]];
+const STYLE = [[0.75, 0.5, 0.35], [0.4, 0.8, 0.4], [0.35, 0.45, 0.8], [0.6, 0.6, 0.55], [0.5, 0.35, 0.7], [0.7, 0.75, 0], [0.45, 0.7, 0.5]];
 
 const BANDS = {
   meetings: { label: 'Meetings booked', bands: [['None', 0], ['1', 1], ['2 or more', Infinity]] },
@@ -32,12 +33,6 @@ const BANDS = {
 const VALUES = { mql: 'MQL', sql: 'SQL', meetings: 'Meetings booked' };
 // Where each account is now, the same as on Accounts. Unlike the rest, it does not depend on the period.
 const NO_STATUS = 'No status';
-// What a firm would pay in a year for the offering that fits it, at the prices on the home page: a share of
-// its contingency fees, which are all of an injury firm's revenue, or a subscription for everyone there.
-const PRICE = {
-  services: (firm) => firm.revenue * PRICING.share,
-  demand: (firm) => firm.employees * SAAS.perUserMonthly * 12,
-};
 const bandOf = (key, n) => BANDS[key].bands.find(([, most]) => n <= most)[0];
 
 // The sample activity starts here, and every account has some for each 30 days since.
@@ -138,8 +133,8 @@ function between(rows, [from, to], mem) {
     const status = statusOf(account, mem);
     row.status = status || NO_STATUS;
     for (const s of STATUSES) row[s] = s === status ? 1 : 0;
-    // A year at the firm's price, times the chance of a sale. Left out where there is no status.
-    row.expected = status ? Math.round(PRICE[account.offering](firms[i]) * ODDS[status]) : null;
+    // A year at the firm's price, times the chance of signing. Left out where there is no status.
+    row.expected = status ? Math.round(yearlyPrice(account, firms[i]) * ODDS[status]) : null;
     return row;
   });
 }
@@ -162,17 +157,25 @@ function teamActivity(rows, act, stretches) {
 }
 
 const STORE_KEY = 'finch-revops-performance-pivot';
-// Puts Status in the Filters of a layout saved before Status existed, once.
-function addStatus() {
+// Brings a layout saved in this browser up to date, once for each change: Status was added to the Filters,
+// and later Meetings booked was taken out of them.
+function updateSaved() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (!saved || saved.hasStatus) return;
-    localStorage.setItem(STORE_KEY, JSON.stringify({ ...saved, hasStatus: true, filterFields: [...(saved.filterFields || []), 'status'] }));
-  } catch { /* storage blocked: the starting layout has it */ }
+    if (!saved || (saved.hasStatus && saved.noMeetings)) return;
+    let filterFields = saved.filterFields || [];
+    const filters = { ...saved.filters };
+    if (!saved.hasStatus) filterFields = [...filterFields, 'status'];
+    if (!saved.noMeetings) {
+      filterFields = filterFields.filter((f) => f !== 'meetingsBand');
+      delete filters.meetingsBand;
+    }
+    localStorage.setItem(STORE_KEY, JSON.stringify({ ...saved, hasStatus: true, noMeetings: true, filterFields, filters }));
+  } catch { /* storage blocked: the starting layout is up to date */ }
 }
 
 export function createPerformancePivot(booked) {
-  addStatus();
+  updateSaved();
   const rows = history(booked);
   const period = createPeriod({ storeKey: 'finch-revops-performance-period', today: LAST, first: FIRST, start: 'd30' });
   const recordsKey = () => JSON.stringify([period.range(), load().status]);
@@ -199,15 +202,17 @@ export function createPerformancePivot(booked) {
       ...Object.fromEntries(STATUSES.map((s) => [s, { label: s, format: 'number', aggs: ['sum'] }])),
       expected: { label: 'Expected revenue', format: 'money', aggs },
     },
-    start: { hasStatus: true, filterFields: ['meetingsBand', 'dialsBand', 'linkedinBand', 'coldCallsBand', 'status'], rows: ['lead'], cols: ['emailsBand'], value: { measure: 'meetings', agg: 'sum' } },
+    start: { hasStatus: true, noMeetings: true, filterFields: ['dialsBand', 'linkedinBand', 'coldCallsBand', 'status'], rows: ['lead'], cols: ['emailsBand'], value: { measure: 'meetings', agg: 'sum' } },
     title: 'Analysis Table',
     fieldsTitle: 'Analysis Table fields',
     totalsChoice: false,
     noun: 'accounts',
     intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and GTM lead',
-    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year of the offering that fits each law firm, at the prices on the home page: ' + `${PRICING.share * 100}% of the firm’s contingency fees for Pre-litigation services, or $${SAAS.perUserMonthly} per user per month for Demand engine, with everyone at the firm as a user. That is multiplied by the chance of a sale: ` + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
+    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year of the offering that fits each law firm, at the prices on the home page: ' + `${PRICING.share * 100}% of the firm’s contingency fees for Pre-litigation services, or $${SAAS.perUserMonthly} per user per month for Demand engine, with everyone at the firm as a user. That is multiplied by the chance of signing: ` + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });
-  return { ...table, teamActivity: (act, stretches) => teamActivity(rows, act, stretches) };
+  // Whether each law firm was ever an MQL and an SQL, for the stage to stage percentages.
+  const leads = rows.map(({ account, events }) => ({ account, mql: events.some((e) => e.what === 'mql'), sql: events.some((e) => e.what === 'sql') }));
+  return { ...table, leads, teamActivity: (act, stretches) => teamActivity(rows, act, stretches) };
 }

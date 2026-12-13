@@ -171,8 +171,8 @@ function solStatus(days) {
   return SOL_STATUS[5];
 }
 // The same people as on Enrichment and Sequencing, with how often each one gets a case (sample).
-const CASE_MANAGERS = TEAM.map((t) => t.name);
-const CM_W = TEAM.map((_, i) => 12 - ((i * 4) % 7));
+const CASE_MANAGERS = TEAM.filter((t) => !t.salesOnly).map((t) => t.name);
+const CM_W = CASE_MANAGERS.map((_, i) => 12 - ((i * 4) % 7));
 const SOURCES = ['Google Ads', 'TV', 'Attorney referral', 'Former client referral', 'SEO / organic', 'Social media', 'Billboards'];
 const SOURCE_W = [20, 14, 34, 10, 9, 7, 6];
 // Marketing cost per signed case, by source.

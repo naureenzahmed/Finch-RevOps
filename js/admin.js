@@ -28,7 +28,7 @@ function quality() {
 /* ---------- Senders ---------- */
 // Who can send on each channel. A sender with off: true is not connected, so it cannot send.
 // engaged is the sequences each rep's sender is in. SAMPLE DATA.
-const mailbox = (i) => `gtmlead${i + 1}@example.com`;
+const mailbox = (i) => `${REPS[i].toLowerCase().replace(/ /g, '.')}@example.com`;
 const FOLLOW_UP = 'Showing Intent Follow-up';
 const WENT_QUIET = 'Went Quiet Reengagement';
 const FIRST_TOUCH = 'First Touch';
@@ -36,14 +36,14 @@ const SENDERS = {
   linkedin: {
     title: 'LinkedIn/HeyReach Sender',
     desc: 'Which LinkedIn account sends for each rep through HeyReach and the sequences it is in.',
-    options: REPS.map((name, i) => ({ name, off: i === 1 })),
-    engaged: [[FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP, WENT_QUIET, FIRST_TOUCH], [FIRST_TOUCH]],
+    options: REPS.map((name) => ({ name, off: name === 'Ellie Bowmer' })),
+    engaged: [[FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP, WENT_QUIET, FIRST_TOUCH], [FIRST_TOUCH], [FOLLOW_UP], [FIRST_TOUCH], [WENT_QUIET, FIRST_TOUCH]],
   },
   email: {
     title: 'Email/HubSpot Sender',
     desc: 'Which mailbox sends for each rep through HubSpot and the sequences it is in.',
     options: REPS.map((_, i) => ({ name: mailbox(i) })),
-    engaged: [[FIRST_TOUCH], [FOLLOW_UP, WENT_QUIET], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH]],
+    engaged: [[FIRST_TOUCH], [FOLLOW_UP, WENT_QUIET], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH], [FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP]],
   },
 };
 

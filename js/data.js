@@ -1,5 +1,6 @@
 // Sample data, anonymized: personal injury law firms in the United States, named Injury Firm N, with
-// Person N and GTM Lead N. Replace with HubSpot data once connected.
+// Person N. The GTM leads are in team.js. Replace with HubSpot data once connected.
+import { GTM_LEADS } from './team.js';
 import { rng } from './rng.js';
 
 export const TODAY = new Date('2026-12-08T12:00:00');
@@ -57,8 +58,8 @@ export const SLOTS = [
   slot('demand', 'inf', 'influencer', ['Demand Writer', 'Case Manager', 'Medical Records Specialist', 'Personal Injury Attorney']),
 ];
 
-export const REPS = ['GTM Lead 1', 'GTM Lead 2', 'GTM Lead 3', 'GTM Lead 4'];
-export const ME = 'GTM Lead 1';
+export const REPS = GTM_LEADS;
+export const ME = 'Meg Richards'; // who is signed in
 
 // Each slot's LinkedIn sequence is owned by one GTM lead.
 SLOTS.forEach((s, i) => {
@@ -299,7 +300,7 @@ export function isoDate(d) {
 export const BANT = ['Budget', 'Authority', 'Need', 'Timeline'];
 export const DEAL_STAGES = ['Qualified', 'Scoping', 'Pricing', 'Legal'];
 const BANT_YES = { Budget: 0.22, Authority: 0.37, Need: 0.86, Timeline: 0.14 };
-const REP_TILT = [-0.06, 0.02, -0.08, 0.2];
+const REP_TILT = [-0.06, 0.02, -0.08, 0.2, 0.05, -0.02, 0.08];
 
 export const DEALS = Array.from({ length: 420 }, (_, k) => {
   const a = ACCOUNTS[int(0, ACCOUNTS.length - 1)];

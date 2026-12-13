@@ -15,7 +15,7 @@ const EVERYONE = [...TEAM, UNASSIGNED];
 // tell apart, including for colour-blind readers. Add a colour here when someone joins the team.
 const COLORS = [
   '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647',
-  '#581378', '#53360a', '#be08a5', '#6eb2fe', '#216970', '#000db8', '#a32745',
+  '#581378', '#53360a', '#be08a5', '#6eb2fe', '#216970', '#000db8', '#a32745', '#0091a8',
 ];
 const NO_OWNER = '#c9cdd0';
 const colorOf = (r) => (r.unassigned ? NO_OWNER : COLORS[TEAM.indexOf(r) % COLORS.length]);
@@ -271,7 +271,7 @@ function repTable(periods) {
         <tbody>${rows.map(({ r, values }) => {
           const max = Math.max(1, ...values);
           return `<tr><th scope="row"><i style="background:${colorOf(r)}"></i>${r.name}</th>
-            ${values.map((v) => `<td class="r ${v ? '' : 'zero'}" style="${v ? `background:rgba(79,152,148,${((v / max) * 0.25).toFixed(2)})` : ''}">${num(v)}</td>`).join('')}</tr>`;
+            ${values.map((v) => `<td class="r ${v ? '' : 'zero'}" style="${v ? `background:rgba(62,54,238,${((v / max) * 0.25).toFixed(2)})` : ''}">${num(v)}</td>`).join('')}</tr>`;
         }).join('')}</tbody>
         <tfoot><tr><th scope="row">Team</th>${periods.map((p, i) => `<td class="r">${num(rows.reduce((n, x) => n + x.values[i], 0))}</td>`).join('')}</tr></tfoot>
       </table>
