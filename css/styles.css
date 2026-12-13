@@ -365,6 +365,7 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .prio { font-size: 16px; text-align: center; width: 64px; }
 .small { font-size: 13px; }
 .btn.mini { font-size: 13px; padding: 4px 11px; }
+.ma-status.none { color: var(--muted); }
 .select.mini { font-size: 13px; padding: 4px 28px 4px 11px; background-position: right 10px center; }
 .data .actions { gap: 6px; flex-wrap: nowrap; }
 .data .actions > * { flex-shrink: 0; white-space: nowrap; }

@@ -25,8 +25,9 @@ function outbound(name) {
   return x < 0.22 ? OUTBOUND[0] : x < 0.33 ? OUTBOUND[1] : x < 0.5 ? OUTBOUND[2] : null;
 }
 
+// In the same order as ACCOUNTS.
 let cache;
-function companies() {
+export function companies() {
   cache ||= ACCOUNTS.map((a) => {
     const r = rng(`pivot-${a.name}`);
     const state = stateName(companySample(a.name).about.place);

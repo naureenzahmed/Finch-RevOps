@@ -1,5 +1,8 @@
 import { ACCOUNTS, REPS, TODAY, isoDate } from './data.js';
 import { rng } from './rng.js';
+import { load } from './store.js';
+import { STATUSES, ODDS, statusOf } from './accountStatus.js';
+import { companies } from './salesPivot.js';
 import { createPeriod, dayNumber } from './period.js';
 import { createPivot } from '../revenue-ops/js/pivot.js';
 
@@ -26,6 +29,10 @@ const BANDS = {
 };
 // What the table can add up. MQL and SQL count the times an account was marked as one.
 const VALUES = { meetings: 'Meetings booked', mql: 'MQL', sql: 'SQL' };
+// Where each account is now, the same as on Accounts. Unlike the rest, it does not depend on the period.
+const NO_STATUS = 'No status';
+// The SaaS price on the home page, $200 per user per month, for a year.
+const PRICE = 200 * 12;
 const bandOf = (key, n) => BANDS[key].bands.find(([, most]) => n <= most)[0];
 
 // The sample activity starts here, and every account has some for each 30 days since.
@@ -111,17 +118,23 @@ function history(booked) {
       for (let k = 0; k < (i < twice ? 2 : 1); k++) row.meetings.push({ what: 'meetings', day: worked[Math.floor(r() * worked.length)].day });
     });
   });
-  return rows.map(({ account, events, meetings }) => ({ lead: account.owner, stage: account.stage, events: [...events, ...meetings] }));
+  return rows.map(({ account, events, meetings }) => ({ account, lead: account.owner, stage: account.stage, events: [...events, ...meetings] }));
 }
 
 // One record per account, counting only what happened between the two days.
-function between(rows, [from, to]) {
+function between(rows, [from, to], mem) {
   const start = dayNumber(from);
   const end = dayNumber(to);
-  return rows.map(({ lead, events }) => {
+  const sizes = companies();
+  return rows.map(({ account, lead, events }, i) => {
     const row = { lead, ...Object.fromEntries([...Object.keys(BANDS), ...Object.keys(VALUES)].map((k) => [k, 0])) };
     for (const e of events) if (e.day >= start && e.day <= end) row[e.what] += 1;
     for (const k of Object.keys(BANDS)) row[`${k}Band`] = bandOf(k, row[k]);
+    const status = statusOf(account, mem);
+    row.status = status || NO_STATUS;
+    for (const s of STATUSES) row[s] = s === status ? 1 : 0;
+    // Everyone at the company as a user, times the chance of a sale. Left out where there is no status.
+    row.expected = status ? Math.round(sizes[i].employees * PRICE * ODDS[status]) : null;
     return row;
   });
 }
@@ -143,33 +156,50 @@ function teamActivity(rows, act, stretches) {
   return counts;
 }
 
+const STORE_KEY = 'finch-revops-performance-pivot';
+// Puts Status in the Filters of a layout saved before Status existed, once.
+function addStatus() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (!saved || saved.hasStatus) return;
+    localStorage.setItem(STORE_KEY, JSON.stringify({ ...saved, hasStatus: true, filterFields: [...(saved.filterFields || []), 'status'] }));
+  } catch { /* storage blocked: the starting layout has it */ }
+}
+
 export function createPerformancePivot(booked) {
+  addStatus();
   const rows = history(booked);
   const period = createPeriod({ storeKey: 'finch-revops-performance-period', today: LAST, first: FIRST, start: 'd30' });
-  const periodKey = () => period.range().join();
+  const recordsKey = () => JSON.stringify([period.range(), load().status]);
   let shown = { key: null, records: [] };
   const records = () => {
-    if (shown.key !== periodKey()) shown = { key: periodKey(), records: between(rows, period.range()) };
+    const key = recordsKey();
+    if (shown.key !== key) shown = { key, records: between(rows, period.range(), load()) };
     return shown.records;
   };
   const aggs = ['sum', 'average', 'min', 'max'];
   const table = createPivot({
-    storeKey: 'finch-revops-performance-pivot',
+    storeKey: STORE_KEY,
     records,
-    recordsKey: periodKey,
+    recordsKey,
     toolbar: period,
     dimensions: {
       ...Object.fromEntries(Object.entries(BANDS).map(([k, b]) => [`${k}Band`, { label: b.label, order: b.bands.map(([name]) => name) }])),
+      status: { label: 'Status', order: [...STATUSES, NO_STATUS] },
       lead: { label: 'GTM lead', order: REPS },
     },
-    measures: Object.fromEntries(Object.entries(VALUES).map(([k, label]) => [k, { label, format: 'number', aggs }])),
-    start: { filterFields: ['meetingsBand', 'dialsBand', 'linkedinBand', 'coldCallsBand'], rows: ['lead'], cols: ['emailsBand'], value: { measure: 'meetings', agg: 'sum' } },
+    measures: {
+      ...Object.fromEntries(Object.entries(VALUES).map(([k, label]) => [k, { label, format: 'number', aggs }])),
+      ...Object.fromEntries(STATUSES.map((s) => [s, { label: s, format: 'number', aggs: ['sum'] }])),
+      expected: { label: 'Expected revenue', format: 'money', aggs },
+    },
+    start: { hasStatus: true, filterFields: ['meetingsBand', 'dialsBand', 'linkedinBand', 'coldCallsBand', 'status'], rows: ['lead'], cols: ['emailsBand'], value: { measure: 'meetings', agg: 'sum' } },
     title: 'Analysis Table',
     fieldsTitle: 'Analysis Table fields',
     totalsChoice: false,
     noun: 'accounts',
-    intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account and GTM lead',
-    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones somebody picked up. MQL is a marketing qualified lead and SQL a sales qualified lead.',
+    intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status and GTM lead',
+    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones somebody picked up. MQL is a marketing qualified lead and SQL a sales qualified lead. Status is where each account is now, the same as on Accounts, so it does not change with the time period. Expected revenue is a year at $200 per user per month, with everyone at the company as a user, times the chance of a sale: ' + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });

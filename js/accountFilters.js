@@ -1,19 +1,22 @@
 import { INDUSTRY_NAMES, SIZES, STAGES, REPS, committee } from './data.js';
+import { STATUSES, statusOf } from './accountStatus.js';
 import { activityText, historyShort, matchesSearch, downloadCsv } from './shared.js';
 
 // The row of filters above a list of accounts, on the Accounts page, which keeps
 // its own copy of NO_FILTERS with what is picked.
-export const NO_FILTERS = { industry: '', size: '', stage: '', owner: '', coverage: '', engagement: '', q: '' };
+export const NO_FILTERS = { industry: '', size: '', stage: '', status: '', owner: '', coverage: '', engagement: '', q: '' };
 const COVERAGE = { full: 'Full committee', gap: 'Has a gap', nodm: 'No decision maker' };
 const ENGAGEMENT = { active: 'Active in 30 days', quiet: 'No recent activity' };
 
 export const isFiltered = (f) => Object.keys(NO_FILTERS).some((k) => f[k].trim());
 
-export function matchesFilters(a, f) {
+// mem is what this browser remembers, which includes the statuses picked.
+export function matchesFilters(a, f, mem) {
   const c = committee(a);
   return (!f.industry || a.industry === f.industry)
     && (!f.size || a.size === f.size)
     && (!f.stage || a.stage === f.stage)
+    && (!f.status || statusOf(a, mem) === (f.status === 'none' ? '' : f.status))
     && (!f.owner || a.owner === f.owner)
     && (!f.coverage
       || (f.coverage === 'full' && c.every((r) => r.state !== 'gap'))
@@ -36,6 +39,7 @@ export function filterBar(f, { owners = true } = {}) {
       ${sel('industry', 'All industries', pairs(INDUSTRY_NAMES))}
       ${sel('size', 'All sizes', pairs(SIZES))}
       ${sel('stage', 'All stages', pairs(STAGES))}
+      ${sel('status', 'All statuses', [...pairs(STATUSES), ['none', 'No status']])}
       ${owners ? sel('owner', 'All owners', pairs(REPS)) : ''}
       ${sel('coverage', 'Any coverage', Object.entries(COVERAGE))}
       ${sel('engagement', 'Any engagement', Object.entries(ENGAGEMENT))}
@@ -45,7 +49,7 @@ export function filterBar(f, { owners = true } = {}) {
 }
 
 // onChange redraws the page. rows are the accounts to export, filename what to call the file.
-export function bindFilters(el, f, { onChange, rows, filename }) {
+export function bindFilters(el, f, { onChange, rows, filename, mem }) {
   el.querySelectorAll('[data-f]').forEach((s) => s.addEventListener('change', () => {
     f[s.dataset.f] = s.value;
     onChange();
@@ -60,8 +64,8 @@ export function bindFilters(el, f, { onChange, rows, filename }) {
     again.setSelectionRange(again.value.length, again.value.length);
   });
   el.querySelector('[data-export]').addEventListener('click', () => downloadCsv(filename,
-    ['Company', 'Domain', 'Industry', 'Size', 'Stage', 'Points', 'Top signal', 'Committee', 'Owner', 'History'],
-    rows.map((a) => [a.name, a.domain, a.industry, a.size, a.stage, a.points, activityText(a) || '',
+    ['Company', 'Domain', 'Industry', 'Size', 'Stage', 'Status', 'Points', 'Top signal', 'Committee', 'Owner', 'History'],
+    rows.map((a) => [a.name, a.domain, a.industry, a.size, a.stage, statusOf(a, mem), a.points, activityText(a) || '',
       committee(a).map((r) => `${r.short}:${r.state}`).join(' '), a.owner,
       a.history ? `${historyShort(a.history)}, ${a.history.furthest}` : ''])));
 }

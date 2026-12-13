@@ -1,6 +1,7 @@
 import { ACCOUNTS, ACCOUNT_BY_ID, ME, bestContact, committee } from './data.js';
 import { load, save } from './store.js';
 import { STAGE_RANK, stageHtml, activityText, historyHtml, companyCell, matchesSearch } from './shared.js';
+import { STATUSES, statusOf } from './accountStatus.js';
 import { whyHtml } from './why.js';
 import { anonName } from './names.js';
 import { NO_FILTERS, filterBar, isFiltered, matchesFilters, bindFilters } from './accountFilters.js';
@@ -40,6 +41,12 @@ const memberFor = (a, key) => a.people.filter((p) => roleKey(p) === key).sort((x
 
 const committeePills = (a) => `<span class="committee">${committee(a).map((r) => `<button type="button" class="role ${r.state === 'gap' ? 'gap' : 'filled'}" data-role="${a.id}|${r.key}" aria-haspopup="dialog" title="${r.state === 'gap' ? 'Nobody found yet' : 'See who this is'}">${ROLE_NAMES[r.key]}</button>`).join('')}</span>`;
 
+const statusSelect = (a, mem) => {
+  const now = statusOf(a, mem);
+  return `<select class="select mini ma-status ${now ? '' : 'none'}" data-status="${a.id}" aria-label="Status of ${a.name}">
+    ${['', ...STATUSES].map((s) => `<option value="${s}" ${s === now ? 'selected' : ''}>${s || 'No status'}</option>`).join('')}</select>`;
+};
+
 const warm = (a) => a.stage !== 'Unaware';
 const cold = (a) => !warm(a);
 
@@ -47,7 +54,7 @@ const cold = (a) => !warm(a);
 // All Accounts also has the industry, size and owner, since those differ from one account to the next.
 const accountTable = (accounts, mem, none) => `
           <table class="data">
-            <thead><tr><th>Company</th>${ui.book === 'all' ? '<th>Industry</th><th>Size</th><th>Owner</th>' : ''}<th>Stage</th><th>Why now</th><th>Best contact</th><th>Buying Committee</th><th>History</th><th>Enrollment</th></tr></thead>
+            <thead><tr><th>Company</th>${ui.book === 'all' ? '<th>Industry</th><th>Size</th><th>Owner</th>' : ''}<th>Stage</th><th>Status</th><th>Why now</th><th>Best contact</th><th>Buying Committee</th><th>History</th><th>Enrollment</th></tr></thead>
             <tbody>
               ${accounts.map((a) => {
                 const p = shown(bestContact(a));
@@ -55,13 +62,14 @@ const accountTable = (accounts, mem, none) => `
                   <td>${companyCell(a)}</td>
                   ${ui.book === 'all' ? `<td>${a.industry}</td><td class="nowrap">${a.size}</td><td class="nowrap">${a.owner}</td>` : ''}
                   <td>${stageHtml(a)}</td>
+                  <td>${statusSelect(a, mem)}</td>
                   <td class="muted">${activityText(a) || '—'}</td>
                   <td><span class="co"><b class="n">${p.name}</b><span>${p.title}${p.fallback ? ' <span class="role fallback">Fallback</span>' : ''}</span></span></td>
                   <td>${committeePills(a)}</td>
                   <td>${historyHtml(a)}</td>
                   <td><div class="actions">${actionsHtml(a, p, mem, { small: true })}</div></td>
                 </tr>`;
-              }).join('') || `<tr><td colspan="${ui.book === 'all' ? 10 : 7}" class="empty-row">${none}</td></tr>`}
+              }).join('') || `<tr><td colspan="${ui.book === 'all' ? 11 : 8}" class="empty-row">${none}</td></tr>`}
             </tbody>
           </table>`;
 
@@ -77,7 +85,7 @@ export function renderAccounts(el, { search, toast }) {
   const book = ACCOUNTS.filter((a) => (ui.book === 'all' || a.owner === ME) && a.people.length); // the numbers and analytics use all of it, the filters only change the tables
   const none = isFiltered(ui) || search ? 'No accounts match.' : null;
   const ranked = book
-    .filter((a) => matchesFilters(a, ui) && !isSnoozed(mem, a.id) && (matchesSearch(a, search) || a.people.some((p) => anonName(p.id).toLowerCase().includes(search))))
+    .filter((a) => matchesFilters(a, ui, mem) && !isSnoozed(mem, a.id) && (matchesSearch(a, search) || a.people.some((p) => anonName(p.id).toLowerCase().includes(search))))
     .sort((x, y) => STAGE_RANK[x.stage] - STAGE_RANK[y.stage]
       || (y.activity ? 30 - y.activity.daysAgo : -1) - (x.activity ? 30 - x.activity.daysAgo : -1)
       || coverage(y) - coverage(x)
@@ -139,7 +147,17 @@ export function renderAccounts(el, { search, toast }) {
     const p = member && shown(member);
     openCommitteeRole(a, ROLE_NAMES[key], p, member === bestContact(a), (act) => runAction(act, a, p, { mem, toast, redraw }));
   }));
-  bindFilters(el, ui, { onChange: () => { ui.limit = ui.coldLimit = 25; redraw(); }, rows: ranked, filename: view.file });
+  bindFilters(el, ui, { onChange: () => { ui.limit = ui.coldLimit = 25; redraw(); }, rows: ranked, filename: view.file, mem });
+  el.querySelectorAll('[data-status]').forEach((s) => s.addEventListener('change', () => {
+    const a = ACCOUNT_BY_ID.get(s.dataset.status);
+    // An account can be in both tables, so the focus goes back to the one that was used.
+    const inCold = s.closest('section') === el.querySelectorAll('.ma-layout > section')[1];
+    mem.status = { ...mem.status, [a.id]: s.value };
+    save(mem);
+    toast(s.value ? `${a.name} moved to ${s.value}` : `${a.name} has no status`);
+    redraw();
+    el.querySelectorAll('.ma-layout > section')[inCold ? 1 : 0].querySelector(`[data-status="${a.id}"]`)?.focus();
+  }));
   bindAnalytics(el, view, { accounts: book, from: view.from, redraw });
   bindActions(el, {
     mem, toast, redraw, personFor: (a) => shown(bestContact(a)),
