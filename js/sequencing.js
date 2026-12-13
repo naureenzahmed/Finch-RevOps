@@ -113,8 +113,8 @@ const asOf = TODAY.toLocaleDateString('en-US', { weekday: 'short', month: 'short
 export function renderSequencing(el, { toast }) {
   el.innerHTML = `
     <div class="sq-top">
-      <p class="lede">Who’s sending sequences this week, and what each rep’s weekly run will send next.</p>
-      <p class="sq-sample"><span class="chip dashed">Sample data</span> These figures are made up. They are not anyone’s real activity.</p>
+      <p class="lede">Who’s sending sequences this week, and what each rep’s weekly run will send next</p>
+      <p class="sq-sample"><span class="chip dashed">Sample data</span> These numbers are made up and are not anyone’s real activity.</p>
     </div>
     <h3 class="h2 sq-h">This week</h3>
     <div class="sq-two">${emailCard()}${linkedinCard()}</div>
@@ -188,7 +188,7 @@ function drawOverTime(el) {
     </div>
     <div class="pf-legend sq-legend">${SERIES.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>
     <div class="sq-two">
-      ${chartCard('email', 'HubSpot', periods, 'Counted from each HubSpot sequence start, and credited to whoever owned the contact when it started. Starts where the contact had no owner are shown as Unassigned.')}
+      ${chartCard('email', 'HubSpot', periods, 'We count each sequence when it starts in HubSpot and credit it to whoever owned the contact at the time. If the contact had no owner, it shows as Unassigned.')}
       ${chartCard('sent', 'HeyReach', periods, 'From each rep’s LinkedIn sender account in HeyReach, across all their campaigns. A quarter is the sum of its three months.')}
     </div>
     <section class="sq-card sq-table">
@@ -196,7 +196,7 @@ function drawOverTime(el) {
         <select class="select small-sq" data-metric>${Object.entries(METRICS).map(([k, l]) => `<option value="${k}" ${k === ui.metric ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <span>by rep, ${ui.unit} by ${ui.unit}</span></label>
       ${repTable(periods)}
-      <p class="sq-foot">* Still going, so it will grow. Shading compares each rep with their own busiest ${ui.unit}.</p>
+      <p class="sq-foot">* Still in progress, so this will grow. Shading compares each rep with their own busiest ${ui.unit}.</p>
     </section>`;
 
   el.querySelectorAll('[data-unit]').forEach((b) => b.addEventListener('click', () => {
@@ -312,7 +312,7 @@ function runRow(r, i, on) {
       <div class="sq-who"><button type="button" data-run="${i}" aria-haspopup="dialog">${r.name}</button><span><em>${on ? 'On' : 'Off'}</em>${r.noLinkedin ? ' Email only: no LinkedIn sender' : ''}</span></div>
       <div class="sq-fact"><span>Email, 7 days</span><b>${num(email7([r]))}</b></div>
       <div class="sq-fact"><span>LinkedIn, last week</span><b>${num(linkedinLast([r]))}</b></div>
-      <div class="sq-fact"><span>Next week’s list</span><b>${on ? `${listSize(r) * WORKDAYS} people` : '—'}</b></div>
+      <div class="sq-fact"><span>Next week’s list</span><b>${on ? `${listSize(r) * WORKDAYS} people` : 'Off'}</b></div>
       <span class="sq-cap">${EMAIL_CAP * WORKDAYS} email${r.noLinkedin ? '' : ` · ${LINKEDIN_CAP * WORKDAYS} LinkedIn`} a week</span>
     </div>`;
 }

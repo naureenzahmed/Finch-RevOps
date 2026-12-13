@@ -5,7 +5,7 @@
 import { createPeriod, dayNumber, bars } from '../../js/period.js';
 import { rng } from '../../js/rng.js';
 
-// SAMPLE DATA (made up, hypothetical) — replace with real figures (USD).
+// SAMPLE DATA (made up, hypothetical): replace with real figures (USD).
 // `full` is the fake full-month actual, shared out over the days of the month.
 // Revenue grows 10x from January to November and totals about $10M by
 // Dec 10, 2026.
@@ -114,7 +114,7 @@ const money = (v) => v === 0 ? '$0' : '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + '
 const moneyFull = (v) => '$' + v.toLocaleString('en-US');
 
 const dayText = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const rangeText = ([from, to]) => (from === to ? dayText(from) : `${dayText(from)} – ${dayText(to)}`);
+const rangeText = ([from, to]) => (from === to ? dayText(from) : `${dayText(from)} to ${dayText(to)}`);
 
 const isWholeMonth = ([from, to]) => from.endsWith('-01') && new Date(Date.parse(`${to}T00:00:00Z`) + 86400000).getUTCDate() === 1;
 
@@ -209,7 +209,7 @@ function bodyHtml(snap) {
   return `
       <div class="card-head">
         <div>
-          <p class="sub" aria-live="polite"><b>${money(actual)}</b> actual against <b>${money(forecast)}</b> forecast, ${rangeText(period.range())}${firstYearText(now)}</p>
+          <p class="sub" aria-live="polite"><b>${money(actual)}</b> actual compared to <b>${money(forecast)}</b> forecast, ${rangeText(period.range())}${firstYearText(now)}</p>
           <p class="hypo">* These numbers are hypothetical.</p>
         </div>
       </div>
@@ -217,10 +217,10 @@ function bodyHtml(snap) {
       <div class="kpis five">
         <div><span class="k-label">Revenue to date</span><span class="k-val">${money(ARR).replace('.00M', 'M')} <small class="k-unit">ARR</small></span></div>
         <div><span class="k-label">Monthly revenue growth <small>${growth == null ? '' : `(Jan → ${last.m})`}</small></span>
-          <span class="k-val">${growth == null ? '—' : `${growth.toFixed(1)}×`}</span></div>
+          <span class="k-val">${growth == null ? 'N/A' : `${growth.toFixed(1)}×`}</span></div>
         <div><span class="k-label">Full-year forecast</span><span class="k-val">${money(fullYear)}</span></div>
         <div><span class="k-label">YTD vs forecast <small>(closed months)</small></span>
-          <span class="k-val">${vs == null ? '—' : `${vs >= 0 ? '+' : '−'}${Math.abs(vs).toFixed(1)}%`}</span></div>${growthHtml(now)}
+          <span class="k-val">${vs == null ? 'N/A' : `${vs >= 0 ? '+' : '−'}${Math.abs(vs).toFixed(1)}%`}</span></div>${growthHtml(now)}
       </div>
 
       <div class="chart-wrap">

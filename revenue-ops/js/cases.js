@@ -1,5 +1,5 @@
 // Cases overview page: every possible case across the incoming companies in
-// one place — totals, how many sit in each phase, and a table that can be
+// one place: totals, how many sit in each phase, and a table that can be
 // filtered by phase and sorted by value or next date.
 import { SAMPLE_COMPANIES as COMPANIES } from './sample-cases-data.js';
 import { STATE_NAMES } from './users-data.js';
@@ -8,8 +8,8 @@ import { companyLink } from '../../js/companyPanel.js';
 // Each company names its steps a little differently, so cases are grouped
 // into four broad phases by where their current step sits.
 const PHASES = [
-  { id: 'opened', label: 'Opened', desc: 'Intake, notice or claim opened', color: '#b9d3d6' },
-  { id: 'review', label: 'Records & review', desc: 'Medical records, treatment, liens, experts', color: '#6f9ea5' },
+  { id: 'opened', label: 'Opened', desc: 'Intake, notice, or claim opened', color: '#b9d3d6' },
+  { id: 'review', label: 'Records & review', desc: 'Medical records, treatment, liens, and experts', color: '#6f9ea5' },
   { id: 'demand', label: 'Demand', desc: 'Demand sent', color: '#2f6f79' },
   { id: 'closing', label: 'Closing', desc: 'Settlement or payout', color: '#1d3a3f' },
 ];
@@ -144,7 +144,7 @@ export function casesView() {
       <div class="card-head">
         <div>
           <h2>Cases by phase</h2>
-          <p class="sub">Count and value at each phase. Pick a phase to filter the table below.</p>
+          <p class="sub">The number of cases and their value at each phase. Pick a phase to filter the table below.</p>
         </div>
       </div>
       <div class="cs-phase-wrap">${phasesHtml()}</div>

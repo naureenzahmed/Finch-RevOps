@@ -16,12 +16,12 @@ function quality() {
   return [
     { issue: 'Contact has no job title', rows: pick(CONTACTS, 9).map((c) => [c.name, c.company]) },
     { issue: 'No contacts associated', rows: NO_CONTACT.map((a) => [a.name, a.domain]) },
-    { issue: 'No usable employee count; counted as 1–10 by the segment stamp', rows: pick(ACCOUNTS, 13).map((a) => [a.name, a.domain]) },
-    { issue: 'Contact’s job title is a placeholder such as null or other', rows: pick(CONTACTS, 41).map((c) => [c.name, c.company]) },
+    { issue: 'No usable employee count, so it is counted as 1–10', rows: pick(ACCOUNTS, 13).map((a) => [a.name, a.domain]) },
+    { issue: 'Contact’s job title is a placeholder, such as “null” or “other”', rows: pick(CONTACTS, 41).map((c) => [c.name, c.company]) },
     { issue: 'No HubSpot owner', rows: pick(ACCOUNTS, 47).map((a) => [a.name, a.domain]) },
-    { issue: 'No usable industry value on any source property', rows: pick(ACCOUNTS, 89).map((a) => [a.name, a.domain]) },
+    { issue: 'No usable industry in any of the sources', rows: pick(ACCOUNTS, 89).map((a) => [a.name, a.domain]) },
     { issue: 'No domain', rows: pick(ACCOUNTS, 500).map((a) => [a.name, '']) },
-    { issue: 'Domain is a consumer mailbox, so it cannot be matched on', rows: pick(ACCOUNTS, 700).map((a) => [a.name, a.domain]) },
+    { issue: 'Domain is a personal email provider, so it cannot be matched to a company', rows: pick(ACCOUNTS, 700).map((a) => [a.name, a.domain]) },
   ];
 }
 
@@ -30,18 +30,18 @@ function quality() {
 // engaged is the sequences each rep's sender is in. SAMPLE DATA.
 const mailbox = (i) => `gtmlead${i + 1}@example.com`;
 const FOLLOW_UP = 'Showing Intent Follow-up';
-const WENT_QUIET = 'Went Quiet Re-engagement';
+const WENT_QUIET = 'Went Quiet Reengagement';
 const FIRST_TOUCH = 'First Touch';
 const SENDERS = {
   linkedin: {
     title: 'LinkedIn/HeyReach Sender',
-    desc: 'Which LinkedIn account sends for each rep through HeyReach, and the sequences it is in.',
+    desc: 'Which LinkedIn account sends for each rep through HeyReach and the sequences it is in.',
     options: REPS.map((name, i) => ({ name, off: i === 1 })),
     engaged: [[FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP, WENT_QUIET, FIRST_TOUCH], [FIRST_TOUCH]],
   },
   email: {
     title: 'Email/HubSpot Sender',
-    desc: 'Which mailbox sends for each rep through HubSpot, and the sequences it is in.',
+    desc: 'Which mailbox sends for each rep through HubSpot and the sequences it is in.',
     options: REPS.map((_, i) => ({ name: mailbox(i) })),
     engaged: [[FIRST_TOUCH], [FOLLOW_UP, WENT_QUIET], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH]],
   },
@@ -84,7 +84,7 @@ const CONNECTORS = [
 function connectorSection() {
   return `
     <h2 class="h2 q-h">Connectors</h2>
-    <p class="section-desc">The software Finch uses. This is a prototype, so connecting one here only changes what this page shows.</p>
+    <p class="section-desc">This is the software that Finch uses. Since this is a prototype, connecting one here only changes what you see on this page.</p>
     <ul class="ad-connectors">${CONNECTORS.map(({ name, use }) => {
       const on = Boolean(ui.connected[name]);
       return `<li><div><b>${name}</b><span>${use}</span></div>

@@ -57,31 +57,36 @@ export function companies() {
 
 const { practiceGroup, caseType, department, court, month } = CASE_FIELDS;
 
+// The fields, listed under the same kind of headings as the pivot table in Revenue Operations.
+const KIND = 'Kind of case';
+const PROGRESS = 'Progress';
+const WHERE = 'Who and where';
+
 export const salesPivot = createPivot({
   storeKey: 'finch-revops-sales-pivot',
   records: companies,
   dimensions: {
-    practiceGroup,
-    caseType,
-    stage: { label: 'Stage', order: [...STAGES].sort((a, b) => STAGE_RANK[a] - STAGE_RANK[b]) },
-    department,
-    court,
-    state: { label: 'State', order: [...new Set(companies().map((c) => c.state))].sort() },
-    source: { label: 'Lead source', order: LEAD_SOURCES },
-    month: { ...month, label: 'Month, buying signal' },
+    practiceGroup: { ...practiceGroup, section: KIND },
+    caseType: { ...caseType, section: KIND, within: true }, // each case type belongs to one practice group
+    stage: { section: PROGRESS, label: 'Stage', order: [...STAGES].sort((a, b) => STAGE_RANK[a] - STAGE_RANK[b]) },
+    source: { section: PROGRESS, label: 'Lead source', order: LEAD_SOURCES },
+    month: { ...month, section: PROGRESS, label: 'Month of buying signal' },
+    state: { section: WHERE, label: 'State', order: [...new Set(companies().map((c) => c.state))].sort() },
+    court: { ...court, section: WHERE },
+    department: { ...department, section: WHERE },
   },
   measures: {
-    companies: { label: 'Number of companies', format: 'count', aggs: ['count'], plain: true },
-    employees: { label: 'Number of employees', format: 'number', aggs: ['sum', 'average', 'min', 'max'] },
-    revenue: { label: 'Estimated revenue', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
+    companies: { section: 'Companies', label: 'Number of companies', format: 'count', aggs: ['count'], plain: true },
+    employees: { section: 'Companies', label: 'Number of employees', format: 'number', aggs: ['sum', 'average', 'min', 'max'] },
+    revenue: { section: 'Money', label: 'Estimated revenue', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
   },
   start: { filterFields: ['state', 'source'], rows: ['practiceGroup'], cols: ['stage'], value: { measure: 'companies', agg: 'count' } },
   title: 'Analysis Table',
   fieldsTitle: 'Analysis Table fields',
   totalsChoice: false,
   noun: 'companies',
-  intro: 'Slice companies by practice group, case type, stage, department, court, state, lead source and month of buying signal',
-  note: 'Sample data. Estimated revenue is each company’s own revenue for a year.',
+  intro: 'Slice companies by the kind of case they handle, how far along they are, and who and where they are',
+  note: 'Sample data. Estimated revenue is each company’s own revenue for one year.',
   linkedExample: 'case type and practice group',
   linked: new Set(['caseType|practiceGroup', 'practiceGroup|department', 'caseType|department', 'practiceGroup|court', 'caseType|court']),
 });

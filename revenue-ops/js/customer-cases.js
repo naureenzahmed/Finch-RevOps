@@ -15,18 +15,18 @@ const STAGES = [['Treating', 5], ['Records and bills', 3], ['Demand sent', 4], [
 
 // Type of case, how common it is, a typical value, and what happened.
 const TYPES = [
-  ['Car accident', 12, 220, ['Rear-ended at a red light; neck and back injuries.', 'Hit by a driver who ran a stop sign; broken collarbone.', 'Multi-car pileup on a highway; herniated disc and lost wages.']],
-  ['Truck accident', 5, 1500, ['Pickup struck by an 18-wheeler that changed lanes; spinal injury.', 'Delivery truck lost its brakes on a hill; several fractures.', 'Semi-truck jackknifed in the rain; traumatic brain injury.']],
-  ['Motorcycle accident', 5, 620, ['Rider hit by a car turning left; shoulder reconstruction.', 'Rider forced off the road by a merging car; broken leg.']],
-  ['Pedestrian accident', 5, 540, ['Struck in a marked crosswalk by a turning van; broken hip.', 'Hit while crossing at night; concussion and knee surgery.']],
-  ['Rideshare accident', 5, 260, ['Passenger hurt when the rideshare driver ran a light; whiplash.', 'Rideshare car hit from the side; fractured ribs.']],
-  ['Slip and fall', 8, 170, ['Fell on an unmarked wet floor in a grocery store; fractured wrist.', 'Tripped on a broken stair in an apartment building; torn ligament.']],
-  ['Construction accident', 4, 1250, ['Fell from scaffolding with no guardrail; two spinal surgeries.', 'Struck by a falling beam on a job site; crushed foot.']],
-  ['Medical malpractice', 3, 1700, ['Infection missed after surgery; long hospital stay.', 'Delayed diagnosis of a stroke; permanent loss of movement.']],
-  ['Defective product', 3, 780, ['Battery caught fire while charging; second-degree burns.', 'Power tool guard failed; partial loss of a finger.']],
-  ['Dog bite', 4, 95, ['Bitten by a neighbor’s dog; scarring on the arm.', 'Attacked by an unleashed dog in a park; nerve damage in the hand.']],
-  ['Nursing home neglect', 2, 690, ['Resident developed severe bedsores; hospital care needed.', 'Resident fell after staff missed safety checks; broken hip.']],
-  ['Wrongful death', 2, 2900, ['Fatal crash caused by a speeding driver; claim brought by the family.', 'Fatal fall at a work site; claim brought by the family.']],
+  ['Car accident', 12, 220, ['Rear-ended at a red light. Neck and back injuries.', 'Hit by a driver who ran a stop sign. Broken collarbone.', 'Multi-car pileup on a highway. Herniated disc and lost wages.']],
+  ['Truck accident', 5, 1500, ['Pickup struck by an 18-wheeler that changed lanes. Spinal injury.', 'Delivery truck lost its brakes on a hill. Several fractures.', 'Semi-truck jackknifed in the rain. Traumatic brain injury.']],
+  ['Motorcycle accident', 5, 620, ['Rider hit by a car turning left. Shoulder reconstruction.', 'Rider forced off the road by a merging car. Broken leg.']],
+  ['Pedestrian accident', 5, 540, ['Struck in a marked crosswalk by a turning van. Broken hip.', 'Hit while crossing at night. Concussion and knee surgery.']],
+  ['Rideshare accident', 5, 260, ['Passenger hurt when the rideshare driver ran a light. Whiplash.', 'Rideshare car hit from the side. Fractured ribs.']],
+  ['Slip and fall', 8, 170, ['Fell on an unmarked wet floor in a grocery store. Fractured wrist.', 'Tripped on a broken stair in an apartment building. Torn ligament.']],
+  ['Construction accident', 4, 1250, ['Fell from scaffolding with no guardrail. Two spinal surgeries.', 'Struck by a falling beam on a job site. Crushed foot.']],
+  ['Medical malpractice', 3, 1700, ['Infection missed after surgery. Long hospital stay.', 'Delayed diagnosis of a stroke. Permanent loss of movement.']],
+  ['Defective product', 3, 780, ['Battery caught fire while charging. Second-degree burns.', 'Power tool guard failed. Partial loss of a finger.']],
+  ['Dog bite', 4, 95, ['Bitten by a neighbor’s dog. Scarring on the arm.', 'Attacked by an unleashed dog in a park. Nerve damage in the hand.']],
+  ['Nursing home neglect', 2, 690, ['Resident developed severe bedsores. Hospital care needed.', 'Resident fell after staff missed safety checks. Broken hip.']],
+  ['Wrongful death', 2, 2900, ['Fatal crash caused by a speeding driver. Claim brought by the family.', 'Fatal fall at a work site. Claim brought by the family.']],
 ];
 
 const made = new Map();

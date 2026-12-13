@@ -98,8 +98,8 @@ function cardHtml(c) {
           </p>
         </div>
         <div class="co-users">
-          <div><span class="s-val">${c.employeesEst != null ? '~' + c.employeesEst : '—'}</span><span class="s-label">Est. employees</span></div>
-          <div><span class="s-val">${pv != null ? money(pv) : '—'}</span><span class="s-label">Potential / year</span></div>
+          <div><span class="s-val">${c.employeesEst != null ? '~' + c.employeesEst : 'N/A'}</span><span class="s-label">Est. employees</span></div>
+          <div><span class="s-val">${pv != null ? money(pv) : 'N/A'}</span><span class="s-label">Potential / year</span></div>
           <div><span class="s-val">${c.currentUsers}<span class="s-plus">+${c.incoming.length}</span></span><span class="s-label">Users + incoming</span></div>
         </div>
       </header>

@@ -431,16 +431,16 @@ export const potentialValue = (c) => (c.employeesEst ? c.employeesEst * SAAS_PER
 
 export const DEAL_SIZES = [
   { id: 'lt50', label: 'Under $50k a year', test: (v) => v != null && v < 50000 },
-  { id: '50-150', label: '$50k – $150k a year', test: (v) => v != null && v >= 50000 && v < 150000 },
-  { id: '150-300', label: '$150k – $300k a year', test: (v) => v != null && v >= 150000 && v < 300000 },
+  { id: '50-150', label: '$50k to $150k a year', test: (v) => v != null && v >= 50000 && v < 150000 },
+  { id: '150-300', label: '$150k to $300k a year', test: (v) => v != null && v >= 150000 && v < 300000 },
   { id: 'gte300', label: '$300k a year and up', test: (v) => v != null && v >= 300000 },
   { id: 'unknown', label: 'Headcount not published', test: (v) => v == null },
 ];
 
 export const EMPLOYEE_BANDS = [
-  { id: '1-10', label: '1 – 10', test: (v) => v != null && v <= 10 },
-  { id: '11-50', label: '11 – 50', test: (v) => v != null && v > 10 && v <= 50 },
-  { id: '51-200', label: '51 – 200', test: (v) => v != null && v > 50 && v <= 200 },
+  { id: '1-10', label: '1 to 10', test: (v) => v != null && v <= 10 },
+  { id: '11-50', label: '11 to 50', test: (v) => v != null && v > 10 && v <= 50 },
+  { id: '51-200', label: '51 to 200', test: (v) => v != null && v > 50 && v <= 200 },
   { id: '201+', label: '201+', test: (v) => v != null && v > 200 },
   { id: 'unknown', label: 'Not published', test: (v) => v == null },
 ];

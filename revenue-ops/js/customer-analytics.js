@@ -65,7 +65,7 @@ export const EXAMPLES = [
   'How many cases are in each stage?',
 ];
 
-const HELP = 'Try comparing expected or current revenue, current or all users, usage, number of cases, case value or years as a customer with each other, or with champion type, case type or case stage.';
+const HELP = 'Try comparing expected or current revenue, current or all users, usage, number of cases, case value, or years as a customer with each other, or with champion type, case type, or case stage.';
 const sorry = (why) => ({ html: `<p>${why} ${HELP}</p>` });
 
 function understand(text) {
@@ -134,7 +134,7 @@ export function answer(text) {
     const totalled = group.cases && key === 'expected';
     return result({
       title: `${counting ? `Number of ${unit.toLowerCase()}` : totalled ? 'Expected revenue from cases' : group.cases ? metric.name : `Average ${metric.name[0].toLowerCase()}${metric.name.slice(1)}`} by ${group.name}`,
-      text: high(rows, (r) => show(r.value)) + (!group.cases && !counting ? ' Each group has only a few customers, so read this with care.' : ''),
+      text: high(rows, (r) => show(r.value)) + (!group.cases && !counting ? ' Each group has only a few customers, so keep that in mind.' : ''),
       first: group.name[0].toUpperCase() + group.name.slice(1),
       second: counting ? unit : totalled ? 'Total' : 'Average',
       third: counting ? '' : unit,
@@ -152,7 +152,7 @@ export function answer(text) {
   const meaning = Math.abs(r) < 0.3 ? '' : r > 0 ? ' When one is higher, the other tends to be higher too.' : ' When one is higher, the other tends to be lower.';
   return result({
     title: `${a.name} and ${b.name.toLowerCase()}`,
-    text: `${link} between the two (correlation ${r.toFixed(2).replace('-', '−')}).${meaning} This is only ${CUSTOMERS.length} customers, so read it with care.`,
+    text: `${link} between the two (correlation ${r.toFixed(2).replace('-', '−')}).${meaning} This is only based on ${CUSTOMERS.length} customers, so keep that in mind.`,
     first: 'Customer', second: a.name, third: b.name, rows, show: a.show, from: all,
   });
 }

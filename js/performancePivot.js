@@ -198,8 +198,8 @@ export function createPerformancePivot(booked) {
     fieldsTitle: 'Analysis Table fields',
     totalsChoice: false,
     noun: 'accounts',
-    intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status and GTM lead',
-    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones somebody picked up. MQL is a marketing qualified lead and SQL a sales qualified lead. Status is where each account is now, the same as on Accounts, so it does not change with the time period. Expected revenue is a year at $200 per user per month, with everyone at the company as a user, times the chance of a sale: ' + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
+    intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and GTM lead',
+    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year at $200 per user per month, with everyone at the company as a user, multiplied by the chance of a sale: ' + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });

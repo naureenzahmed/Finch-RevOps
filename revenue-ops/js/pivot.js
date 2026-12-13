@@ -147,7 +147,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
         <div class="pv-corr-head">
           <div>
             <h3 id="pv-corr-title">Correlation between fields</h3>
-            <p class="pv-hint">How strongly each pair of fields goes together across the ${n.toLocaleString('en-US')} ${noun} in view (Cramér's V: 0 = unrelated, 1 = one tells you the other). Filters apply. Click a pair to open it in the table above.</p>
+            <p class="pv-hint">How strongly each pair of fields goes together across the ${n.toLocaleString('en-US')} ${noun} in view (on a scale where 0 means unrelated and 1 means one tells you the other). Filters apply. Click a pair to open it in the table above.</p>
           </div>
           <div class="pv-legend" aria-hidden="true"><span>0</span><i class="pv-legend-v"></i><span>1</span></div>
         </div>
@@ -174,7 +174,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
             </table>
           </div>
         </div>
-        <p class="pv-hint">Numbers in the map are V × 100. Squares with a dashed border are linked by definition.</p>
+        <p class="pv-hint">The numbers in the map are the correlations multiplied by 100. Squares with a dashed border are linked by definition.</p>
       </section>`;
   }
 
@@ -684,9 +684,9 @@ const cases = createPivot({
   measures: MEASURES,
   start: { filterFields: ['stage', 'source'], rows: ['practiceGroup'], cols: ['valueTier'], value: { measure: 'cases', agg: 'count' } },
   noun: 'cases',
-  intro: 'Slice personal injury cases by the kind of case, how strong it is, how far along it is, and who and where it came from, the way you would in Excel',
+  intro: 'Slice personal injury cases by the kind of case, how strong it is, how far along it is, and where it came from and who is handling it, the way you would in Excel',
   note: 'Sample data. These numbers are hypothetical.',
-  topNote: 'Auto-generated based on backend calculations of the correlations between the different groups, and constantly updated with every new case added to our CRM.',
+  topNote: 'This is auto-generated based on backend calculations of the correlations between the different groups, and is constantly updated with every new case added to our CRM.',
   linkedExample: 'case type and practice group, or stage and SOL deadline',
 });
 export const pivotView = cases.view;

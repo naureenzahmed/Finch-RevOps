@@ -134,7 +134,7 @@ export function renderPerformance(el) {
     ${pivot.view()}
     <section class="pf-moves" aria-labelledby="pf-moves">
       <div class="section-head"><h2 id="pf-moves">Accounts by stage</h2></div>
-      <p class="section-desc">How many accounts are at each stage, and how that changed over the period you pick.</p>
+      <p class="section-desc">How many accounts are at each stage and how that has changed over the time period you pick.</p>
       ${period.view()}
       <div class="q-filters">
         <label class="q-filter"><span>Book</span>
@@ -157,7 +157,7 @@ export function renderPerformance(el) {
       <div class="table-wrap" data-bars-table></div>
     </details>
     </section>
-    <p class="mx-foot" style="max-width:900px">Sequences are the same ones the Analysis Table counts. Warm and cold count accounts touched, not touches: an account called, emailed or messaged several times counts once in each bar, and warm means it is above Unaware today rather than on the day it was touched.</p>
+    <p class="mx-foot" style="max-width:900px">These are the same sequences that are counted in the Analysis Table. Warm and cold show the number of accounts we reached out to, so an account that was called, emailed, or messaged several times only counts once in each bar. Warm means the account is above Unaware today, not on the day we reached out.</p>
 
     <h2 class="h2 q-h">Who we are meeting, by influence</h2>
     <div class="pf-card pf-bars">
@@ -166,10 +166,10 @@ export function renderPerformance(el) {
       <p class="mx-foot">Click a band to download the people in it.</p>
       <p class="mx-foot">${MONTHS[MONTHS.length - 1]} is still in progress.</p>
     </div>
-    <p class="mx-foot" style="max-width:900px">The chart counts people, so somebody met three times in a month is one person in it. No seat covers people the classifier placed outside the committee and people it has not looked at yet. More than half the people we meet are outside the committee model, which is worth knowing before reading the three seats as the whole picture.</p>
+    <p class="mx-foot" style="max-width:900px">This chart counts people, so someone we met three times in a month only counts once. No seat means the person is not part of the Buying Committee or has not been reviewed yet. More than half of the people we meet have no seat, so the three roles do not show the full picture.</p>
 
     <h2 class="h2 q-h">Discovery meetings booked, and what earned them</h2>
-    <p class="section-desc">Pick what earned the meeting. The number on each one is its meetings booked in 2026.</p>
+    <p class="section-desc">Pick what earned the meeting. The number on each one is how many meetings it booked in 2026.</p>
     <div class="pf-sources" role="group" aria-label="What earned the meeting" data-sources></div>
     <div class="pf-card pf-bars">
       <div class="pf-name" data-disc-title></div>
@@ -178,7 +178,7 @@ export function renderPerformance(el) {
       <p class="mx-foot">${MONTHS[MONTHS.length - 1]} is still in progress.</p>
     </div>
     <div class="pf-grid three" data-disc-stats></div>
-    <p class="mx-foot" style="max-width:900px">Deals by the date they entered the discovery meeting booked stage, rather than calendar entries: implementation calls and reviews with signed clients are meetings but not discoveries. Signal-led means this app had already scored the account above Unaware when the deal reached that stage. Cold means it had not. The rest cannot be judged either way, because no run had reached that account yet. The stage is this app's own score, not HubSpot's lifecycle field.</p>
+    <p class="mx-foot" style="max-width:900px">These are deals by the date their discovery meeting was booked, so implementation calls and reviews with signed clients are not included. Signal-led means the account was already above Unaware when the meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot.</p>
   `;
 
   pivot.bind(el);
@@ -343,7 +343,7 @@ function drawDiscovery(el) {
   const judged = last30[0] + last30[1];
   el.querySelector('[data-disc-stats]').innerHTML = `
     <div class="stat"><span>SIGNAL-LED</span><b>${last30[0]}</b><small>${judged ? `${Math.round((last30[0] / judged) * 100)}% of the ${judged} that could be judged` : 'none that could be judged'}</small></div>
-    <div class="stat"><span>COLD</span><b>${last30[1]}</b><small>no stage on the account when it was booked</small></div>
+    <div class="stat"><span>COLD</span><b>${last30[1]}</b><small>the account had no stage when it was booked</small></div>
     <div class="stat"><span>BOOKED IN THE LAST 30 DAYS</span><b>${last30[0] + last30[1] + last30[2]}</b><small>${last30[2]} with no stage to judge them by</small></div>`;
 }
 

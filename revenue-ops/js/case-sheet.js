@@ -9,8 +9,10 @@ import { downloadCsv } from '../../js/shared.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (v) => (v == null ? '' : `$${Math.round(v).toLocaleString('en-US')}`);
-const short = (v) => (v == null ? '–' : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}k` : `$${Math.round(v)}`);
-const num = (v, d = 0) => (v == null || Number.isNaN(v) ? '–' : v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }));
+const short = (v) => (v == null ? 'N/A' : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}k` : `$${Math.round(v)}`);
+// The closest deadline can already have passed.
+const closestText = (d) => (d < 0 ? ` · the most overdue deadline passed ${num(-d)} day${d === -1 ? '' : 's'} ago` : ` · closest deadline in ${num(d)} day${d === 1 ? '' : 's'}`);
+const num = (v, d = 0) => (v == null || Number.isNaN(v) ? 'N/A' : v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }));
 const avg = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 const dateFmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -61,9 +63,9 @@ const METRICS = [
         <div class="${u30.length ? 'sol-30' : ''}"><p class="mt-big">${u30.length}</p><p class="mt-sub">Under 30 days</p></div>
         <div class="${u90.length ? 'sol-90' : ''}"><p class="mt-big">${u90.length}</p><p class="mt-sub">Under 90 days</p></div>
       </div>
-      <p class="mt-sub">Open files not yet settled · ${open.length} in view${open.length ? ` · closest deadline in ${num(Math.min(...open.map((c) => c.solDays)))} days` : ''}</p>
+      <p class="mt-sub">Open files not yet settled · ${open.length} in view${open.length ? closestText(Math.min(...open.map((c) => c.solDays))) : ''}</p>
       ${list.length ? `<p class="mt-sub mt-sublabel">Under 90 days or past due, by case manager</p><ul class="mt-bars">${list.map(([m, n]) => `<li><span>${esc(m)}</span><span class="mt-bar"><i class="hot" style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join('')}</ul>` : ''}
-      <p class="mt-sub">Simplified sample rules by state and claim. Real deadlines have exceptions (minors, discovery rule, tolling) and need an attorney's check.</p>`;
+      <p class="mt-sub">Simplified sample rules by state and claim. Real deadlines have exceptions (minors, discovery rule, tolling) and need to be checked by an attorney.</p>`;
   }],
   ['caseload', 'Cases per case manager', (recs) => {
     const open = recs.filter(isOpenPreLit);
@@ -87,7 +89,7 @@ const METRICS = [
   ['settleTier', 'Average settlement by tier', (recs) => {
     const rows = DIMENSIONS.valueTier.order.map((t) => {
       const list = recs.filter((c) => c.valueTier === t && c.settlement != null).map((c) => c.settlement);
-      return [esc(t), list.length ? short(avg(list)) : '–', `${list.length}`];
+      return [esc(t), list.length ? short(avg(list)) : 'N/A', `${list.length}`];
     });
     return `${rowsHtml([['', '<span class="mt-h">Average</span>', '<span class="mt-h">Settled</span>'], ...rows])}`;
   }],
@@ -95,8 +97,8 @@ const METRICS = [
     const settled = recs.filter((c) => c.settlement != null);
     const ratio = (list) => { const m = list.reduce((a, c) => a + c.medicals, 0); return m ? list.reduce((a, c) => a + c.settlement, 0) / m : null; };
     const overall = ratio(settled);
-    const rows = DIMENSIONS.valueTier.order.map((t) => { const r = ratio(settled.filter((c) => c.valueTier === t)); return [esc(t), r ? `${num(r, 1)}×` : '–']; });
-    return `<p class="mt-big">${overall ? `${num(overall, 1)}×` : '–'}<small> settlement to medical bills</small></p>${rowsHtml(rows, 1)}`;
+    const rows = DIMENSIONS.valueTier.order.map((t) => { const r = ratio(settled.filter((c) => c.valueTier === t)); return [esc(t), r ? `${num(r, 1)}×` : 'N/A']; });
+    return `<p class="mt-big">${overall ? `${num(overall, 1)}×` : 'N/A'}<small> settlement to medical bills</small></p>${rowsHtml(rows, 1)}`;
   }],
   ['comms', 'Client communication', (recs) => {
     const t = avg(recs.map((c) => c.touchpoints));
@@ -107,7 +109,7 @@ const METRICS = [
         <div><p class="mt-big">${num(t, 1)}</p><p class="mt-sub">Touchpoints per case</p></div>
         <div><p class="mt-big">${num(r, 1)}<small> hrs</small></p><p class="mt-sub">Average response time</p></div>
       </div>
-      <p class="mt-sub">${fast == null ? '–' : `${num(fast * 100)}%`} of clients answered within 24 hours</p>`;
+      <p class="mt-sub">${fast == null ? 'N/A' : `${num(fast * 100)}%`} of clients answered within 24 hours</p>`;
   }],
   ['source', 'Fee and cost per case by marketing source', (recs) => {
     const rows = DIMENSIONS.source.order.map((s) => {
@@ -118,7 +120,7 @@ const METRICS = [
       return [esc(s), `${list.length}`, short(fees / list.length), short(cost / list.length)];
     }).filter(Boolean);
     return `${rowsHtml([['', '<span class="mt-h">Cases</span>', '<span class="mt-h">Fee / case</span>', '<span class="mt-h">Cost / case</span>'], ...rows], 3)}
-      <p class="mt-sub">Fee per case counts fees earned so far across every case from that source.</p>`;
+      <p class="mt-sub">Fee per case is based on the fees earned so far across every case from that source.</p>`;
   }],
 ];
 
@@ -222,7 +224,7 @@ function metricsHtml(rows) {
       ${multiSelectHtml('__metrics', 'Show', METRICS.map(([k, t]) => [k, t]), state.metrics.length === METRICS.length ? null : state.metrics, `${state.metrics.length} of ${METRICS.length}`)}
     </div>
     ${chosen.map(([k, title, fn]) => `<section class="mt-card" aria-label="${esc(title)}"><h4>${esc(title)}</h4>${fn(rows)}</section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
-    <p class="mt-foot">Calculated from the cases in the spreadsheet: the period and filters apply. Cases count by the date they were opened, so short periods show few settlements yet.</p>`;
+    <p class="mt-foot">These are calculated from the cases in the spreadsheet, so the period and filters apply here too. Cases are counted by the date they were opened, so shorter periods will only show a few settlements.</p>`;
 }
 
 // ---------- Mount ----------

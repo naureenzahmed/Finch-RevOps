@@ -71,7 +71,7 @@ function saasBox(n) {
       <p class="as-big">${money(perUserMonthly)} <span>per user, per month</span></p>
 
       <div class="as-includes">
-        <span class="as-label">Includes, available in the app</span>
+        <span class="as-label">Includes the following in the app</span>
         <ul>${includes.map((i) => `<li>${i}</li>`).join('')}</ul>
       </div>
 
@@ -109,7 +109,7 @@ export function assumptionsView() {
           <p class="sub">What the revenue numbers are based on</p>
           <p class="hypo">* These numbers are hypothetical.</p>
           <p class="hypo">* All numbers are fake.</p>
-          <p class="hypo">* Current outbound strategy is mass outbound.</p>
+          <p class="hypo">* Our current outbound strategy is mass outbound.</p>
         </div>
       </div>
       <div class="as-list">${ASSUMPTIONS.map((box, i) => box(i + 1)).join('')}</div>

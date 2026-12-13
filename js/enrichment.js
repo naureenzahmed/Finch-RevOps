@@ -15,7 +15,7 @@ const TABS = {
   },
   none: {
     label: 'No contacts at all',
-    desc: 'On the target list with nobody mapped. These cost the most to fill, so they come last.',
+    desc: 'On the target list with nobody mapped. These take the most work to fill, so they come last.',
   },
 };
 const ui = { tab: 'linked', limit: 50, open: { enrichment: false, sequencing: true } };
@@ -53,7 +53,7 @@ export function renderEnrichment(el, { search, toast }) {
   el.innerHTML = `
     <h1>Enrichment and Sequencing</h1>
     ${whyHtml('enrichment')}
-    ${section('enrichment', 'Enrichment', 'Coverage the app knows is missing, cheapest first.')}
+    ${section('enrichment', 'Enrichment', 'The roles we are still missing, with the easiest ones to fill first.')}
     ${section('sequencing', 'Sequencing', '')}`;
   const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
   drawEnrichment(body('enrichment'), { search, toast });
@@ -124,7 +124,7 @@ function table(rows) {
           <td><span class="co"><b>${companyLink(a.name)}</b><span>${a.industry} · ${a.size}</span></span></td>
           <td><span class="role gap">${gap.short} · ${gap.name}</span></td>
           <td><span class="badge ${a.stage} tiny">${a.stage}</span></td>
-          <td class="muted small">${activityText(a) || '—'}</td>
+          <td class="muted small">${activityText(a) || 'None yet'}</td>
           <td>${a.owner}</td>
           <td><button class="btn mini" type="button" data-find="a ${gap.name} at ${a.name}">Find contacts</button></td>
         </tr>`;

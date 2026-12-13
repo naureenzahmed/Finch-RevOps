@@ -1,30 +1,30 @@
 // Case types section on the Activity mapping page: the kinds of personal
 // injury cases lawyers take on.
 
-// SAMPLE DATA (made up) — replace with real figures. `openCases` and
+// SAMPLE DATA (made up): replace with real figures. `openCases` and
 // `avgValue` are hypothetical; `monthsToSettle` is the typical time to a settlement.
 const CASE_TYPES = [
-  { name: 'Car accidents', desc: 'Collisions between passenger vehicles: rear-end, T-bone, head-on and multi-car crashes.',
+  { name: 'Car accidents', desc: 'Collisions between passenger vehicles: rear-end, T-bone, head-on, and multi-car crashes.',
     openCases: 412, avgValue: 85000, monthsToSettle: 9 },
   { name: 'Truck accidents', desc: 'Crashes with semi-trucks and commercial vehicles, often involving the trucking company and its insurer.',
     openCases: 96, avgValue: 640000, monthsToSettle: 12 },
-  { name: 'Motorcycle accidents', desc: 'Riders hit by cars or thrown by road hazards; injuries tend to be severe.',
+  { name: 'Motorcycle accidents', desc: 'Riders hit by cars or thrown by road hazards, with injuries that tend to be severe.',
     openCases: 74, avgValue: 210000, monthsToSettle: 10 },
-  { name: 'Pedestrian and bicycle accidents', desc: 'People on foot or on bikes struck by vehicles in crosswalks, parking lots or bike lanes.',
+  { name: 'Pedestrian and bicycle accidents', desc: 'People on foot or on bikes struck by vehicles in crosswalks, parking lots, or bike lanes.',
     openCases: 88, avgValue: 190000, monthsToSettle: 10 },
-  { name: 'Slip and fall / premises liability', desc: 'Injuries on someone else’s property from wet floors, broken stairs, poor lighting or no security.',
+  { name: 'Slip and fall / premises liability', desc: 'Injuries on someone else’s property from wet floors, broken stairs, poor lighting, or no security.',
     openCases: 231, avgValue: 60000, monthsToSettle: 11 },
-  { name: 'Medical malpractice', desc: 'Harm from a doctor, nurse or hospital: misdiagnosis, surgical errors, birth injuries, wrong medication.',
+  { name: 'Medical malpractice', desc: 'Harm from a doctor, nurse, or hospital, such as misdiagnosis, surgical errors, birth injuries, or the wrong medication.',
     openCases: 58, avgValue: 480000, monthsToSettle: 16 },
-  { name: 'Product liability', desc: 'Injuries from defective products such as medical devices, vehicles, appliances or recalled drugs.',
+  { name: 'Product liability', desc: 'Injuries from defective products such as medical devices, vehicles, appliances, or recalled drugs.',
     openCases: 67, avgValue: 350000, monthsToSettle: 14 },
-  { name: 'Workplace and construction injuries', desc: 'Falls, equipment accidents and site hazards, with claims against third parties beyond workers’ comp.',
+  { name: 'Workplace and construction injuries', desc: 'Falls, equipment accidents, and site hazards, with claims against third parties beyond workers’ comp.',
     openCases: 102, avgValue: 270000, monthsToSettle: 12 },
   { name: 'Wrongful death', desc: 'Claims brought by families when negligence causes a death, from crashes to medical errors.',
     openCases: 39, avgValue: 920000, monthsToSettle: 13 },
   { name: 'Dog bites and animal attacks', desc: 'Bites and attacks, usually paid through the owner’s homeowner or renter insurance.',
     openCases: 64, avgValue: 45000, monthsToSettle: 6 },
-  { name: 'Nursing home abuse and neglect', desc: 'Bedsores, falls, malnutrition or abuse of residents in care facilities.',
+  { name: 'Nursing home abuse and neglect', desc: 'Bedsores, falls, malnutrition, or abuse of residents in care facilities.',
     openCases: 31, avgValue: 300000, monthsToSettle: 14 },
   { name: 'Rideshare accidents', desc: 'Crashes involving Uber or Lyft drivers, with layered insurance depending on the trip status.',
     openCases: 53, avgValue: 120000, monthsToSettle: 10 },
@@ -82,7 +82,7 @@ function marketHtml(t) {
   if (!m) return `
       <div class="ct-market">
         <h4>Compared with the market</h4>
-        <p class="ct-from">No market estimate. Uber and Lyft don’t publish how many people are hurt, and no public agency counts them.</p>
+        <p class="ct-from">There is no market estimate for this one. Uber and Lyft don’t publish how many people are hurt, and no public agency counts them.</p>
       </div>`;
   const g = gapOf(t);
   const under = g.points < 0;
@@ -104,7 +104,7 @@ function marketHtml(t) {
 function summaryHtml() {
   const list = COMPARED.map((t) => ({ t, ...gapOf(t) })).sort((a, b) => a.points - b.points);
   const low = list[0], high = list[list.length - 1];
-  return `<p class="ct-sum">Biggest gap: <b>${esc(low.t.name)}</b> are ${pct(low.market)} of the market but ${pct(low.ours)} of our cases. We are most ahead of the market in <b>${esc(high.t.name.toLowerCase())}</b>, at ${pct(high.ours)} of our cases against ${pct(high.market)} of the market.</p>`;
+  return `<p class="ct-sum">Our biggest gap is in <b>${esc(low.t.name.toLowerCase())}</b>, at ${pct(low.market)} of the market but only ${pct(low.ours)} of our cases. We are the most ahead of the market in <b>${esc(high.t.name.toLowerCase())}</b>, at ${pct(high.ours)} of our cases compared to ${pct(high.market)} of the market.</p>`;
 }
 
 function boxHtml(t) {
@@ -134,11 +134,11 @@ export function caseTypesView() {
       <div class="card-head">
         <div>
           <h2>Case types</h2>
-          <p class="sub">Our personal injury cases next to what is happening in the US market, highest total value first</p>
+          <p class="sub">Our personal injury cases compared to what is happening in the US market, with the highest total value first</p>
         </div>
       </div>
       ${summaryHtml()}
       <div class="ind-grid">${list.map(boxHtml).join('')}</div>
-      <p class="note">Our case numbers are sample data and are hypothetical. Market estimates start from published US counts, linked in each box. The share of people who bring a claim is our own assumption, so use the gaps as a guide, not exact figures. Some counts overlap, such as people hurt in cars hit by trucks.</p>
+      <p class="note">Our case numbers are sample data and are hypothetical. The market estimates are based on published US numbers, which are linked in each box. The share of people who bring a claim is our own assumption, so please use the gaps as a guide and not as exact numbers. Some of the counts overlap, such as people in cars that were hit by trucks.</p>
     </section>`;
 }

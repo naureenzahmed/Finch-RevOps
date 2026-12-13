@@ -37,7 +37,7 @@ const EXAMPLES = [
   'How many accounts are in each stage?',
 ];
 
-const HELP = 'Try comparing points, replies, activity, engaged accounts, accounts that moved up, lost deals or Buying Committee coverage with industry, company size or stage.';
+const HELP = 'Try comparing points, replies, activity, engaged accounts, accounts that moved up, lost deals, or Buying Committee coverage with industry, company size, or stage.';
 
 function understand(text) {
   const t = text.toLowerCase();
@@ -89,7 +89,7 @@ export function answer(text, accounts, from) {
       parts.push(`${Math.abs(r) < 0.1 ? 'There is no clear link' : `There is a ${strength(r)} ${r > 0 ? 'positive' : 'negative'} link`} between the two (correlation ${r.toFixed(2).replace('-', '−')}).`);
     }
   }
-  if (!metric.count && [top, low].some((r) => r.n < 10) && top.value !== low.value) parts.push('Some groups have fewer than 10 accounts, so read those with care.');
+  if (!metric.count && [top, low].some((r) => r.n < 10) && top.value !== low.value) parts.push('Some groups have fewer than 10 accounts, so keep that in mind when reading those.');
 
   return {
     html: `

@@ -43,8 +43,8 @@ function heat(pct) {
 
 function rateCell(list, el) {
   const t = tally(list, el);
-  if (list.length < SMALL) return `<td class="r">${t.answered ? `${t.yes}/${t.answered}` : '—'}</td>`;
-  return `<td class="r" style="background:${heat(t.pct)}">${t.pct == null ? '—' : `${t.pct}%`}</td>`;
+  if (list.length < SMALL) return `<td class="r">${t.answered ? `${t.yes}/${t.answered}` : 'N/A'}</td>`;
+  return `<td class="r" style="background:${heat(t.pct)}">${t.pct == null ? 'N/A' : `${t.pct}%`}</td>`;
 }
 
 // A section of Activity Mapping, so its headings start at h2.
@@ -79,7 +79,7 @@ export function renderQualification(el, { search }) {
         const total = t.yes + t.no + t.unclear || 1;
         return `<div class="stat">
           <span>${t.el}</span>
-          <b>${t.pct == null ? '—' : `${t.pct}%`}</b>
+          <b>${t.pct == null ? 'N/A' : `${t.pct}%`}</b>
           <div class="q-bar" role="img" aria-label="${t.yes} established, ${t.no} not established, ${t.unclear} written but not an answer">
             <i class="yes" style="width:${(t.yes / total) * 100}%"></i><i class="no" style="width:${(t.no / total) * 100}%"></i><i class="unclear" style="width:${(t.unclear / total) * 100}%"></i>
           </div>
@@ -90,11 +90,11 @@ export function renderQualification(el, { search }) {
     </div>
     <div class="q-legend">
       <span><i class="yes"></i>established</span><span><i class="no"></i>not established</span><span><i class="unclear"></i>written, but not an answer</span>
-      <span>Percentages are of the deals that answered either way.</span>
+      <span>Percentages only include the deals with a yes or no answer.</span>
     </div>
 
     <h3 class="h2 q-h">By rep</h3>
-    <p class="section-desc" style="max-width:860px">An element is counted only when its line opens with a yes or a no. The last column counts deals where it does not, which leaves them out of every rate above. A rep with a number there has written the qualification, not skipped it.</p>
+    <p class="section-desc" style="max-width:860px">We only count an answer when it starts with a yes or a no. The last column shows the deals where it doesn’t, so those are left out of the rates. If a rep has a number there, they did write the qualification, but it still needs a clear yes or no.</p>
     <div class="table-wrap">
       <table class="data q-table">
         <thead><tr><th>Rep</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}<th class="r">Needs a verdict</th></tr></thead>
@@ -116,7 +116,7 @@ export function renderQualification(el, { search }) {
         </tbody>
       </table>
     </div>
-    <p class="mx-foot">Fewer than ${SMALL} deals shows the count instead of a percentage.</p>
+    <p class="mx-foot">Fewer than ${SMALL} deals show the count instead of a percentage.</p>
   `;
 
   el.querySelectorAll('[data-f]').forEach((s) => s.addEventListener('change', () => { ui[s.dataset.f] = s.value; renderQualification(el, { search }); }));

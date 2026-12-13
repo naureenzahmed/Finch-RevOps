@@ -8,7 +8,7 @@ import { casesOf } from './customer-cases.js';
 import { thisYear } from './forecasting.js';
 import { companyLink, TOP_CASES } from '../../js/companyPanel.js';
 
-// SAMPLE DATA (made up companies and people) — replace with real figures.
+// SAMPLE DATA (made up companies and people): replace with real figures.
 // Emails use the reserved .example domain and phones the 555-01xx fiction
 // range, so nothing here reaches a real person. `linkedin` (profile URL) and
 // `slack` ({ team, user } IDs) can be added per champion for direct links.
@@ -168,13 +168,13 @@ export function customersView() {
       <div class="card-head">
         <div>
           <h2>Customers</h2>
-          <p class="sub">Users, revenue and champion for each customer company. Current revenue is this year so far and expected revenue is the full-year forecast, so both totals match the graph above.</p>
+          <p class="sub">The users, revenue, and champion for each customer. Current revenue is this year so far, and expected revenue is the full-year forecast, so both totals match the graph above.</p>
         </div>
         <button type="button" class="btn btn-small" data-clear-all ${COLUMNS.some(isOn) ? '' : 'hidden'}>Clear all filters</button>
       </div>
       <div class="table-scroll">${tableHtml()}</div>
       <div class="cf-menu" role="dialog" hidden></div>
-      <p class="note">Sample data. Click a column heading to sort, the funnel beside it to filter, the top cases to see what they are, current users to see who they are, expected revenue to see where it comes from, or a champion to contact them.</p>
+      <p class="note">Sample data. Click a column heading to sort, or the funnel beside it to filter. You can also click the top cases, current users, or expected revenue to see what is behind them, or a champion to contact them.</p>
     </section>`;
 }
 

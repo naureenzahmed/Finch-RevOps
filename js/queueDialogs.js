@@ -59,7 +59,7 @@ function campaignsFor(a, p, channel) {
   const slot = slotById(p.slotId);
   const situation = {
     intent: { name: 'Showing Intent Follow-up', why: 'They have shown intent recently' },
-    quiet: { name: 'Went Quiet Re-engagement', why: 'They showed intent before and have gone quiet' },
+    quiet: { name: 'Went Quiet Reengagement', why: 'They showed intent before and have gone quiet' },
     cold: { name: 'First Touch', why: 'Nobody has worked this account yet' },
   }[a.kind];
   const suffix = channel === 'email' ? 'Automated Sequence' : `- ${a.owner}`;
@@ -107,7 +107,7 @@ const runCampaigns = (rep, channel) => {
   const suffix = channel === 'email' ? 'Automated Sequence' : `- ${rep.name}`;
   return [
     { name: `Showing Intent Follow-up ${suffix}`, why: 'For accounts that have shown intent recently' },
-    { name: `Went Quiet Re-engagement ${suffix}`, why: 'For accounts that showed intent before and have gone quiet' },
+    { name: `Went Quiet Reengagement ${suffix}`, why: 'For accounts that showed intent before and have gone quiet' },
     { name: `First Touch ${suffix}`, why: 'For accounts nobody has worked yet' },
   ];
 };
@@ -208,7 +208,7 @@ export function openCall(a, p, onContinue) {
     title: 'Call',
     who: `${p.name}, ${p.title} · ${a.name}`,
     body: `
-      <p class="q-note">You will be cold calling this company. Choose how to call from the following options. When you click Continue, we will pull the call information from your Granola or your Sybill.</p>
+      <p class="q-note">You will be cold calling this company. Choose how to call from the following options. When you click Continue, we will pull the call information from your Granola or Sybill.</p>
       <fieldset class="q-options"><legend class="sr">Call from</legend>
         ${option('from', 'your personal number', 'Your personal number')}
         ${option('from', 'a Nooks online number', 'Nooks online number')}

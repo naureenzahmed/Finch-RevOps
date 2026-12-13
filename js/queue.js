@@ -104,11 +104,11 @@ function card(a, i, mem) {
   const p = leadOf(a);
   const done = mem.done[a.id];
   const right = a.kind === 'quiet'
-    ? `<span class="chip outline">Re-engage${a.wasQualified ? ' · was qualified' : ''}</span>`
+    ? `<span class="chip outline">Reengage${a.wasQualified ? ' · was qualified' : ''}</span>`
     : `<span class="badge ${a.stage}">${a.stage}</span>${pointsButton(a, a.points, 'pts')}`;
 
   const chips = [
-    a.unsequenced ? `<span class="chip amber">${a.unsequenced} of ${a.people.length} mapped people not in a recent sequence</span>` : '',
+    a.unsequenced ? `<span class="chip amber">${a.unsequenced} of ${a.people.length} mapped people are not in a recent sequence</span>` : '',
   ].join('');
 
   return `
@@ -134,16 +134,16 @@ function card(a, i, mem) {
 function body(a) {
   if (a.kind === 'intent') {
     const lines = [];
-    if (a.visits) lines.push(`<li>${a.visits} visit${a.visits > 1 ? 's' : ''} in the last 30 days, the most recent ${isoDate(a.lastVisit)}</li>`);
-    if (a.highIntent) lines.push(`<li>${a.highIntent} high-intent view${a.highIntent > 1 ? 's' : ''} in the window, the most recent ${isoDate(a.lastVisit)}</li>`);
-    const delta = a.delta ? `<p><b>+${a.delta} points</b> in the last 14 days, after <span class="chip teal">${a.deltaTag}</span></p>` : '';
+    if (a.visits) lines.push(`<li>${a.visits} visit${a.visits > 1 ? 's' : ''} in the last 30 days, most recently on ${isoDate(a.lastVisit)}</li>`);
+    if (a.highIntent) lines.push(`<li>${a.highIntent} high-intent view${a.highIntent > 1 ? 's' : ''} in this period, most recently on ${isoDate(a.lastVisit)}</li>`);
+    const delta = a.delta ? `<p><b>+${a.delta} points</b> in the last 14 days after <span class="chip teal">${a.deltaTag}</span></p>` : '';
     return `${delta}${lines.length ? `<ul>${lines.join('')}</ul>` : ''}`;
   }
   if (a.kind === 'quiet') {
     const tags = a.dropTags.map((t) => `<span class="chip amber">${t}</span>`).join(' and ');
     return `
       <p>Was ${a.wasStage}, ${pointsButton(a, a.wasPoints, 'link-btn')}, ${a.wasDaysAgo} days ago</p>
-      <p><b>−${a.drop} points</b> in the last 14 days, gone quiet on ${tags} ${a.wasStage} → ${a.stage}</p>`;
+      <p><b>−${a.drop} points</b> in the last 14 days after going quiet on ${tags}. ${a.wasStage} → ${a.stage}</p>`;
   }
   return a.points
     ? '<p>Some early engagement, but nobody has worked this account yet.</p>'

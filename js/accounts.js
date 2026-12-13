@@ -63,7 +63,7 @@ const accountTable = (accounts, mem, none) => `
                   ${ui.book === 'all' ? `<td>${a.industry}</td><td class="nowrap">${a.size}</td><td class="nowrap">${a.owner}</td>` : ''}
                   <td>${stageHtml(a)}</td>
                   <td>${statusSelect(a, mem)}</td>
-                  <td class="muted">${activityText(a) || '—'}</td>
+                  <td class="muted">${activityText(a) || 'None yet'}</td>
                   <td><span class="co"><b class="n">${p.name}</b><span>${p.title}${p.fallback ? ' <span class="role fallback">Fallback</span>' : ''}</span></span></td>
                   <td>${committeePills(a)}</td>
                   <td>${historyHtml(a)}</td>

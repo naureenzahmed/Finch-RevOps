@@ -4,7 +4,7 @@
 
 import { companyLink } from '../../js/companyPanel.js';
 
-// SAMPLE DATA (made up) — replace with real figures.
+// SAMPLE DATA (made up): replace with real figures.
 // hours: a typical week's committed hours, split by kind of work.
 // weeks: committed hours for each of the next six weeks (WEEKS below).
 const TEAM = [
@@ -178,7 +178,7 @@ export function teamView() {
       <div class="card-head">
         <div>
           <h2>Team at a glance</h2>
-          <p class="sub">Committed hours in a typical week, against each person’s capacity</p>
+          <p class="sub">Committed hours in a typical week compared to each person’s capacity</p>
         </div>
       </div>
       ${kpisHtml()}
@@ -221,7 +221,7 @@ export function teamView() {
       <div class="card-head">
         <div>
           <h2>Who can take the next account</h2>
-          <p class="sub">Ranked by open hours; a fit keeps them at or under 90% while onboarding</p>
+          <p class="sub">Ranked by open hours. A fit keeps them at or under 90% while they are onboarding</p>
         </div>
         <label class="f-field bw-size">
           <span>New account size</span>
