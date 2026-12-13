@@ -3,7 +3,8 @@
 //
 //   dateRangeHtml(range)                     -> markup
 //   bindDateRange(el, { get, set })          -> draws the picker inside el and wires it up;
-//                                               set(range) is called on every change
+//                                               set(range) is called on every change.
+//                                               Returns a function that redraws it
 //
 // range = { preset: '30' | '90' | '180' | '360' | 'ytd' | null, from: Date, to: Date }
 
@@ -217,4 +218,6 @@ export function bindDateRange(el, { get, set }) {
     if (!pop().hidden && !el.querySelector('.dr-fields').contains(e.target)) close(false);
   };
   document.addEventListener('mousedown', outside);
+
+  return () => { el.innerHTML = dateRangeHtml(get()); }; // redraws it after the period is changed elsewhere
 }

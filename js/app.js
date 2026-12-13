@@ -50,7 +50,8 @@ function route() {
   // Two pages moved: Qualification is now part of Activity Mapping, and My Accounts part of Accounts.
   const moved = { qualification: 'matrix', myAccounts: 'accounts' };
   if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'queue') };
-  if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'forecasting' };
+  // Cases Overview is now part of Activity Mapping by Cases.
+  if (page === 'revenue') return { page, view: sub === 'cases' ? 'activity' : REVENUE_PAGES[sub] ? sub : 'forecasting' };
   return { page: 'home' };
 }
 

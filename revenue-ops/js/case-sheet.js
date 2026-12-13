@@ -339,6 +339,8 @@ export function bindCaseSheet(root) {
   const meta = card.querySelector('.sh-meta');
   const sub = card.querySelector('.sh-sub');
 
+  let changed = () => {}; // set by Cases by phase, which marks the phase the spreadsheet is showing
+
   const refresh = (keepLimit = false) => {
     if (!keepLimit) state.limit = PAGE;
     const rows = visible();
@@ -347,6 +349,7 @@ export function bindCaseSheet(root) {
     scroll.innerHTML = sheetHtml(rows);
     panel.innerHTML = metricsHtml(rows);
     timeline.innerHTML = timelineHtml();
+    changed();
   };
   const redrawColumn = (focus) => {
     const body = panel.querySelector('[data-metric="column"] .mt-body');
@@ -355,7 +358,7 @@ export function bindCaseSheet(root) {
   };
   const redrawFilters = () => { filtersEl.innerHTML = filtersHtml(); };
 
-  bindDateRange(card.querySelector('.sh-range'), { get: () => state.range, set: (r) => { state.range = r; refresh(); } });
+  const redrawRange = bindDateRange(card.querySelector('.sh-range'), { get: () => state.range, set: (r) => { state.range = r; refresh(); } });
 
   // ----- Multi-select dropdowns (filters and the metric picker) -----
   const closeAll = (except) => card.querySelectorAll('.ms').forEach((ms) => {
@@ -465,4 +468,18 @@ export function bindCaseSheet(root) {
 
   redrawFilters();
   refresh();
+
+  return {
+    stage: () => (state.filters.stage?.length === 1 ? state.filters.stage[0] : null),
+    onChange: (fn) => { changed = fn; },
+    // Shows every case at one stage, whenever it was opened, or goes back to the last 90 days with null.
+    showStage(stage) {
+      state.filters = stage ? { stage: [stage] } : {};
+      state.range = stage ? { preset: null, from: RECORDS[RECORDS.length - 1].opened, to: presetRange('30').to } : presetRange('90');
+      redrawRange();
+      redrawFilters();
+      refresh();
+      if (stage) card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    },
+  };
 }

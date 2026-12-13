@@ -6,20 +6,16 @@ import { activityView, bindActivity } from './activity.js';
 import { usersView, bindUsers } from './users.js';
 import { whyHtml } from '../../js/why.js';
 import { teamView, bindTeam } from './team.js';
-import { casesView, bindCases } from './cases.js';
 import { siteLogo, pageSwitcher, wireSwitcher } from '../../js/switcher.js';
 import { COMPANIES, STATE_NAMES } from './users-data.js';
-import { SAMPLE_COMPANIES } from './sample-cases-data.js';
 
-// What the company panel shows for a customer, a sample company or an incoming firm.
+// What the company panel shows for a customer or an incoming firm.
 // Incoming firms are real, so the panel never makes up details about them.
 export function lookupCustomer(name) {
   const c = CUSTOMERS.find((x) => x.company === name);
   if (c) return { phone: c.phone, cases: () => casesOf(c) };
   const firm = COMPANIES.find((x) => x.company === name);
-  if (firm) return { real: true, place: STATE_NAMES[firm.state] };
-  const s = SAMPLE_COMPANIES.find((x) => x.company === name);
-  return s && { place: STATE_NAMES[s.state] };
+  return firm && { real: true, place: STATE_NAMES[firm.state] };
 }
 
 // The pages in the side menu, in order. Icon colour comes from --icon in css/site.css.
@@ -35,14 +31,6 @@ export const PAGES = {
   users: {
     label: 'Incoming Users',
     icon: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><path d="M17 7v6M14 10h6"/>',
-  },
-  meetings: {
-    label: 'Meetings and Scheduling',
-    icon: '<rect x="3" y="5" width="16" height="14" rx="2"/><path d="M3 9h16M7 3v4M15 3v4"/>',
-  },
-  cases: {
-    label: 'Cases Overview',
-    icon: '<rect x="3" y="7" width="16" height="12" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h16"/>',
   },
   bandwidth: {
     label: 'Team Bandwidth Management',
@@ -76,16 +64,13 @@ export function renderRevenue(root, page) {
         ${page === 'forecasting' ? forecastingView() + customerAnalyticsView() + customersView()
           : page === 'activity' ? activityView()
           : page === 'users' ? usersView()
-          : page === 'cases' ? casesView()
-          : page === 'bandwidth' ? teamView()
-          : '<div class="empty-view">Not built yet.</div>'}
+          : teamView()}
       </main>
     </div>`;
 
   if (page === 'forecasting') { bindForecasting(root, updateCustomers); bindCustomerAnalytics(root); bindCustomers(root); }
   if (page === 'activity') bindActivity(root);
   if (page === 'users') bindUsers(root);
-  if (page === 'cases') bindCases(root);
   if (page === 'bandwidth') bindTeam(root);
 
   wireSwitcher(root);
