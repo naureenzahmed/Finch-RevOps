@@ -8,7 +8,7 @@ import { renderAdmin } from './admin.js';
 import { birdIcon, siteLogo, pageSwitcher, wireSwitcher } from './switcher.js';
 import { notesHtml, bindNotes } from './notes.js';
 import { whyHtml, ABOUT } from './why.js';
-import { bindToc, openSection } from './toc.js';
+import { bindToc, bindToTop, openSection } from './toc.js';
 import { assumptionsView } from '../revenue-ops/js/assumptions.js';
 import { PAGES as REVENUE_PAGES, renderRevenue, lookupCustomer } from '../revenue-ops/js/app.js';
 import { setCompanyLookup } from './companyPanel.js';
@@ -156,5 +156,6 @@ export function toast(msg) {
 
 window.addEventListener('hashchange', () => { render(); if (!openSection()) window.scrollTo(0, 0); });
 bindToc(document.getElementById('root'));
+bindToTop();
 render();
 openSection();

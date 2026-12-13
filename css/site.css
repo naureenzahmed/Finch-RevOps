@@ -47,6 +47,13 @@ body :is(.lede, .section-desc, .sec-desc, .card-head .sub, .home-card ~ .as-card
   .why { flex-direction: column; }
   .toc { width: auto; border-left: 0; border-top: 1px solid rgba(255,255,255,.35); padding: 16px 0 0; }
 }
+/* ---------- Go to the top, floating at the bottom right of every page ---------- */
+#to-top { position: fixed; right: 28px; bottom: 28px; z-index: 30; display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border: 0; border-radius: 999px; background: #6860f1; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(62,54,238,.28); }
+#to-top:hover { background: var(--icon); }
+#to-top:focus-visible { outline: 2px solid var(--icon); outline-offset: 3px; }
+body :is(.main, .home) { padding-bottom: 110px; } /* so the button never covers the end of a page */
+@media (max-width: 600px) { #to-top { right: 16px; bottom: 20px; } }
+@media print { #to-top { display: none; } }
 
 /* ---------- Notes, in the home page cards ---------- */
 .notes { background: var(--card); border-radius: var(--radius); padding: 18px 22px; margin-top: 24px; }

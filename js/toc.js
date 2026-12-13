@@ -67,3 +67,15 @@ export function bindToc(root) {
     goTo(found);
   });
 }
+
+// The floating "Go to the top" button in index.html, which is on every page.
+export function bindToTop() {
+  document.getElementById('to-top').addEventListener('click', () => {
+    // The address may still name a section, so a refresh would go back down to it.
+    const page = pageHash();
+    if (page && location.hash.startsWith(`${page}-`)) {
+      try { history.replaceState(null, '', page); } catch { /* not allowed in some embedded pages */ }
+    }
+    window.scrollTo(0, 0);
+  });
+}
