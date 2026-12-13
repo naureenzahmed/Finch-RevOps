@@ -68,9 +68,13 @@ export function bindToc(root) {
   });
 }
 
-// The floating "Go to the top" button in index.html, which is on every page.
+// The floating "Go to the top" button in index.html, which is on every page but hidden at the very top.
 export function bindToTop() {
-  document.getElementById('to-top').addEventListener('click', () => {
+  const btn = document.getElementById('to-top');
+  const show = () => { btn.hidden = window.scrollY < 2; };
+  window.addEventListener('scroll', show, { passive: true });
+  show();
+  btn.addEventListener('click', () => {
     // The address may still name a section, so a refresh would go back down to it.
     const page = pageHash();
     if (page && location.hash.startsWith(`${page}-`)) {

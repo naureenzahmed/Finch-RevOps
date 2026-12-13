@@ -5,6 +5,8 @@
 }
 
 html { zoom: var(--zoom); }
+/* The home page is bigger on laptops, so its 16px text shows at 12px. Phones and tablets keep the size above. */
+@media (min-width: 901px) { html:has(.home) { --zoom: 0.75; } }
 
 /* ---------- Icons: one colour everywhere ---------- */
 /* Icons on dark buttons stay white, since this blue is unreadable there. */
@@ -47,8 +49,9 @@ body :is(.lede, .section-desc, .sec-desc, .card-head .sub, .home-card ~ .as-card
   .why { flex-direction: column; }
   .toc { width: auto; border-left: 0; border-top: 1px solid rgba(255,255,255,.35); padding: 16px 0 0; }
 }
-/* ---------- Go to the top, floating at the bottom right of every page ---------- */
+/* ---------- Go to the top, floating at the bottom right once you scroll down ---------- */
 #to-top { position: fixed; right: 28px; bottom: 28px; z-index: 30; display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border: 0; border-radius: 999px; background: #6860f1; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(62,54,238,.28); }
+#to-top[hidden] { display: none; }
 #to-top:hover { background: var(--icon); }
 #to-top:focus-visible { outline: 2px solid var(--icon); outline-offset: 3px; }
 body :is(.main, .home) { padding-bottom: 110px; } /* so the button never covers the end of a page */
