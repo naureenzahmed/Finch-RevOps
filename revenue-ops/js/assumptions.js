@@ -110,6 +110,8 @@ export function assumptionsView({ stack = false } = {}) {
           <h2 id="as-title">Assumptions</h2>
           <p class="sub">What the revenue numbers are based on</p>
           <p class="hypo">* These numbers are hypothetical.</p>
+          ${stack ? `<p class="hypo">* All numbers are fake.</p>
+          <p class="hypo">* Current outbound strategy is mass outbound.</p>` : ''}
         </div>
       </div>
       <div class="as-list">${boxes.map((box, i) => box(i + 1)).join('')}</div>
