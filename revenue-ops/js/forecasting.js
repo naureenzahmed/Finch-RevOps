@@ -24,12 +24,13 @@ const MONTHS = [
   { m: 'Dec', full: 2420000, forecast: 2360000 },
 ];
 
-// Revenue for the same month a year earlier (drawn as the line).
-const LAST_YEAR = [95000, 100000, 108000, 112000, 118000, 125000, 130000, 138000, 145000, 152000, 160000, 170000];
+// Revenue for the same month a year earlier (drawn as the line). This year's forecast comes to 12 times it.
+const LAST_YEAR = [17000, 22000, 27000, 35000, 44000, 54000, 69000, 86000, 109000, 138000, 166000, 197000];
 
 // What was forecast for last year, and revenue the year before that, for when last year is picked.
-const LAST_FORECAST = [92000, 103000, 105000, 115000, 116000, 122000, 134000, 135000, 148000, 150000, 163000, 167000];
-const TWO_YEARS_AGO = [48000, 51000, 53000, 57000, 60000, 62000, 66000, 70000, 75000, 80000, 86000, 91000];
+// Last year came to 10 times the year before.
+const LAST_FORECAST = [16000, 23000, 26000, 36000, 43000, 55000, 67000, 88000, 107000, 140000, 163000, 195000];
+const TWO_YEARS_AGO = [1700, 2300, 2600, 3600, 4300, 5500, 6800, 8700, 10800, 13900, 16500, 19700];
 
 // Headline revenue to date, as annual recurring revenue.
 const ARR = 10000000;
@@ -151,6 +152,20 @@ function yearFacts(now) {
   };
 }
 
+// How many times bigger each year is than the one before: last year, then this year's forecast.
+function growthHtml(now) {
+  const year = now.getFullYear();
+  const all = (list) => sum(list, (v) => v);
+  const times = (v) => `${Number(v.toFixed(1))}×`;
+  return `
+      <div class="yoy">
+        <span class="yoy-title">Year over year growth</span>
+        <span class="yoy-step"><b>${times(all(LAST_YEAR) / all(TWO_YEARS_AGO))}</b> ${year - 1}</span>
+        <svg viewBox="0 0 40 20" role="img" aria-label="increasing to"><path d="M2 17 35 4M26 3l9.5 1-5 8"/></svg>
+        <span class="yoy-step now"><b>${times(sum(MONTHS, (d) => d.forecast) / all(LAST_YEAR))}</b> ${year} forecast</span>
+      </div>`;
+}
+
 function bodyHtml(snap) {
   const { cols, now } = snap;
   const { last, growth, fullYear, vs } = yearFacts(now);
@@ -172,6 +187,7 @@ function bodyHtml(snap) {
           <span class="k-val">${vs == null ? '—' : `${vs >= 0 ? '+' : '−'}${Math.abs(vs).toFixed(1)}%`}</span></div>
       </div>
 
+      ${growthHtml(now)}
       <div class="chart-wrap">
         ${chartSvg(snap)}
         <div class="tip" hidden></div>
@@ -210,7 +226,7 @@ function bindChart(card, snap) {
     if (!w || w === drawnWidth) return;
     drawnWidth = w;
     tip.hidden = true;
-    wrap.querySelector('svg').outerHTML = chartSvg(snap, w);
+    wrap.querySelector('.rev-chart').outerHTML = chartSvg(snap, w);
   };
 
   const show = (g) => {
@@ -224,6 +240,7 @@ function bindChart(card, snap) {
       <div><i class="sw ac"></i>Actual <b>${moneyFull(d.actual)}</b></div>
       <div><i class="sw fc"></i>Forecast <b>${moneyFull(d.forecast)}</b></div>
       <div><i class="sw-line"></i>A year earlier <b>${moneyFull(d.lastYear)}</b></div>
+      ${per === 'Month' ? `<div class="muted">${(d.actual / d.lastYear).toFixed(1)}× year over year</div>` : ''}
       ${d.current ? '' : `<div class="muted">${diff >= 0 ? '+' : '−'}${moneyFull(Math.abs(diff))} vs forecast</div>`}`;
     tip.hidden = false;
     wrap.querySelectorAll('.col').forEach((c) => c.classList.toggle('dim', c !== g));

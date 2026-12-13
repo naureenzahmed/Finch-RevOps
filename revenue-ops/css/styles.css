@@ -661,6 +661,11 @@ thead .sh-sticky { z-index: 4; background: #eef2f1; }
 body .rev-top h2 { font-size: 22px; letter-spacing: -0.01em; }
 .rev-top .pd { flex: 1 1 0; min-width: min(100%, 640px); margin: 0; }
 .rev-body .legend { justify-content: center; gap: 8px 24px; margin-top: 10px; font-size: 14px; }
+.yoy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: fit-content; max-width: 100%; margin: 16px 0 0; padding: 10px 18px; border-radius: 14px; background: rgba(62,54,238,.07); font-size: 14px; color: var(--muted); }
+.yoy-title { color: var(--text); font-weight: 600; margin-right: 6px; }
+.yoy-step b { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; margin-right: 2px; }
+.yoy-step.now b { font-size: 28px; color: var(--icon); }
+.yoy svg { width: 40px; height: 20px; fill: none; stroke: var(--icon); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rev-body .sub b { color: var(--text); font-weight: 600; }
 
 /* ---------- Customers: sort and filter under each heading ---------- */
