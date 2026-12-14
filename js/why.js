@@ -91,7 +91,7 @@ const WHY = {
     ],
   },
   'revenue-activity': {
-    goal: 'Know which cases bring in revenue, allowing us to target the right firms, cover the gaps in different states, and understand where our clients see the most value from the Finch product.',
+    goal: 'Know which case types bring in revenue, allowing us to target the right firms, cover the gaps in different states, and understand where our clients see the most value from the Finch product.',
     points: [
       ['Correlations across every case', 'We target the firms with the right types of cases'],
       ['Our case types compared to the market', 'We close gaps in our coverage'],
