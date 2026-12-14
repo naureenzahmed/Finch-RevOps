@@ -26,18 +26,22 @@ export const AREAS = [
 ];
 export const AREA_NAMES = AREAS.map((a) => a.name);
 
-// What we sell, priced as on the home page: a share of the fee, or a subscription per user.
+// What we sell. All of it costs the flat fee per case on the home page. A referral partner sends cases to a
+// Finch partner firm, which pays us that fee.
 // why is the reason a firm is matched to it.
 export const OFFERINGS = {
   services: { name: 'Pre-litigation services', short: 'Services', why: 'They have no in-house pre-litigation team, so we would run intake, case management, and medical records for them.' },
   demand: { name: 'Demand engine', short: 'Demand', why: 'They have their own pre-litigation team, who would use it to write demands faster.' },
+  referral: { name: 'Referral partner', short: 'Referral', why: 'They have no in-house pre-litigation team and few attorneys, so they could refer the cases they cannot take to a Finch partner firm and keep part of the fee.' },
 };
 export const OFFERING_NAMES = Object.values(OFFERINGS).map((o) => o.name);
 
 // SAMPLE DATA: whether a firm has its own pre-litigation team, which bigger firms usually do. That decides
 // the offering that fits them best.
 const IN_HOUSE = { '1–10': 0.05, '11–50': 0.35, '51–200': 0.75, '201+': 0.95 };
-const bestFit = (name, size) => (rng(`in-house-${name}`)() < IN_HOUSE[size] ? 'demand' : 'services');
+// Some of the smaller firms without one also have too few attorneys for all their cases.
+const TOO_BUSY = { '1–10': 0.3, '11–50': 0.12, '51–200': 0, '201+': 0 };
+const bestFit = (name, size) => (rng(`in-house-${name}`)() < IN_HOUSE[size] ? 'demand' : rng(`too-busy-${name}`)() < TOO_BUSY[size] ? 'referral' : 'services');
 export const fitOf = (a) => OFFERINGS[a.offering];
 
 // Who we talk to at a firm: three roles for each offering.
@@ -56,6 +60,9 @@ export const SLOTS = [
   slot('demand', 'dm', 'decision maker', ['Managing Partner', 'Head of Litigation', 'Lead Trial Attorney', 'Senior Partner']),
   slot('demand', 'buyer', 'buyer', ['Pre-Litigation Manager', 'Litigation Manager', 'Case Management Director']),
   slot('demand', 'inf', 'influencer', ['Demand Writer', 'Case Manager', 'Medical Records Specialist', 'Personal Injury Attorney']),
+  slot('referral', 'dm', 'decision maker', ['Managing Partner', 'Founding Partner', 'Senior Partner', 'Director of Operations']),
+  slot('referral', 'buyer', 'buyer', ['Law Firm Administrator', 'Office Manager', 'Intake Manager']),
+  slot('referral', 'inf', 'influencer', ['Personal Injury Attorney', 'Senior Paralegal', 'Legal Assistant', 'Intake Specialist']),
 ];
 
 export const REPS = GTM_LEADS;

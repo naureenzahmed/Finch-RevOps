@@ -804,3 +804,11 @@ body .rev-top h2 { font-size: 22px; letter-spacing: -0.01em; }
   .ut-rows button { grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 4px 12px; }
   .ut-bar { grid-row: 2; grid-column: 2 / -1; height: 14px; }
 }
+
+/* ---------- Referral Tracking ---------- */
+.rf-table { min-width: 860px; }
+.rf .kpis small { font-size: 13px; font-weight: 400; color: var(--muted); }
+.rf-bar { width: 34%; }
+.rf-bar i { display: block; height: 12px; min-width: 2px; margin-top: 4px; border-radius: 0 4px 4px 0; background: var(--icon); }
+.rf-end { margin: 16px 0 0; font-size: 15px; }
+.rf-more { margin-top: 14px; }

@@ -9,6 +9,8 @@
 // Our relationship with each firm (users, incoming users, feedback) is not
 // in the sheet, so those start empty.
 
+import { PRICING, casesFor } from './assumptions.js';
+
 export const COMPANIES = [
   {
     company: 'Thompson Law Injury Lawyers', website: '1800lionlaw.com',
@@ -424,16 +426,18 @@ export const WORKFLOW = [
 // "Not stated", "Not described", "Not published"... means the firm doesn't say.
 export const isUnknown = (text) => /^not (stated|described|addressed|published|detailed)/i.test(String(text).trim());
 
-// Potential value if every employee became a user at the $200 per user per
-// month SaaS price on the home page's Assumptions.
-export const SAAS_PER_USER_MONTH = 200;
-export const potentialValue = (c) => (c.employeesEst ? c.employeesEst * SAAS_PER_USER_MONTH * 12 : null);
+// Potential value if a firm used Finch for all its cases, at the flat fee per case on the home page. The sheet
+// doesn't have cases, so we estimate them from employees, at the middle of the revenue per employee we use
+// for the law firms in Sales Operations.
+const REVENUE_PER_EMPLOYEE = 250000;
+export const potentialValue = (c) => (c.employeesEst ? casesFor(c.employeesEst * REVENUE_PER_EMPLOYEE) * PRICING.perCase : null);
+export const CASES_PER_EMPLOYEE = casesFor(100 * REVENUE_PER_EMPLOYEE) / 100;
 
 export const DEAL_SIZES = [
-  { id: 'lt50', label: 'Under $50k a year', test: (v) => v != null && v < 50000 },
-  { id: '50-150', label: '$50k to $150k a year', test: (v) => v != null && v >= 50000 && v < 150000 },
-  { id: '150-300', label: '$150k to $300k a year', test: (v) => v != null && v >= 150000 && v < 300000 },
-  { id: 'gte300', label: '$300k a year and up', test: (v) => v != null && v >= 300000 },
+  { id: 'lt150', label: 'Under $150k a year', test: (v) => v != null && v < 150000 },
+  { id: '150-500', label: '$150k to $500k a year', test: (v) => v != null && v >= 150000 && v < 500000 },
+  { id: '500-1000', label: '$500k to $1M a year', test: (v) => v != null && v >= 500000 && v < 1000000 },
+  { id: 'gte1000', label: '$1M a year and up', test: (v) => v != null && v >= 1000000 },
   { id: 'unknown', label: 'Headcount not published', test: (v) => v == null },
 ];
 

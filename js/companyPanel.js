@@ -61,7 +61,8 @@ const ACTIVITIES = {
 };
 
 // Each app says what it already knows about a company: { owner, place, phone, notStarted, real, cases }.
-// cases is a function giving a customer's cases, the most revenue first. Other companies have none.
+// cases is a function giving { list, types }: a customer's cases, and the types of case that bring in the
+// most first. Other companies have none.
 // A company nobody has started on has no sample activities, only what people add.
 // A real company has no sample details at all.
 let lookup = () => ({});
@@ -102,32 +103,32 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const showDate = (s) => fmtDate(new Date(`${s}T12:00:00`));
 
 /* ---------- A customer's cases ---------- */
-export const TOP_CASES = 5;
+const TOP_TYPES = 5;
 const money = (v) => (v >= 999500 ? `$${(v / 1e6).toFixed(2)}M` : v >= 9950 ? `$${Math.round(v / 1000)}k` : `$${Math.round(v).toLocaleString('en-US')}`);
 
-function casesHtml(cases) {
-  if (!cases?.length) return '';
-  const sum = (list) => list.reduce((s, c) => s + c.revenue, 0);
-  const total = sum(cases);
-  const top = cases.slice(0, TOP_CASES);
+function casesHtml(known) {
+  if (!known?.list.length) return '';
+  const { list: cases, types } = known;
+  const fee = money(cases[0].revenue);
+  const total = cases.reduce((s, c) => s + c.revenue, 0);
+  const top = types.slice(0, TOP_TYPES);
   return `
     <section class="ci-section" data-part="cases" aria-labelledby="ci-cases">
-      <h3 id="ci-cases">Cases Driving the Most Revenue</h3>
-      <p class="ci-cases-sub">The top ${top.length} bring in ${Math.round((sum(top) / total) * 100)}% of the ${money(total)} expected from this client’s cases.</p>
+      <h3 id="ci-cases">Case Types Driving the Most Revenue</h3>
+      <p class="ci-cases-sub">Every case costs the same ${fee}, so the types with the most cases bring in the most. The top ${top.length} bring in ${Math.round((top.reduce((s, t) => s + t.revenue, 0) / total) * 100)}% of the ${money(total)} expected from this client’s cases this year.</p>
       <ol class="ci-top">
-        ${top.map((c) => `
+        ${top.map((t) => `
         <li>
-          <div><b>${esc(c.type)}</b><span>${money(c.revenue)}</span></div>
-          <p>${esc(c.about)}</p>
-          <small>${esc(c.id)} · ${esc(c.stage)} · ${money(c.value)} case value</small>
-          <i aria-hidden="true"><i style="width:${((c.revenue / top[0].revenue) * 100).toFixed(1)}%"></i></i>
+          <div><b>${esc(t.type)}</b><span>${money(t.revenue)}</span></div>
+          <small>${t.count.toLocaleString('en-US')} cases · ${money(t.value)} average case value</small>
+          <i aria-hidden="true"><i style="width:${((t.revenue / top[0].revenue) * 100).toFixed(1)}%"></i></i>
         </li>`).join('')}
       </ol>
       <details class="ci-all">
-        <summary><span class="ci-caret" aria-hidden="true">▶</span>All cases<span class="ci-count">${cases.length}</span></summary>
+        <summary><span class="ci-caret" aria-hidden="true">▶</span>All cases<span class="ci-count">${cases.length.toLocaleString('en-US')}</span></summary>
         <div class="ci-all-scroll" tabindex="0" role="region" aria-label="All cases">
           <table>
-            <thead><tr><th scope="col">Case</th><th scope="col">Stage</th><th scope="col" class="r">Case value</th><th scope="col" class="r">Revenue</th></tr></thead>
+            <thead><tr><th scope="col">Case</th><th scope="col">Stage</th><th scope="col" class="r">Case value</th><th scope="col" class="r">Our fee</th></tr></thead>
             <tbody>${cases.map((c) => `
               <tr><td><b>${esc(c.type)}</b><small>${esc(c.id)}</small></td><td>${esc(c.stage)}</td><td class="r">${money(c.value)}</td><td class="r">${money(c.revenue)}</td></tr>`).join('')}
             </tbody>

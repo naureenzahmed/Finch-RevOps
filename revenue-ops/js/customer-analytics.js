@@ -21,7 +21,7 @@ const METRICS = {
   expected: { name: 'Expected revenue', show: money, of: (c) => c.expected, cases: (list) => sum(list, (x) => x.revenue) },
   current: { name: 'Current revenue', show: money, of: (c) => c.current },
   reached: { name: 'Share of expected revenue reached', show: percent, of: (c) => (c.current / c.expected) * 100 },
-  top: { name: 'Revenue from the top cases', show: money, of: (c) => c.topCases },
+  top: { name: 'Revenue from the top case type', show: money, of: (c) => c.topCases },
   cases: { name: 'Number of cases', show: whole, of: (c) => casesOf(c).length, cases: (list) => list.length },
   value: { name: 'Average case value', show: money, of: (c) => sum(casesOf(c), (x) => x.value) / casesOf(c).length, cases: (list) => sum(list, (x) => x.value) / list.length },
   tenure: { name: 'Years as a customer', show: (v) => v.toFixed(1), of: (c) => (Date.now() - new Date(`${c.startDate}T12:00:00`)) / (365.25 * 864e5) },
@@ -36,11 +36,11 @@ const GROUPS = {
 // Longer phrases come first, so "current users" is not read as just "users". Words that are
 // found are taken out before the next line looks.
 const WORDS = [
+  ['metric', 'top', /\b(revenue from )?(the )?(top|biggest) case types?\b|\bcase types? (is |are )?driving the most revenue\b/],
   ['group', 'championType', /\bchampion types?\b|\btypes? of champions?\b|\bchampions?\b/],
   ['group', 'caseType', /\bcase types?\b|\b(types?|kinds?) of cases?\b/],
   ['group', 'caseStage', /\bcase stages?\b|\bstages?\b/],
   ['metric', 'reached', /\b(share|percent|percentage|%) of expected( revenue)?( reached)?\b|\brevenue gaps?\b|\bgaps?\b/],
-  ['metric', 'top', /\b(revenue from )?(the )?top cases?\b|\bcases (are )?driving the most revenue\b/],
   ['metric', 'value', /\b(average )?case values?\b|\bvalue of cases?\b/],
   ['metric', 'current', /\bcurrent revenue\b/],
   ['metric', 'expected', /\bexpected revenue\b|\brevenue\b/],

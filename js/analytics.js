@@ -23,7 +23,7 @@ const METRICS = {
 // What it can be compared across. ordered: the groups run from low to high, so a link can be measured.
 const GROUPS = {
   area: { words: /\bpractices?\b|\bareas?\b|\bkinds? of (work|case)\b|\bcase types?\b|\bmarkets?\b/, name: 'practice area', list: AREA_NAMES, of: (a) => a.area },
-  offering: { words: /\bofferings?\b|\bproducts?\b|\bbest fit\b|\bservices\b|\bdemand engine\b/, name: 'offering', list: OFFERING_NAMES, of: (a) => fitOf(a).name },
+  offering: { words: /\bofferings?\b|\bproducts?\b|\bbest fit\b|\bservices\b|\bdemand engine\b|\breferral partners?\b/, name: 'offering', list: OFFERING_NAMES, of: (a) => fitOf(a).name },
   size: { words: /\bsizes?\b|\bemployees?\b|\bheadcount\b/, name: 'firm size', list: SIZES, of: (a) => a.size, ordered: true },
   stage: { words: /\bstages?\b|\bsales cycle\b|\bfunnel\b/, name: 'stage', list: [...STAGES].reverse(), of: (a) => a.stage, ordered: true },
   committee: { words: METRICS.committee.words, name: 'Buying Committee roles filled', list: ['0 of 3', '1 of 3', '2 of 3', '3 of 3'], of: (a) => `${filledRoles(a)} of 3`, ordered: true },

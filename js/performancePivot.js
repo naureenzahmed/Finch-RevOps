@@ -7,7 +7,7 @@ import { yearlyPrice } from './deals.js';
 import { allMeetings } from './meetings.js';
 import { createPeriod, dayNumber } from './period.js';
 import { createPivot } from '../revenue-ops/js/pivot.js';
-import { PRICING, SAAS } from '../revenue-ops/js/assumptions.js';
+import { PRICING, REFERRAL } from '../revenue-ops/js/assumptions.js';
 
 // The Analysis Table on Performance: one record per account, with what was done there in the period picked.
 // Dials are every call placed, and cold calls the ones somebody picked up.
@@ -192,7 +192,7 @@ export function createPerformancePivot() {
     totalsChoice: false,
     noun: 'accounts',
     intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and GTM lead',
-    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. Meetings booked are discovery meetings, one for each law firm. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year of the offering that fits each law firm, at the prices on the home page: ' + `${PRICING.share * 100}% of the firm’s contingency fees for Pre-litigation services, or $${SAAS.perUserMonthly} per user per month for Demand engine, with everyone at the firm as a user. That is multiplied by the chance of signing: ` + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
+    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. Meetings booked are discovery meetings, one for each law firm. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year of the price on the home page: ' + `$${PRICING.perCase.toLocaleString('en-US')} for each case the law firm takes in a year, whichever offering fits it. For a Referral partner it is only the cases it refers, which we assume is ${REFERRAL.sends * 100}% of them. That is multiplied by the chance of signing: ` + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });

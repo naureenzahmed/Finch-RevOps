@@ -113,6 +113,11 @@ body :is(.main, .home) { padding-bottom: 110px; } /* so the button never covers 
 .as-example .as-total dd { font-weight: 700; }
 .as-flag { margin: -4px 0 0; font-size: 12px; color: var(--muted); font-style: italic; }
 .as-wide { grid-column: 1 / -1; }
+@media (min-width: 601px) {
+  .as-price { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 14px 28px; }
+  .as-price > * { grid-column: 1; }
+  .as-price > .as-example { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
+}
 .as-stack { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
 .as-stack li { background: #f6f8fc; border-radius: 12px; padding: 12px 16px; font-size: 14px; color: var(--muted); }
 .as-stack b { display: block; font-size: 16px; font-weight: 600; color: var(--text); }
@@ -120,7 +125,7 @@ body :is(.main, .home) { padding-bottom: 110px; } /* so the button never covers 
 .as-steps { counter-reset: step; }
 .as-steps li { counter-increment: step; line-height: 1.45; }
 .as-steps b::before { content: counter(step) '. '; color: var(--icon); }
-@media (min-width: 601px) { .home .as-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 601px) { .home .as-steps, .home .as-split { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* On the site home page the dark accents are Finch blue. */
 .home-card ~ .as-card { --ink: var(--icon); background: var(--card); border-radius: var(--radius); padding: 28px 28px 24px; margin-top: 24px; }
 .home-card ~ .as-card .card-head { display: flex; align-items: center; gap: 18px; }

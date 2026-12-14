@@ -2,20 +2,25 @@
 
 import { birdIcon } from '../../js/switcher.js';
 
-// Pricing: we take a share of the law firm's contingency fee, covering
-// intake, case management and medical records together.
+// Pricing: a flat fee for each case, whichever offering the firm uses. It is the only thing we charge for.
+// Finch is not a law firm, so it never takes a share of legal fees.
 export const PRICING = {
-  share: 0.05,                                   // 5% of the contingency fee
-  includes: ['Intake', 'Case management', 'Medical records'],
-  example: { settlement: 100000, contingency: 1 / 3 }, // typical PI fee: one third
+  perCase: 1000,
+  includes: ['Intake', 'Case management', 'Medical records', 'Demand engine', 'Treatment histories', 'Client histories'],
+  example: { casesPerMonth: 20 },
 };
 
-// SaaS pricing: a subscription per user for the Demand engine in the app,
-// which includes treatment histories and client histories.
-export const SAAS = {
-  perUserMonthly: 200,
-  includes: ['Demand engine', 'Treatment histories', 'Client histories'],
-  example: { users: 40 },
+// A typical case, used to work out how many cases a firm's revenue stands for, and in the referral example.
+export const TYPICAL_CASE = { settlement: 100000, contingency: 1 / 3 };
+
+// About how many cases a firm settles in a year, from its revenue and the fee on a typical case.
+export const casesFor = (revenue) => Math.max(1, Math.round(revenue / (TYPICAL_CASE.settlement * TYPICAL_CASE.contingency)));
+
+// Referrals: a law firm sends a case to a Finch partner firm, and the two of them divide the attorney fee.
+// The shares are the ones on finchlegal.com/referrals. The partner firm pays us our usual fee per case.
+export const REFERRAL = {
+  split: { signed: 0.5, unsigned: 0.4, litigation: 1 / 3 },
+  sends: 0.2, // SAMPLE DATA: the part of its cases that a referral partner would send us in a year
 };
 
 // Software currently in the Finch stack, and what each is for.
@@ -38,20 +43,18 @@ export const SALES_PROCESS = [
 ];
 
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US');
-const pct = (v) => `${+(v * 100).toFixed(1)}%`;
 
 function pricingBox(n) {
-  const { share, includes, example } = PRICING;
-  const fee = example.settlement * example.contingency;
-  const ours = fee * share;
+  const { perCase, includes, example } = PRICING;
+  const monthly = perCase * example.casesPerMonth;
   return `
-    <article class="as-box">
+    <article class="as-box as-wide as-price">
       <header class="as-head">
         <span class="as-num">${n}</span>
         <h3>Pricing model</h3>
       </header>
-      <p class="as-lead">Percentage of the contingency fee</p>
-      <p class="as-big">${pct(share)} <span>of the firm’s contingency fee</span></p>
+      <p class="as-lead">The same flat fee for every offering, whatever the case is worth. It is all we charge for.</p>
+      <p class="as-big">${money(perCase)} <span>per case</span></p>
 
       <div class="as-includes">
         <span class="as-label">Covers, as one bundle</span>
@@ -61,35 +64,7 @@ function pricingBox(n) {
       <div class="as-example">
         <span class="as-label">Example</span>
         <dl>
-          <div><dt>Case settles for</dt><dd>${money(example.settlement)}</dd></div>
-          <div><dt>Firm’s contingency fee (${pct(example.contingency).replace('33.3%', '33⅓%')})</dt><dd>${money(fee)}</dd></div>
-          <div class="as-total"><dt>Our ${pct(share)}</dt><dd>${money(ours)}</dd></div>
-        </dl>
-      </div>
-    </article>`;
-}
-
-function saasBox(n) {
-  const { perUserMonthly, includes, example } = SAAS;
-  const monthly = perUserMonthly * example.users;
-  return `
-    <article class="as-box">
-      <header class="as-head">
-        <span class="as-num">${n}</span>
-        <h3>SaaS fee pricing</h3>
-      </header>
-      <p class="as-lead">Demand engine subscription</p>
-      <p class="as-big">${money(perUserMonthly)} <span>per user, per month</span></p>
-
-      <div class="as-includes">
-        <span class="as-label">Includes the following in the app</span>
-        <ul>${includes.map((i) => `<li>${i}</li>`).join('')}</ul>
-      </div>
-
-      <div class="as-example">
-        <span class="as-label">Example</span>
-        <dl>
-          <div><dt>Firm with</dt><dd>${example.users} users</dd></div>
+          <div><dt>Firm with</dt><dd>${example.casesPerMonth} new cases a month</dd></div>
           <div><dt>Per month</dt><dd>${money(monthly)}</dd></div>
           <div class="as-total"><dt>Per year</dt><dd>${money(monthly * 12)}</dd></div>
         </dl>
@@ -119,7 +94,26 @@ function salesBox(n) {
     </article>`;
 }
 
-const ASSUMPTIONS = [pricingBox, saasBox, stackBox, salesBox];
+// What the referring firm keeps, also shown on Referral Tracking.
+export const SPLIT_ROWS = [
+  { key: 'signed', name: 'Signed client, settled before litigation', keeps: `Up to ${REFERRAL.split.signed * 100}%` },
+  { key: 'unsigned', name: 'Unsigned lead, settled before litigation', keeps: `Up to ${REFERRAL.split.unsigned * 100}%` },
+  { key: 'litigation', name: 'Case that goes to litigation', keeps: 'One third' },
+];
+
+function referralBox(n) {
+  return `
+    <article class="as-box as-wide">
+      <header class="as-head">
+        <span class="as-num">${n}</span>
+        <h3>Referral split</h3>
+      </header>
+      <p class="as-lead">A law firm can refer a case to a Finch partner firm and keep part of the attorney fee. Finch does not take any part of that fee. The partner firm pays us the same ${money(PRICING.perCase)} per case.</p>
+      <ul class="as-stack as-split">${SPLIT_ROWS.map((s) => `<li><b>${s.keeps} of the fee</b>${s.name}</li>`).join('')}</ul>
+    </article>`;
+}
+
+const ASSUMPTIONS = [pricingBox, stackBox, salesBox, referralBox];
 
 export function assumptionsView() {
   return `

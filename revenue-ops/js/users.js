@@ -1,8 +1,9 @@
 // Incoming users page: who uses Finch the most (user-types.js), then one card per law firm (from the PI law firm profiles
 // sheet) with what the firm says about how it runs cases, and a filter bar.
 import {
-  COMPANIES, DEAL_SIZES, EMPLOYEE_BANDS, STATE_NAMES, WORKFLOW, SAAS_PER_USER_MONTH, isUnknown, potentialValue,
+  COMPANIES, DEAL_SIZES, EMPLOYEE_BANDS, STATE_NAMES, WORKFLOW, CASES_PER_EMPLOYEE, isUnknown, potentialValue,
 } from './users-data.js';
+import { PRICING } from './assumptions.js';
 import { userTypesView, bindUserTypes } from './user-types.js';
 import { companyLink } from '../../js/companyPanel.js';
 
@@ -163,7 +164,7 @@ function listHtml() {
       </span>
     </div>
     ${list.length ? list.map(cardHtml).join('') : '<div class="card empty-view">No firms match these filters.</div>'}
-    <p class="note">From the PI law firm profiles sheet (public websites and data vendors). Employee counts are estimates; where the sheet gives a range we use the middle. Potential is estimated employees × $${SAAS_PER_USER_MONTH} a user a month × 12. Grey text means the firm doesn’t say.</p>`;
+    <p class="note">From the PI law firm profiles sheet (public websites and data vendors). Employee counts are estimates; where the sheet gives a range we use the middle. Potential is our $${PRICING.perCase.toLocaleString('en-US')} fee on every case the firm takes in a year, which we estimate at ${CASES_PER_EMPLOYEE} cases for each employee. Grey text means the firm doesn’t say.</p>`;
 }
 
 export function usersView() {

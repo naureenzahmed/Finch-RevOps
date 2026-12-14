@@ -107,6 +107,14 @@ const WHY = {
       ['Analytics for each type of user', 'Better services'],
     ],
   },
+  'revenue-referrals': {
+    goal: 'Know what happens to every case a law firm refers to us.',
+    points: [
+      ['Cases sent, accepted, and signed', 'We see where referrals are lost'],
+      ['Results by referring firm and by state', 'We know which partnerships to grow'],
+      ['What settled and what went to litigation', 'Referring firms know what to expect'],
+    ],
+  },
   'revenue-bandwidth': {
     goal: 'Help everyone do their best work, adjusted to their role and responsibilities.',
     points: [

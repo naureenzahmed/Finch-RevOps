@@ -4,9 +4,10 @@
 import { openContact } from './contact.js';
 import { openUsers } from './company-users.js';
 import { openExpected } from './expected-revenue.js';
-import { casesOf } from './customer-cases.js';
+import { casesOf, caseTypesOf } from './customer-cases.js';
+import { PRICING } from './assumptions.js';
 import { thisYear } from './forecasting.js';
-import { companyLink, TOP_CASES } from '../../js/companyPanel.js';
+import { companyLink } from '../../js/companyPanel.js';
 
 // SAMPLE DATA (made up companies and people): replace with real figures.
 // Emails use the reserved .example domain and phones the 555-01xx fiction
@@ -47,15 +48,19 @@ const SIZES = { expected: CUSTOMERS.map((c) => c.expected), current: CUSTOMERS.m
 function matchGraph(now) {
   const totals = thisYear(now);
   for (const key of Object.keys(SIZES)) shareOut(totals[key], SIZES[key]).forEach((v, i) => { CUSTOMERS[i][key] = v; });
+  // Expected revenue is a whole number of cases at our flat fee, so each customer is rounded to that. The
+  // total is still the graph's, to within a few thousand dollars.
+  CUSTOMERS.forEach((c) => { c.expected = Math.round(c.expected / PRICING.perCase) * PRICING.perCase; });
 }
 matchGraph(); // before any cases are made, since they add up to the expected revenue
 
-// What each customer's top cases bring in together, for the column beside its name.
-CUSTOMERS.forEach((c) => { c.topCases = Math.round(casesOf(c).slice(0, TOP_CASES).reduce((s, x) => s + x.revenue, 0)); });
+// What each customer's biggest type of case brings in, for the column beside its name. Every case costs the
+// same, so that is the type with the most cases.
+CUSTOMERS.forEach((c) => { c.topType = caseTypesOf(c)[0]; c.topCases = c.topType.revenue; });
 
 const COLUMNS = [
   { key: 'company', label: 'Company', type: 'text' },
-  { key: 'topCases', label: 'Cases driving the most revenue', type: 'num', money: true },
+  { key: 'topCases', label: 'Case type driving the most revenue', type: 'num', money: true },
   { key: 'currentUsers', label: 'Current users', type: 'num' },
   { key: 'allUsers', label: 'All users', type: 'num' },
   { key: 'expected', label: 'Expected revenue', type: 'num', money: true },
@@ -119,7 +124,7 @@ function tableHtml() {
           const rev = Math.round((c.current / c.expected) * 100);
           return `<tr>
             <td class="text company">${companyLink(c.company)}</td>
-            <td class="num"><button class="champ-btn" type="button" data-company="${esc(c.company)}" data-glow="cases" aria-haspopup="dialog" aria-label="${money(c.topCases)} from the top ${TOP_CASES} cases at ${esc(c.company)}">${money(c.topCases)}</button><span class="sub-val">top ${TOP_CASES} of ${casesOf(c).length} cases</span></td>
+            <td class="num"><button class="champ-btn" type="button" data-company="${esc(c.company)}" data-glow="cases" aria-haspopup="dialog" aria-label="${money(c.topCases)} from ${esc(c.topType.type.toLowerCase())} cases at ${esc(c.company)}">${money(c.topCases)}</button><span class="sub-val">${esc(c.topType.type)}, ${num(c.topType.count)} of ${num(casesOf(c).length)} cases</span></td>
             <td class="num"><button class="champ-btn" type="button" data-users="${esc(c.company)}" aria-haspopup="dialog" aria-label="${num(c.currentUsers)} current users at ${esc(c.company)}">${num(c.currentUsers)}</button><span class="sub-val">${pct}% active</span></td>
             <td class="num">${num(c.allUsers)}</td>
             <td class="num"><button class="champ-btn" type="button" data-expected="${esc(c.company)}" aria-haspopup="dialog" aria-label="${money(c.expected)} expected revenue from ${esc(c.company)}">${money(c.expected)}</button></td>
@@ -168,13 +173,13 @@ export function customersView() {
       <div class="card-head">
         <div>
           <h2>Customers</h2>
-          <p class="sub">The users, revenue, and champion for each customer. Current revenue is this year so far, and expected revenue is the full-year forecast, so both totals match the graph above.</p>
+          <p class="sub">The users, revenue, and champion for each customer. Current revenue is this year so far, and expected revenue is the full-year forecast, so both totals match the graph above. Cases are for the whole year, at ${`$${num(PRICING.perCase)}`} each.</p>
         </div>
         <button type="button" class="btn btn-small" data-clear-all ${COLUMNS.some(isOn) ? '' : 'hidden'}>Clear all filters</button>
       </div>
       <div class="table-scroll">${tableHtml()}</div>
       <div class="cf-menu" role="dialog" hidden></div>
-      <p class="note">Sample data. Click a column heading to sort, or the funnel beside it to filter. You can also click the top cases, current users, or expected revenue to see what is behind them, or a champion to contact them.</p>
+      <p class="note">Sample data. Click a column heading to sort, or the funnel beside it to filter. You can also click the top case type, current users, or expected revenue to see what is behind them, or a champion to contact them.</p>
     </section>`;
 }
 

@@ -1,6 +1,7 @@
 import { forecastingView, bindForecasting } from './forecasting.js';
 import { customersView, bindCustomers, updateCustomers, CUSTOMERS } from './customers.js';
-import { casesOf } from './customer-cases.js';
+import { casesOf, caseTypesOf } from './customer-cases.js';
+import { referralsView, bindReferrals } from './referrals.js';
 import { customerAnalyticsView, bindCustomerAnalytics } from './customer-analytics.js';
 import { activityView, bindActivity } from './activity.js';
 import { usersView, bindUsers } from './users.js';
@@ -19,7 +20,7 @@ const SAMPLE_FIRMS = {
 // Incoming firms are real, so the panel never makes up details about them.
 export function lookupCustomer(name) {
   const c = CUSTOMERS.find((x) => x.company === name);
-  if (c) return { phone: c.phone, cases: () => casesOf(c) };
+  if (c) return { phone: c.phone, cases: () => ({ list: casesOf(c), types: caseTypesOf(c) }) };
   const firm = COMPANIES.find((x) => x.company === name);
   if (firm) return { real: true, place: STATE_NAMES[firm.state] };
   return SAMPLE_FIRMS[name] && { place: SAMPLE_FIRMS[name] };
@@ -38,6 +39,10 @@ export const PAGES = {
   users: {
     label: 'Incoming Users',
     icon: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><path d="M17 7v6M14 10h6"/>',
+  },
+  referrals: {
+    label: 'Referral Tracking',
+    icon: '<path d="M3 7h13M12.5 3.5 16 7l-3.5 3.5"/><path d="M19 15H6M9.5 11.5 6 15l3.5 3.5"/>',
   },
   bandwidth: {
     label: 'Team Bandwidth Management',
@@ -71,6 +76,7 @@ export function renderRevenue(root, page) {
         ${page === 'forecasting' ? forecastingView() + customerAnalyticsView() + customersView()
           : page === 'activity' ? activityView()
           : page === 'users' ? usersView()
+          : page === 'referrals' ? referralsView()
           : teamView()}
       </main>
     </div>`;
@@ -78,6 +84,7 @@ export function renderRevenue(root, page) {
   if (page === 'forecasting') { bindForecasting(root, updateCustomers); bindCustomerAnalytics(root); bindCustomers(root); }
   if (page === 'activity') bindActivity(root);
   if (page === 'users') bindUsers(root);
+  if (page === 'referrals') bindReferrals(root);
   if (page === 'bandwidth') bindTeam(root);
 
   wireSwitcher(root);
