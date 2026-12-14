@@ -3,6 +3,9 @@
 // and who has room to take the next account.
 
 import { companyLink } from '../../js/companyPanel.js';
+import { allDeals } from '../../js/deals.js';
+import { SIGNED } from '../../js/accountStatus.js';
+import { load } from '../../js/store.js';
 
 // The names and roles are real. SAMPLE DATA: everything else (hours, accounts, start dates) is made up,
 // so replace it with real figures.
@@ -15,63 +18,54 @@ const PEOPLE = [
     hours: { onboarding: 6, renewals: 12, support: 12, checkins: 8 },
     weeks: [38, 40, 30, 38, 36, 36],
     accounts: ['Northwind Injury Law', 'Cedar & Pine Trial Lawyers'],
-    onboarding: [{ company: 'Harborline Injury Group', start: '2026-12-15' }],
   },
   {
     name: 'Cole Rider', role: 'Intake lead',
     hours: { onboarding: 4, renewals: 8, support: 10, checkins: 6 },
     weeks: [30, 32, 22, 30, 34, 32],
     accounts: ['Bluefin Injury Lawyers', 'Redwood Injury Lawyers'],
-    onboarding: [{ company: 'Empire Injury Law', start: '2026-12-14' }],
   },
   {
     name: 'Michelle Landazabal', role: 'Paralegal',
     hours: { onboarding: 2, renewals: 6, support: 12, checkins: 4 },
     weeks: [24, 24, 18, 26, 28, 28],
     accounts: ['Quarry Street Legal'],
-    onboarding: [],
   },
   {
     name: 'Stacey Matheson', role: 'Intake manager',
     hours: { onboarding: 12, renewals: 10, support: 14, checkins: 8 },
     weeks: [44, 46, 32, 44, 42, 40],
     accounts: ['Halcyon Injury Group', 'Willowbrook Accident Law'],
-    onboarding: [{ company: 'Lone Star Claims Law', start: '2027-01-05' }],
   },
   {
     name: 'Jenifer June', role: 'Demands lead',
     hours: { onboarding: 4, renewals: 10, support: 10, checkins: 6 },
     weeks: [30, 32, 24, 30, 30, 32],
-    accounts: ['Saltmarsh Law Group', 'Orbital Accident Attorneys'],
-    onboarding: [],
+    accounts: ['Saltmarsh Law Group'],
   },
   {
     name: 'Chandler Kay', role: 'Liens & negotiations lead',
     hours: { onboarding: 4, renewals: 12, support: 12, checkins: 8 },
     weeks: [36, 38, 28, 36, 36, 34],
     accounts: ['Lumen Injury Law'],
-    onboarding: [{ company: 'Sunbelt Injury Attorneys', start: '2027-01-11' }],
   },
   {
     name: 'Rachel Fuld Cohen', role: 'Case setup lead',
     hours: { onboarding: 14, renewals: 4, support: 6, checkins: 4 },
     weeks: [28, 30, 22, 34, 34, 30],
     accounts: ['Tidewater Injury Law'],
-    onboarding: [{ company: 'Cascade Premises Injury Law', start: '2027-01-04' }],
   },
   {
     name: 'Lissbeth Jimenez', role: 'Intake specialist',
     hours: { onboarding: 6, renewals: 2, support: 8, checkins: 2 },
     weeks: [18, 20, 12, 22, 24, 26],
     accounts: ['Vantage Point Legal'],
-    onboarding: [],
   },
   {
     name: 'Scott Elliott', role: 'Records lead',
     hours: { onboarding: 2, renewals: 8, support: 14, checkins: 6 },
     weeks: [30, 30, 20, 28, 30, 30],
-    accounts: ['Peachtree Jobsite Injury Law'],
-    onboarding: [],
+    accounts: ['Orbital Accident Attorneys'],
   },
 ];
 
@@ -94,8 +88,15 @@ const TEAM = PEOPLE.map((m) => {
   return { ...m, capacity: FULL_WEEK - kept, kept, why };
 });
 
-// Monday of each of the next six weeks.
-const WEEKS = ['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-11', '2027-01-18'];
+// Monday of this week and the next five.
+const fromMonday = (days) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7) + days, 12); };
+const WEEKS = [0, 7, 14, 21, 28, 35];
+
+// The clients we onboard next are the signed contracts on Weekly Pipeline, the earliest signed first: one each
+// Monday from next week, shared between these people in turn. SAMPLE DATA: the dates and who takes each one.
+const ONBOARDERS = ['Rachel Fuld Cohen', 'Lissbeth Jimenez', 'Michelle Landazabal', 'Scott Elliott', 'Cole Rider'];
+const onboardings = () => allDeals(load()).filter((d) => d.status === SIGNED).sort((a, b) => b.days - a.days)
+  .map((d, i) => ({ company: d.a.name, who: ONBOARDERS[i % ONBOARDERS.length], start: 7 * (i + 1) })).filter((o) => o.start <= WEEKS[WEEKS.length - 1]);
 
 const WORK = [
   { key: 'onboarding', label: 'Onboarding', color: '#1d5560' },
@@ -114,7 +115,7 @@ const SIZES = [
 let size = 'medium';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const day = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const day = (days) => fromMonday(days).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const initials = (name) => name.split(' ').map((w) => w[0]).join('');
 const committed = (m) => Object.values(m.hours).reduce((a, b) => a + b, 0);
 const pct = (h, cap) => Math.round((h / cap) * 100);
@@ -131,7 +132,7 @@ function kpisHtml() {
   const used = TEAM.reduce((a, m) => a + committed(m), 0);
   const over = TEAM.filter((m) => committed(m) > m.capacity).length;
   const open = TEAM.reduce((a, m) => a + Math.max(0, m.capacity - committed(m)), 0);
-  const soon = TEAM.flatMap((m) => m.onboarding).length;
+  const soon = onboardings().length;
   return `
     <div class="kpis">
       <div><span class="k-label">Team capacity in use</span><span class="k-val">${pct(used, cap)}%</span></div>
@@ -145,6 +146,7 @@ function memberHtml(m) {
   const h = committed(m);
   const p = pct(h, m.capacity);
   const s = status(p);
+  const next = onboardings().filter((o) => o.who === m.name);
   return `
     <article class="bw-member">
       <header class="bw-head">
@@ -164,11 +166,11 @@ function memberHtml(m) {
       <p class="bw-role">${m.capacity} hours for accounts, with ${m.kept} ${m.kept === 1 ? 'hour' : 'hours'} kept for ${esc(m.why)}</p>
       <dl class="ind-stats">
         <div><dt>Accounts</dt><dd>${m.accounts.length}</dd></div>
-        <div><dt>Onboarding next 6 weeks</dt><dd>${m.onboarding.length}</dd></div>
+        <div><dt>Onboarding next 6 weeks</dt><dd>${next.length}</dd></div>
       </dl>
       <div class="bw-lists">
         <p><span class="bw-label">Accounts</span>${m.accounts.map((a) => companyLink(a)).join(', ')}</p>
-        ${m.onboarding.length ? `<p><span class="bw-label">Starting soon</span>${m.onboarding.map((o) => `${companyLink(o.company)} <span class="bw-date">${day(o.start)}</span>`).join(', ')}</p>` : ''}
+        ${next.length ? `<p><span class="bw-label">Starting soon</span>${next.map((o) => `${companyLink(o.company)} <span class="bw-date">${day(o.start)}</span>`).join(', ')}</p>` : ''}
       </div>
     </article>`;
 }
@@ -243,7 +245,7 @@ export function teamView() {
         </div>
       </div>
       <div class="bw-grid">${TEAM.map(memberHtml).join('')}</div>
-      <p class="note">Sample data.</p>
+      <p class="note">Sample data. The firms starting soon are the ones with a signed contract on Weekly Pipeline.</p>
     </section>
 
     <section class="card">

@@ -19,7 +19,7 @@ export const EARNED_BY = [...new Set([...Object.keys(EARNED), ...LEAD_SOURCES])]
 const ALL_EARNED = EARNED_BY.reduce((sum, s) => sum + (EARNED[s] || 1), 0);
 
 const LAST = dayNumber(isoDate(TODAY));
-const SCORED_FROM = dayNumber('2026-10-01'); // nothing could be judged before this
+const SCORED_FROM = LAST - 68; // nothing could be judged before this
 
 // SAMPLE DATA: the days between meetings, what earned them, and where the account stood. day is when the law
 // firm reached its furthest stage, and each stage before that was one to four weeks earlier.

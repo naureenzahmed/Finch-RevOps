@@ -16,6 +16,10 @@ export const TYPICAL_CASE = { settlement: 100000, contingency: 1 / 3 };
 // About how many cases a firm settles in a year, from its revenue and the fee on a typical case.
 export const casesFor = (revenue) => Math.max(1, Math.round(revenue / (TYPICAL_CASE.settlement * TYPICAL_CASE.contingency)));
 
+// How much of its work a new client sends us in its first year. Our clients on Forecasting & Client Management
+// send between about 25% and 75% of their cases, so a deal is counted at the low end. SAMPLE DATA.
+export const FIRST_YEAR_SHARE = 0.25;
+
 // Referrals: a law firm sends a case to a Finch partner firm, and the two of them divide the attorney fee.
 // The shares are the ones on finchlegal.com/referrals. The partner firm pays us our usual fee per case.
 export const REFERRAL = {
@@ -29,6 +33,8 @@ const STACK = [
   { name: 'HeyReach', use: 'LinkedIn messaging' },
   { name: 'LinkedIn' },
   { name: 'Nooks', use: 'Online calling and AI dialer' },
+  { name: 'Sybill', use: 'Sales call notes and follow-ups' },
+  { name: 'Granola', use: 'Meeting notes' },
 ];
 
 // The sales process, in order, also shown on Weekly Pipeline. There is one step for each status in

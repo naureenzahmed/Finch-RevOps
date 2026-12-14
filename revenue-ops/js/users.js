@@ -1,7 +1,7 @@
 // Incoming users page: who uses Finch the most (user-types.js), then one card per law firm (from the PI law firm profiles
 // sheet) with what the firm says about how it runs cases, and a filter bar.
 import {
-  COMPANIES, DEAL_SIZES, EMPLOYEE_BANDS, STATE_NAMES, WORKFLOW, CASES_PER_EMPLOYEE, isUnknown, potentialValue,
+  COMPANIES, DEAL_SIZES, EMPLOYEE_BANDS, STATE_NAMES, WORKFLOW, CASES_PER_EMPLOYEE, countOf, isUnknown, potentialValue,
 } from './users-data.js';
 import { PRICING } from './assumptions.js';
 import { userTypesView, bindUserTypes } from './user-types.js';
@@ -86,6 +86,15 @@ function workflowHtml(c) {
     </ol>`;
 }
 
+// People at these firms are counted by job title, since the firms are real.
+const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+const personHtml = (title, n, starts) => `
+  <li>
+    <span class="avatar" aria-hidden="true">${n}</span>
+    <span class="p-main"><b>${esc(title)}${n > 1 ? 's' : ''}</b><span>${n} ${n > 1 ? 'users' : 'user'}</span></span>
+    ${starts == null ? '' : `<span class="p-date">${n > 1 ? 'Start' : 'Starts'} ${inDays(starts)}</span>`}
+  </li>`;
+
 function cardHtml(c) {
   const pv = potentialValue(c);
   const n = known(c);
@@ -107,7 +116,7 @@ function cardHtml(c) {
         <div class="co-users">
           <div><span class="s-val">${c.employeesEst != null ? '~' + c.employeesEst : 'N/A'}</span><span class="s-label">Est. employees</span></div>
           <div><span class="s-val">${pv != null ? money(pv) : 'N/A'}</span><span class="s-label">Potential / year</span></div>
-          <div><span class="s-val">${c.currentUsers}<span class="s-plus">+${c.incoming.length}</span></span><span class="s-label">Users + incoming</span></div>
+          <div><span class="s-val">${countOf(c.users)}<span class="s-plus">+${countOf(c.incoming)}</span></span><span class="s-label">Users + incoming</span></div>
         </div>
       </header>
 
@@ -123,16 +132,10 @@ function cardHtml(c) {
             <div><dt>Notes</dt><dd>${esc(c.notes)}</dd></div>
           </dl>
 
+          ${c.users.length ? `<h3>Current users</h3>
+            <ul class="people">${c.users.map(([title, n]) => personHtml(title, n)).join('')}</ul>` : ''}
           <h3>Incoming users</h3>
-          ${c.incoming.length ? `
-            <ul class="people">
-              ${c.incoming.map((p) => `
-                <li>
-                  <span class="avatar" aria-hidden="true">${esc(p.name.split(' ').map((w) => w[0]).join(''))}</span>
-                  <span class="p-main"><b>${esc(p.name)}</b><span>${esc(p.role)}</span></span>
-                  <span class="p-date">Starts ${date(p.start)}</span>
-                </li>`).join('')}
-            </ul>` : '<p class="co-none">None added yet.</p>'}
+          ${c.incoming.length ? `<ul class="people">${c.incoming.map((p) => personHtml(p.title, p.count, p.starts)).join('')}</ul>` : '<p class="co-none">None added yet.</p>'}
 
           ${c.feedback.length ? `<h3>Feedback for us</h3>${c.feedback.map((f) => `
             <blockquote class="feedback">
@@ -164,7 +167,7 @@ function listHtml() {
       </span>
     </div>
     ${list.length ? list.map(cardHtml).join('') : '<div class="card empty-view">No firms match these filters.</div>'}
-    <p class="note">From the PI law firm profiles sheet (public websites and data vendors). Employee counts are estimates; where the sheet gives a range we use the middle. Potential is our $${PRICING.perCase.toLocaleString('en-US')} fee on every case the firm takes in a year, which we estimate at ${CASES_PER_EMPLOYEE} cases for each employee. Grey text means the firm doesn’t say.</p>`;
+    <p class="note">From the PI law firm profiles sheet (public websites and data vendors). Thompson Law, Bader Law, and The Simon Law Group use Finch already, but their user numbers are sample data, and they are not part of the 12 sample customers or the revenue on Forecasting & Client Management. Employee counts are estimates; where the sheet gives a range we use the middle. Potential is our $${PRICING.perCase.toLocaleString('en-US')} fee on every case the firm takes in a year, which we estimate at ${CASES_PER_EMPLOYEE} cases for each employee. Grey text means the firm doesn’t say.</p>`;
 }
 
 export function usersView() {

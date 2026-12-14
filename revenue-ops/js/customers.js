@@ -4,9 +4,11 @@
 import { openContact } from './contact.js';
 import { openUsers } from './company-users.js';
 import { openExpected } from './expected-revenue.js';
-import { casesOf, caseTypesOf } from './customer-cases.js';
+import { casesOf, caseTypesOf, casesThisYear } from './customer-cases.js';
 import { PRICING } from './assumptions.js';
 import { thisYear } from './forecasting.js';
+import { CASES_PER_EMPLOYEE } from './users-data.js';
+import { rng } from '../../js/rng.js';
 import { companyLink } from '../../js/companyPanel.js';
 
 // SAMPLE DATA (made up companies and people): replace with real figures.
@@ -14,20 +16,21 @@ import { companyLink } from '../../js/companyPanel.js';
 // range, so nothing here reaches a real person. `linkedin` (profile URL) and
 // `slack` ({ team, user } IDs) can be added per champion for direct links.
 // `expected` and `current` only set how big each customer is next to the others: matchGraph()
-// below turns them into revenue that adds up to the graph's.
+// below turns them into revenue that adds up to the graph's. share is the percentage of the firm's cases that
+// come to us, and the size of the firm follows from it, at the same cases per employee as Incoming Users.
 export const CUSTOMERS = [
-  { company: 'Northwind Injury Law', currentUsers: 41, allUsers: 78, expected: 1450000, current: 1210000, champion: 'Priya Raman', title: 'Director of Operations', email: 'priya.raman@northwind.example', phone: '(312) 555-0142', startDate: '2021-03-15', reportsTo: { name: 'Daniel Brooks', title: 'Chief Operating Officer' }, championType: 'Executive sponsor' },
-  { company: 'Bluefin Injury Lawyers', currentUsers: 38, allUsers: 54, expected: 980000, current: 905000, champion: 'Marcus Lee', title: 'Lead paralegal', email: 'marcus.lee@bluefin.example', phone: '(617) 555-0158', startDate: '2023-08-01', reportsTo: { name: 'Rachel Simmons', title: 'Head of Litigation Support' }, championType: 'Power user' },
-  { company: 'Cedar & Pine Trial Lawyers', currentUsers: 33, allUsers: 92, expected: 1320000, current: 1125000, champion: 'Elena Vasquez', title: 'Chief Financial Officer', email: 'elena.vasquez@cedar.example', phone: '(503) 555-0123', startDate: '2019-06-10', reportsTo: { name: 'Michael Grant', title: 'Managing Partner' }, championType: 'Economic buyer' },
-  { company: 'Halcyon Injury Group', currentUsers: 14, allUsers: 39, expected: 640000, current: 470000, champion: 'Tom Okafor', title: 'Director of IT', email: 'tom.okafor@halcyon.example', phone: '(404) 555-0177', startDate: '2022-01-24', reportsTo: { name: 'Laura Chen', title: 'Chief Technology Officer' }, championType: 'Technical champion' },
-  { company: 'Lumen Injury Law', currentUsers: 27, allUsers: 85, expected: 1180000, current: 1095000, champion: 'Hannah Becker', title: 'Chief Operating Officer', email: 'hannah.becker@lumen.example', phone: '(212) 555-0119', startDate: '2018-11-05', reportsTo: { name: 'James Whitaker', title: 'Managing Partner' }, championType: 'Executive sponsor' },
-  { company: 'Orbital Accident Attorneys', currentUsers: 12, allUsers: 34, expected: 410000, current: 285000, champion: 'Diego Morales', title: 'Intake manager', email: 'diego.morales@orbital.example', phone: '(713) 555-0164', startDate: '2024-04-15', reportsTo: { name: 'Kevin Hart', title: 'Director of Intake' }, championType: 'Power user' },
-  { company: 'Quarry Street Legal', currentUsers: 36, allUsers: 59, expected: 560000, current: 520000, champion: 'Aisha Khan', title: 'Head of Finance', email: 'aisha.khan@quarry.example', phone: '(718) 555-0131', startDate: '2020-09-14', reportsTo: { name: 'Olivia Turner', title: 'Chief Financial Officer' }, championType: 'Economic buyer' },
-  { company: 'Redwood Injury Lawyers', currentUsers: 19, allUsers: 71, expected: 890000, current: 760000, champion: 'Sam Whitfield', title: 'Case management lead', email: 'sam.whitfield@redwood.example', phone: '(415) 555-0186', startDate: '2022-07-11', reportsTo: { name: 'Nadia Rossi', title: 'Managing Attorney' }, championType: 'Technical champion' },
-  { company: 'Saltmarsh Law Group', currentUsers: 46, allUsers: 63, expected: 1240000, current: 1080000, champion: 'Mei Tanaka', title: 'Head of Client Services', email: 'mei.tanaka@saltmarsh.example', phone: '(206) 555-0145', startDate: '2017-02-20', reportsTo: { name: 'Robert Hayes', title: 'Managing Partner' }, championType: 'Executive sponsor' },
-  { company: 'Tidewater Injury Law', currentUsers: 42, allUsers: 88, expected: 720000, current: 610000, champion: 'Jonah Price', title: 'Pre-litigation director', email: 'jonah.price@tidewater.example', phone: '(757) 555-0172', startDate: '2023-02-06', reportsTo: { name: 'Sarah Collins', title: 'Managing Partner' }, championType: 'Power user' },
-  { company: 'Vantage Point Legal', currentUsers: 23, allUsers: 66, expected: 450000, current: 395000, champion: 'Clara Novak', title: 'Firm controller', email: 'clara.novak@vantage.example', phone: '(323) 555-0109', startDate: '2021-10-18', reportsTo: { name: 'Ethan Ward', title: 'Founding Partner' }, championType: 'Economic buyer' },
-  { company: 'Willowbrook Accident Law', currentUsers: 31, allUsers: 47, expected: 860000, current: 545000, champion: 'Ravi Patel', title: 'Legal systems manager', email: 'ravi.patel@willowbrook.example', phone: '(612) 555-0193', startDate: '2020-05-04', reportsTo: { name: 'Monica Reyes', title: 'Director of IT' }, championType: 'Technical champion' },
+  { company: 'Northwind Injury Law', currentUsers: 41, share: 53, expected: 1450000, current: 1210000, champion: 'Priya Raman', title: 'Director of Operations', email: 'priya.raman@northwind.example', phone: '(312) 555-0142', startDate: '2021-03-15', reportsTo: { name: 'Daniel Brooks', title: 'Chief Operating Officer' }, championType: 'Executive sponsor' },
+  { company: 'Bluefin Injury Lawyers', currentUsers: 38, share: 70, expected: 980000, current: 905000, champion: 'Marcus Lee', title: 'Lead paralegal', email: 'marcus.lee@bluefin.example', phone: '(617) 555-0158', startDate: '2023-08-01', reportsTo: { name: 'Rachel Simmons', title: 'Head of Litigation Support' }, championType: 'Power user' },
+  { company: 'Cedar & Pine Trial Lawyers', currentUsers: 33, share: 36, expected: 1320000, current: 1125000, champion: 'Elena Vasquez', title: 'Chief Financial Officer', email: 'elena.vasquez@cedar.example', phone: '(503) 555-0123', startDate: '2019-06-10', reportsTo: { name: 'Michael Grant', title: 'Managing Partner' }, championType: 'Economic buyer' },
+  { company: 'Halcyon Injury Group', currentUsers: 14, share: 36, expected: 640000, current: 470000, champion: 'Tom Okafor', title: 'Director of IT', email: 'tom.okafor@halcyon.example', phone: '(404) 555-0177', startDate: '2022-01-24', reportsTo: { name: 'Laura Chen', title: 'Chief Technology Officer' }, championType: 'Technical champion' },
+  { company: 'Lumen Injury Law', currentUsers: 27, share: 32, expected: 1180000, current: 1095000, champion: 'Hannah Becker', title: 'Chief Operating Officer', email: 'hannah.becker@lumen.example', phone: '(212) 555-0119', startDate: '2018-11-05', reportsTo: { name: 'James Whitaker', title: 'Managing Partner' }, championType: 'Executive sponsor' },
+  { company: 'Orbital Accident Attorneys', currentUsers: 12, share: 35, expected: 410000, current: 285000, champion: 'Diego Morales', title: 'Intake manager', email: 'diego.morales@orbital.example', phone: '(713) 555-0164', startDate: '2024-04-15', reportsTo: { name: 'Kevin Hart', title: 'Director of Intake' }, championType: 'Power user' },
+  { company: 'Quarry Street Legal', currentUsers: 36, share: 61, expected: 560000, current: 520000, champion: 'Aisha Khan', title: 'Head of Finance', email: 'aisha.khan@quarry.example', phone: '(718) 555-0131', startDate: '2020-09-14', reportsTo: { name: 'Olivia Turner', title: 'Chief Financial Officer' }, championType: 'Economic buyer' },
+  { company: 'Redwood Injury Lawyers', currentUsers: 19, share: 27, expected: 890000, current: 760000, champion: 'Sam Whitfield', title: 'Case management lead', email: 'sam.whitfield@redwood.example', phone: '(415) 555-0186', startDate: '2022-07-11', reportsTo: { name: 'Nadia Rossi', title: 'Managing Attorney' }, championType: 'Technical champion' },
+  { company: 'Saltmarsh Law Group', currentUsers: 46, share: 73, expected: 1240000, current: 1080000, champion: 'Mei Tanaka', title: 'Head of Client Services', email: 'mei.tanaka@saltmarsh.example', phone: '(206) 555-0145', startDate: '2017-02-20', reportsTo: { name: 'Robert Hayes', title: 'Managing Partner' }, championType: 'Executive sponsor' },
+  { company: 'Tidewater Injury Law', currentUsers: 42, share: 48, expected: 720000, current: 610000, champion: 'Jonah Price', title: 'Pre-litigation director', email: 'jonah.price@tidewater.example', phone: '(757) 555-0172', startDate: '2023-02-06', reportsTo: { name: 'Sarah Collins', title: 'Managing Partner' }, championType: 'Power user' },
+  { company: 'Vantage Point Legal', currentUsers: 23, share: 35, expected: 450000, current: 395000, champion: 'Clara Novak', title: 'Firm controller', email: 'clara.novak@vantage.example', phone: '(323) 555-0109', startDate: '2021-10-18', reportsTo: { name: 'Ethan Ward', title: 'Founding Partner' }, championType: 'Economic buyer' },
+  { company: 'Willowbrook Accident Law', currentUsers: 31, share: 66, expected: 860000, current: 545000, champion: 'Ravi Patel', title: 'Legal systems manager', email: 'ravi.patel@willowbrook.example', phone: '(612) 555-0193', startDate: '2020-05-04', reportsTo: { name: 'Monica Reyes', title: 'Director of IT' }, championType: 'Technical champion' },
 ];
 
 // Shares a total out in whole dollars, so that the parts always add up to exactly the total.
@@ -51,6 +54,15 @@ function matchGraph(now) {
   // Expected revenue is a whole number of cases at our flat fee, so each customer is rounded to that. The
   // total is still the graph's, to within a few thousand dollars.
   CUSTOMERS.forEach((c) => { c.expected = Math.round(c.expected / PRICING.perCase) * PRICING.perCase; });
+  // How much each client has grown: its cases this year next to last year. Last year's are shared out too, so
+  // they add up to last year's revenue. SAMPLE DATA: who grew faster is made up.
+  const before = shareOut(Math.round(totals.lastYear / PRICING.perCase), CUSTOMERS.map((c, i) => SIZES.expected[i] * (0.6 + rng(`last-year-${c.company}`)() * 0.9)));
+  CUSTOMERS.forEach((c, i) => {
+    c.cases = casesThisYear(c);
+    c.casesBefore = before[i];
+    c.growth = c.cases / c.casesBefore;
+    c.employees = Math.round(c.cases / (c.share / 100) / CASES_PER_EMPLOYEE);
+  });
 }
 matchGraph(); // before any cases are made, since they add up to the expected revenue
 
@@ -61,8 +73,9 @@ CUSTOMERS.forEach((c) => { c.topType = caseTypesOf(c)[0]; c.topCases = c.topType
 const COLUMNS = [
   { key: 'company', label: 'Company', type: 'text' },
   { key: 'topCases', label: 'Case type driving the most revenue', type: 'num', money: true },
+  { key: 'cases', label: 'Cases this year', type: 'num' },
+  { key: 'growth', label: 'Growth in cases', type: 'num' },
   { key: 'currentUsers', label: 'Current users', type: 'num' },
-  { key: 'allUsers', label: 'All users', type: 'num' },
   { key: 'expected', label: 'Expected revenue', type: 'num', money: true },
   { key: 'current', label: 'Current revenue', type: 'num', money: true },
   { key: 'champion', label: 'Champion', type: 'text' },
@@ -93,7 +106,9 @@ const matches = (c) => COLUMNS.filter(isOn).every(({ key, type }) => {
 });
 
 const money = (v) => '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : Math.round(v / 1000) + 'k');
-const num = (v) => v.toLocaleString('en-US');
+const num = (v) => Number(v.toFixed(1)).toLocaleString('en-US');
+const times = (v) => `${v.toFixed(1)}×`;
+const SLOW = 0.8; // growing less than this much of the average is flagged as slow
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function rows() {
@@ -106,6 +121,7 @@ function rows() {
 function tableHtml() {
   const list = rows();
   const tot = (k) => list.reduce((s, c) => s + c[k], 0);
+  const average = CUSTOMERS.reduce((s, c) => s + c.cases, 0) / CUSTOMERS.reduce((s, c) => s + c.casesBefore, 0);
   return `
     <table class="cust-table">
       <thead><tr>
@@ -120,13 +136,13 @@ function tableHtml() {
       </tr></thead>
       <tbody>
         ${list.map((c) => {
-          const pct = Math.round((c.currentUsers / c.allUsers) * 100);
           const rev = Math.round((c.current / c.expected) * 100);
           return `<tr>
             <td class="text company">${companyLink(c.company)}</td>
             <td class="num"><button class="champ-btn" type="button" data-company="${esc(c.company)}" data-glow="cases" aria-haspopup="dialog" aria-label="${money(c.topCases)} from ${esc(c.topType.type.toLowerCase())} cases at ${esc(c.company)}">${money(c.topCases)}</button><span class="sub-val">${esc(c.topType.type)}, ${num(c.topType.count)} of ${num(casesOf(c).length)} cases</span></td>
-            <td class="num"><button class="champ-btn" type="button" data-users="${esc(c.company)}" aria-haspopup="dialog" aria-label="${num(c.currentUsers)} current users at ${esc(c.company)}">${num(c.currentUsers)}</button><span class="sub-val">${pct}% active</span></td>
-            <td class="num">${num(c.allUsers)}</td>
+            <td class="num">${num(c.cases)}<span class="sub-val">${Math.round(c.share)}% of the firm’s cases</span></td>
+            <td class="num">${times(c.growth)}${c.growth < SLOW * average ? ' <span class="pill bad">Slow</span>' : ''}<span class="sub-val">${num(c.casesBefore)} last year</span></td>
+            <td class="num"><button class="champ-btn" type="button" data-users="${esc(c.company)}" aria-haspopup="dialog" aria-label="${num(c.currentUsers)} current users at ${esc(c.company)}">${num(c.currentUsers)}</button><span class="sub-val">of about ${num(c.employees)} employees</span></td>
             <td class="num"><button class="champ-btn" type="button" data-expected="${esc(c.company)}" aria-haspopup="dialog" aria-label="${money(c.expected)} expected revenue from ${esc(c.company)}">${money(c.expected)}</button></td>
             <td class="num">${money(c.current)}<span class="sub-val">${rev}% of expected</span></td>
             <td class="text nowrap"><button class="champ-btn" type="button" data-champ="${esc(c.company)}" aria-haspopup="dialog">${esc(c.champion)}</button></td>
@@ -137,8 +153,9 @@ function tableHtml() {
       <tfoot><tr>
         <td class="text">Total · ${list.length === CUSTOMERS.length ? '' : `${list.length} of `}${CUSTOMERS.length} companies</td>
         <td class="num">${money(tot('topCases'))}</td>
+        <td class="num">${num(tot('cases'))}</td>
+        <td class="num">${list.length ? times(tot('cases') / tot('casesBefore')) : 'N/A'}</td>
         <td class="num">${num(tot('currentUsers'))}</td>
-        <td class="num">${num(tot('allUsers'))}</td>
         <td class="num">${money(tot('expected'))}</td>
         <td class="num">${money(tot('current'))}</td>
         <td></td><td></td>
@@ -173,13 +190,13 @@ export function customersView() {
       <div class="card-head">
         <div>
           <h2>Customers</h2>
-          <p class="sub">The users, revenue, and champion for each customer. Current revenue is this year so far, and expected revenue is the full-year forecast, so both totals match the graph above. Cases are for the whole year, at ${`$${num(PRICING.perCase)}`} each.</p>
+          <p class="sub">The cases, growth, revenue, and champion for each customer. Current revenue is this year so far, and expected revenue is the full-year forecast, so both totals match the graph above. Cases are for the whole year, at ${`$${num(PRICING.perCase)}`} each, and growth compares them to last year. A client can grow by sending us more of its cases.</p>
         </div>
         <button type="button" class="btn btn-small" data-clear-all ${COLUMNS.some(isOn) ? '' : 'hidden'}>Clear all filters</button>
       </div>
       <div class="table-scroll">${tableHtml()}</div>
       <div class="cf-menu" role="dialog" hidden></div>
-      <p class="note">Sample data. Click a column heading to sort, or the funnel beside it to filter. You can also click the top case type, current users, or expected revenue to see what is behind them, or a champion to contact them.</p>
+      <p class="note">Sample data. Slow means the client’s cases are growing at less than ${SLOW * 100}% of the average for all clients. Click a column heading to sort, or the funnel beside it to filter. You can also click the top case type, current users, or expected revenue to see what is behind them, or a champion to contact them.</p>
     </section>`;
 }
 

@@ -16,8 +16,8 @@ const percent = (v) => `${Math.round(v)}%`;
 // What can be measured. of: for one customer. cases: for a group of cases, where that makes sense.
 const METRICS = {
   currentUsers: { name: 'Current users', show: whole, of: (c) => c.currentUsers },
-  allUsers: { name: 'All users', show: whole, of: (c) => c.allUsers },
-  active: { name: 'Share of users who are active', show: percent, of: (c) => (c.currentUsers / c.allUsers) * 100 },
+  growth: { name: 'Growth in cases', show: (v) => `${v.toFixed(1)}×`, of: (c) => c.growth },
+  share: { name: 'Share of the firm’s cases', show: percent, of: (c) => c.share },
   expected: { name: 'Expected revenue', show: money, of: (c) => c.expected, cases: (list) => sum(list, (x) => x.revenue) },
   current: { name: 'Current revenue', show: money, of: (c) => c.current },
   reached: { name: 'Share of expected revenue reached', show: percent, of: (c) => (c.current / c.expected) * 100 },
@@ -44,9 +44,9 @@ const WORDS = [
   ['metric', 'value', /\b(average )?case values?\b|\bvalue of cases?\b/],
   ['metric', 'current', /\bcurrent revenue\b/],
   ['metric', 'expected', /\bexpected revenue\b|\brevenue\b/],
-  ['metric', 'active', /\b(share|percent|percentage|%) (of users )?active\b|\bactive users? (share|rate)\b|\busage\b|\badoption\b/],
+  ['metric', 'share', /\b(share|percent|percentage) of (the |their )?(firm )?cases\b/],
+  ['metric', 'growth', /\b(case )?growth( in cases)?\b/],
   ['metric', 'currentUsers', /\b(current|active) users?\b/],
-  ['metric', 'allUsers', /\b(all|total) users?\b/],
   ['metric', 'currentUsers', /\busers?\b/],
   ['metric', 'cases', /\bcases?\b/],
   ['metric', 'tenure', /\byears as a customer\b|\btenure\b|\bhow long\b/],
@@ -59,13 +59,13 @@ export const FILLER = new Set(`a about across all an analytics and are as at ave
   relate relation relationship show that the their there they to total us versus vs we what which who with`.split(/\s+/));
 
 export const EXAMPLES = [
-  'Expected revenue correlated to current users',
+  'Growth in cases correlated to current users',
   'Current revenue correlated to champion type',
   'Revenue correlated to case type',
   'How many cases are in each stage?',
 ];
 
-const HELP = 'Try comparing expected or current revenue, current or all users, usage, number of cases, case value, or years as a customer with each other, or with champion type, case type, or case stage.';
+const HELP = 'Try comparing expected or current revenue, current users, growth in cases, share of the firm’s cases, number of cases, case value, or years as a customer with each other, or with champion type, case type, or case stage.';
 const sorry = (why) => ({ html: `<p>${why} ${HELP}</p>` });
 
 // words and filler are the ones a page knows. Also used by case-analytics.js.

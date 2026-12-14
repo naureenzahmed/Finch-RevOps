@@ -1,9 +1,9 @@
 // The team. Change names here, and they change everywhere: the sequences on Enrichment and Sequencing
-// in Sales Operations, and the case managers on Activity Mapping in Revenue Operations.
+// in Sales Operations, and the case team leads on Activity Mapping in Revenue Operations.
 // Team Bandwidth Management has its own list, with roles, in revenue-ops/js/team.js.
 // email and linkedin set how busy the sample data makes each person; on is whether their weekly run
 // starts out on, until someone switches it on the page.
-// salesOnly leaves someone out of the case managers.
+// The case team leads are everyone who isn't one of the GTM_LEADS below.
 export const TEAM = [
   { name: 'Remy Gordon', email: 5, linkedin: 16 },
   { name: 'Kelly Jacques', email: 3, linkedin: 9, on: true },
@@ -20,7 +20,7 @@ export const TEAM = [
   { name: 'Dougall Hamilton', email: 4, linkedin: 11 },
   { name: 'Rachel Fuld Cohen', email: 6, linkedin: 9 },
   { name: 'Cam Krystkowiak', email: 3, linkedin: 12 },
-  { name: 'Beeta Rezakhani', email: 5, linkedin: 9, salesOnly: true },
+  { name: 'Beeta Rezakhani', email: 5, linkedin: 9 },
 ];
 
 // The GTM leads, who share out the accounts and deals on every Sales Operations page.

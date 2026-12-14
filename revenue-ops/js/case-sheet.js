@@ -3,7 +3,7 @@
 // days, YTD or From/To dates) and the multi-select filters are in both Metrics and Cases, since the two
 // are far apart on the page, and a change in one shows in the other.
 
-import { RECORDS, DIMENSIONS, SETTLED_STAGES, PARALEGALS, TIMELINE } from './cases-data.js';
+import { RECORDS, DIMENSIONS, SETTLED_STAGES, MOST_CASES, TIMELINE } from './cases-data.js';
 import { bindDateRange, presetRange, rangeLabel } from './date-range.js';
 import { downloadCsv } from '../../js/shared.js';
 
@@ -26,7 +26,7 @@ const COLUMNS = [
   ['injuryType', 'Injury type', 'text'], ['injury', 'Injury', 'text'], ['valueTier', 'Tier', 'text'],
   ['clarity', 'Liability clarity', 'text'], ['coverage', 'Coverage', 'text'], ['stage', 'Stage', 'text'],
   ['solDate', 'SOL deadline', 'date'], ['solDays', 'Days to SOL', 'sol'], ['solStatus', 'SOL status', 'text'],
-  ['role', 'Handled by', 'text'], ['caseManager', 'Case manager', 'text'], ['department', 'Department', 'text'],
+  ['role', 'Handled by', 'text'], ['caseManager', 'Case team lead', 'text'], ['department', 'Department', 'text'],
   ['theory', 'Theory of liability', 'text'], ['liabilityBasis', 'Liability basis', 'text'],
   ['duty', 'Duty', 'text'], ['breach', 'Breach', 'text'], ['causation', 'Causation', 'text'], ['damagesProof', 'Damages (proof)', 'text'], ['defendant', 'Defendant', 'text'], ['procedure', 'Procedure', 'text'],
   ['claim', 'Claim type', 'text'], ['court', 'Court', 'text'], ['state', 'State', 'text'], ['source', 'Marketing source', 'text'],
@@ -167,33 +167,39 @@ const METRICS = [
         <div class="${u90.length ? 'sol-90' : ''}"><p class="mt-big">${u90.length}</p><p class="mt-sub">Under 90 days</p></div>
       </div>
       <p class="mt-sub">Open files not yet settled · ${open.length} in view${open.length ? closestText(Math.min(...open.map((c) => c.solDays))) : ''}</p>
-      ${list.length ? `<p class="mt-sub mt-sublabel">Under 90 days or past due, by case manager</p><ul class="mt-bars">${list.map(([m, n]) => `<li><span>${esc(m)}</span><span class="mt-bar"><i class="hot" style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join('')}</ul>` : ''}
+      ${list.length ? `<p class="mt-sub mt-sublabel">Under 90 days or past due, by case team lead</p><ul class="mt-bars">${list.map(([m, n]) => `<li><span>${esc(m)}</span><span class="mt-bar"><i class="hot" style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join('')}</ul>` : ''}
       <p class="mt-sub">Simplified sample rules by state and claim. Real deadlines have exceptions (minors, discovery rule, tolling) and need to be checked by an attorney.</p>`;
   }],
   ['column', 'Analytics by column', columnHtml],
-  ['caseload', 'Cases per case manager', (recs) => {
-    const open = recs.filter(isOpenPreLit);
+  ['caseload', 'Cases per case manager', () => {
+    // Everyone's whole caseload, so the period doesn't apply. The size of each team comes from all of its
+    // open cases, so filtering to some of them doesn't change how many people are on it.
+    const open = RECORDS.filter(isOpenPreLit);
     const list = DIMENSIONS.caseManager.order.map((m) => {
       const files = open.filter((c) => c.caseManager === m);
-      return [m, files.length, PARALEGALS.map((p) => files.filter((c) => c.paralegal === p).length)];
+      return [m, files.filter(matchesFilters).length, Math.ceil(files.length / MOST_CASES)];
     }).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+    const sum = (k) => list.reduce((s, row) => s + row[k], 0);
     return `
-      <p class="mt-big">${num(avg(list.map(([, n]) => n)), 1)}<small> open pre-lit files per manager</small></p>
+      <p class="mt-big">${num(list.length ? sum(1) / sum(2) : 0)}<small> open pre-lit cases per case manager</small></p>
       ${list.length ? `<table class="mt-table mt-para">
-        <thead><tr><th scope="col">Case manager</th>${PARALEGALS.map((p) => `<th scope="col">${p}</th>`).join('')}<th scope="col">Total</th></tr></thead>
-        <tbody>${list.map(([m, n, split]) => `<tr><th scope="row">${esc(m)}</th>${split.map((x) => `<td class="num">${x}</td>`).join('')}<td class="num"><b>${n}</b></td></tr>`).join('')}</tbody>
-      </table>` : '<p class="mt-none">No open pre-lit files.</p>'}`;
+        <thead><tr><th scope="col">Case team lead</th><th scope="col">Case managers</th><th scope="col">Open cases</th><th scope="col">Cases each</th></tr></thead>
+        <tbody>${[...list, ['Total', sum(1), sum(2)]].map(([m, n, people]) => `<tr><th scope="row">${esc(m)}</th><td class="num">${num(people)}</td><td class="num">${num(n)}</td><td class="num"><b>${num(n / people)}</b></td></tr>`).join('')}</tbody>
+      </table>` : '<p class="mt-none">No open pre-lit cases.</p>'}
+      <p class="mt-sub">Every open case before litigation, whatever period is picked above. Each lead has a team of case managers, with at most ${MOST_CASES} open cases each.</p>`;
   }],
-  ['source', 'Fee and cost per case by marketing source', (recs) => {
+  ['source', 'Fee and cost per case by marketing source', () => {
+    // Cases take months to settle, so the period doesn't apply here either: new cases have no fee yet.
+    const all = RECORDS.filter(matchesFilters);
     const rows = DIMENSIONS.source.order.map((s) => {
-      const list = recs.filter((c) => c.source === s);
+      const list = all.filter((c) => c.source === s);
       if (!list.length) return null;
-      const fees = list.reduce((a, c) => a + (c.fee || 0), 0);
+      const done = list.filter(isSettled);
       const cost = list.reduce((a, c) => a + c.marketingCost, 0);
-      return [esc(s), `${list.length}`, short(fees / list.length), short(cost / list.length)];
+      return [esc(s), num(list.length), done.length ? short(done.reduce((a, c) => a + c.fee, 0) / done.length) : 'None yet', short(cost / list.length)];
     }).filter(Boolean);
-    return `${rowsHtml([['', '<span class="mt-h">Cases</span>', '<span class="mt-h">Fee / case</span>', '<span class="mt-h">Cost / case</span>'], ...rows], 3)}
-      <p class="mt-sub">Fee per case is based on the fees earned so far across every case from that source.</p>`;
+    return `${rowsHtml([['', '<span class="mt-h">Cases</span>', '<span class="mt-h">Fee / settled case</span>', '<span class="mt-h">Cost / case</span>'], ...rows], 3)}
+      <p class="mt-sub">Every case, whatever period is picked above. The fee is the law firm’s, and it is the average for the cases that have settled.</p>`;
   }],
 ];
 

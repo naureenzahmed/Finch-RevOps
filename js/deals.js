@@ -2,15 +2,16 @@ import { ACCOUNTS, TODAY, committee } from './data.js';
 import { STATUSES, SIGNED, ODDS, statusOf } from './accountStatus.js';
 import { companies } from './salesPivot.js';
 import { rng } from './rng.js';
-import { PRICING, REFERRAL, casesFor } from '../revenue-ops/js/assumptions.js';
+import { FIRST_YEAR_SHARE, PRICING, REFERRAL, casesFor } from '../revenue-ops/js/assumptions.js';
 
 // Every law firm with a status on Accounts is a deal, so Weekly Pipeline, Accounts and Performance agree.
 
 export const OPEN_STATUSES = STATUSES.filter((s) => s !== SIGNED);
 
-// What we would earn in a year from a firm: the flat fee on the home page for each of its cases. A referral
-// partner only sends us some of them, and the partner firm that takes those pays the fee.
-const ourCases = (account, firm) => (account.offering === 'referral' ? Math.max(1, Math.round(casesFor(firm.revenue) * REFERRAL.sends)) : casesFor(firm.revenue));
+// What we would earn in a firm's first year: the flat fee on the home page for each case it sends us. New
+// clients start with part of their cases. A referral partner only sends the ones it can't take, and the
+// partner firm that takes those pays the fee.
+const ourCases = (account, firm) => Math.max(1, Math.round(casesFor(firm.revenue) * (account.offering === 'referral' ? REFERRAL.sends : FIRST_YEAR_SHARE)));
 export const yearlyPrice = (account, firm) => ourCases(account, firm) * PRICING.perCase;
 
 // "This week" is today and the six days before it.

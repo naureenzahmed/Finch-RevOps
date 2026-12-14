@@ -4,7 +4,7 @@ import { load } from './store.js';
 import { companyLink } from './companyPanel.js';
 import { downloadCsv, matchesSearch } from './shared.js';
 import { whyHtml } from './why.js';
-import { SALES_PROCESS } from '../revenue-ops/js/assumptions.js';
+import { FIRST_YEAR_SHARE, REFERRAL, SALES_PROCESS } from '../revenue-ops/js/assumptions.js';
 import { STUCK_DAYS, WEEK, allDeals, daysBack, expectedLastWeek, moveOf, movedThisWeek } from './deals.js';
 
 // Weekly Pipeline: the open deals, their value by stage, what moved this week, what is at risk, and what
@@ -16,7 +16,7 @@ const ui = { owner: '', offering: '', stage: '', limit: PAGE, riskLimit: PAGE };
 const sum = (list, key) => list.reduce((n, d) => n + d[key], 0);
 const money = (v) => (Math.abs(v) >= 999500 ? `$${(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1000 ? `$${Math.round(v / 1000)}k` : `$${Math.round(v)}`);
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-const shortDate = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const shortDate = (d) => d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 const ago = (n) => (n === 0 ? 'Today' : n === 1 ? 'Yesterday' : `${n} days ago`);
 
 const MOVES = {
@@ -59,7 +59,7 @@ function stageTable(deals) {
   return `
     <div class="table-wrap">
       <table class="data wp-stages">
-        <thead><tr><th>Stage</th><th class="r">Deals</th><th class="r">Value for one year</th><th class="wp-bar-col"><span class="sr">Chart</span></th><th class="r">Chance of signing</th><th class="r">Expected revenue</th><th class="r">At risk</th></tr></thead>
+        <thead><tr><th>Stage</th><th class="r">Deals</th><th class="r">First-year value</th><th class="wp-bar-col"><span class="sr">Chart</span></th><th class="r">Chance of signing</th><th class="r">Expected revenue</th><th class="r">At risk</th></tr></thead>
         <tbody>${rows.map((r) => `
           <tr><td>${stepLabel(r.status)}</td><td class="r">${r.list.length}</td><td class="r">${money(r.value)}</td>
             <td class="wp-bar-col"><i class="wp-bar" style="width:${(r.value / max) * 100}%"></i></td>
@@ -76,7 +76,7 @@ function movesTable(moved) {
   return `
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>Law firm</th><th>What happened</th><th>From</th><th>To</th><th class="r">Value for one year</th><th>When</th><th>GTM lead</th></tr></thead>
+        <thead><tr><th>Law firm</th><th>What happened</th><th>From</th><th>To</th><th class="r">First-year value</th><th>When</th><th>GTM lead</th></tr></thead>
         <tbody>${rows.map((d) => `
           <tr><td>${firmCell(d)}</td><td><span class="chip tiny wp-${MOVES[moveOf(d)].cls}">${MOVES[moveOf(d)].label}</span></td>
             <td class="muted">${d.from || 'None'}</td><td>${d.status || 'No status'}</td><td class="r">${money(d.value)}</td>
@@ -90,7 +90,7 @@ function dealTable(list, shown, key, none) {
   return `
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>Law firm</th><th>Best fit</th><th>Stage</th><th class="r">Days in stage</th><th class="r">Value for one year</th><th class="r">Expected revenue</th><th>At risk</th><th>Last activity</th><th>GTM lead</th></tr></thead>
+        <thead><tr><th>Law firm</th><th>Best fit</th><th>Stage</th><th class="r">Days in stage</th><th class="r">First-year value</th><th class="r">Expected revenue</th><th>At risk</th><th>Last activity</th><th>GTM lead</th></tr></thead>
         <tbody>${list.slice(0, shown).map((d) => `
           <tr><td>${firmCell(d)}</td><td>${fitOf(d.a).name}</td><td>${d.status}</td><td class="r">${d.days}</td><td class="r">${money(d.value)}</td><td class="r">${money(d.expected)}</td>
             <td>${riskChips(d) || '<span class="dash">No</span>'}</td><td class="muted">${d.a.activity ? ago(d.a.activity.daysAgo) : 'None in 30 days'}</td><td class="nowrap">${d.a.owner}</td></tr>`).join('') || `<tr><td colspan="9" class="empty-row">${none}</td></tr>`}
@@ -123,14 +123,14 @@ export function renderPipeline(el, { search }) {
     </div>
 
     <div class="stat-row wp-stats">
-      <div class="stat"><span>Open deals</span><b>${open.length}</b><small>Worth ${money(sum(open, 'value'))} for one year</small></div>
+      <div class="stat"><span>Open deals</span><b>${open.length}</b><small>Worth ${money(sum(open, 'value'))} in the first year</small></div>
       <div class="stat"><span>Expected revenue</span><b>${money(expected)}</b><small>${Math.round(change) === 0 ? 'No change' : `${change > 0 ? 'Up' : 'Down'} ${money(Math.abs(change))}`} from a week ago</small></div>
       <div class="stat"><span>Moved this week</span><b>${moved.length}</b><small>${[[n('forward'), 'forward'], [n('new'), 'new'], [n('back'), 'back'], [n('won'), 'won'], [n('out'), 'left']].filter(([x]) => x).map(([x, l]) => `${x} ${l}`).join(', ') || 'None'}</small></div>
-      <div class="stat"><span>At risk</span><b>${risky.length}</b><small>Worth ${money(sum(risky, 'value'))} for one year</small></div>
+      <div class="stat"><span>At risk</span><b>${risky.length}</b><small>Worth ${money(sum(risky, 'value'))} in the first year</small></div>
     </div>
 
     <h2 class="h2 q-h">Value by stage</h2>
-    <p class="section-desc">What the deals at each step would pay us in a year, and what we expect once the chance of signing is counted. The steps are the sales process on the home page, and signed contracts are not in the total because they are already won.</p>
+    <p class="section-desc">What the deals at each step would pay us in the first year, and what we expect once the chance of signing is counted. The steps are the sales process on the home page, and signed contracts are not in the total because they are already won.</p>
     ${stageTable(deals)}
 
     <h2 class="h2 q-h">What moved this week</h2>
@@ -159,7 +159,7 @@ export function renderPipeline(el, { search }) {
         <p><b>What happens next:</b> ${q.next}</p>
       </div>`).join('')}
     </div>
-    <p class="mx-foot">Sample data. Value is one year of the offering that fits each law firm, at the prices on the home page. Expected revenue is that value times the chance of signing, the same as on Performance, which also counts deals already won.</p>
+    <p class="mx-foot">Sample data. Value is the first year at the price on the home page. We assume a new client starts by sending us ${FIRST_YEAR_SHARE * 100}% of its cases, which is the low end for our clients today, and a Referral partner sends ${REFERRAL.sends * 100}%. Expected revenue is that value times the chance of signing, the same as on Performance, which also counts deals already won.</p>
   `;
 
   const redraw = () => renderPipeline(el, { search });
@@ -172,6 +172,6 @@ export function renderPipeline(el, { search }) {
   }));
   el.querySelectorAll('[data-more]').forEach((b) => b.addEventListener('click', () => { ui[b.dataset.more] += PAGE; redraw(); }));
   el.querySelector('[data-export]').addEventListener('click', () => downloadCsv(`deals-${isoDate(TODAY)}.csv`,
-    ['Law firm', 'Practice area', 'Best fit', 'Stage', 'Days in stage', 'Value for one year', 'Chance of signing', 'Expected revenue', 'At risk', 'GTM lead'],
+    ['Law firm', 'Practice area', 'Best fit', 'Stage', 'Days in stage', 'First-year value', 'Chance of signing', 'Expected revenue', 'At risk', 'GTM lead'],
     listed.map((d) => [d.a.name, d.a.area, fitOf(d.a).name, d.status, d.days, d.value, `${ODDS[d.status] * 100}%`, d.expected, d.risks.join(', ') || 'No', d.a.owner])));
 }

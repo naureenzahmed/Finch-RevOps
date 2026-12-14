@@ -1,4 +1,4 @@
-import { ACCOUNTS, ACCOUNT_BY_ID, ME, OFFERINGS, fitOf, isoDate } from './data.js';
+import { ACCOUNTS, ACCOUNT_BY_ID, ME, OFFERINGS, fitOf, fmtDate } from './data.js';
 import { load, save } from './store.js';
 import { companyLink } from './companyPanel.js';
 import { openPoints } from './queueDialogs.js';
@@ -144,8 +144,8 @@ function card(a, i, mem) {
 function body(a) {
   if (a.kind === 'intent') {
     const lines = [];
-    if (a.visits) lines.push(`<li>${a.visits} visit${a.visits > 1 ? 's' : ''} in the last 30 days, most recently on ${isoDate(a.lastVisit)}</li>`);
-    if (a.highIntent) lines.push(`<li>${a.highIntent} high-intent view${a.highIntent > 1 ? 's' : ''} in this period, most recently on ${isoDate(a.lastVisit)}</li>`);
+    if (a.visits) lines.push(`<li>${a.visits} visit${a.visits > 1 ? 's' : ''} in the last 30 days, most recently on ${fmtDate(a.lastVisit)}</li>`);
+    if (a.highIntent) lines.push(`<li>${a.highIntent} high-intent view${a.highIntent > 1 ? 's' : ''} in this period, most recently on ${fmtDate(a.lastVisit)}</li>`);
     const delta = a.delta ? `<p><b>+${a.delta} points</b> in the last 14 days after <span class="chip teal">${a.deltaTag}</span></p>` : '';
     return `${delta}${lines.length ? `<ul>${lines.join('')}</ul>` : ''}`;
   }

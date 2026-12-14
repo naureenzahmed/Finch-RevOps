@@ -812,3 +812,6 @@ body .rev-top h2 { font-size: 22px; letter-spacing: -0.01em; }
 .rf-bar i { display: block; height: 12px; min-width: 2px; margin-top: 4px; border-radius: 0 4px 4px 0; background: var(--icon); }
 .rf-end { margin: 16px 0 0; font-size: 15px; }
 .rf-more { margin-top: 14px; }
+
+/* Slow growth in the Customers table. Red is only for something bad. */
+.pill.bad { background: #fbdfe1; color: #a3223a; }

@@ -5,11 +5,13 @@
 // damages), liability basis, value / severity tier,
 // liability clarity, insurance coverage, stage, who handles it, department,
 // theory of liability, defendant type, procedural structure, claim type and
-// court, statute of limitations deadline, plus case manager, marketing source, medical specials, settlement,
+// court, statute of limitations deadline, plus case team lead, marketing source, medical specials, settlement,
 // fee, marketing cost, timings and client communication. Cases are opened over the last two years, counted back from today,
 // and come out the same on every load that day. Replace with real cases.
 
-import { TEAM } from '../../js/team.js';
+import { GTM_LEADS, TEAM } from '../../js/team.js';
+import { casesOpened } from './forecasting.js';
+import { PRICING } from './assumptions.js';
 
 const rnd = (seed) => () => {
   seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
@@ -170,8 +172,8 @@ function solStatus(days) {
   if (days < 365) return SOL_STATUS[4];
   return SOL_STATUS[5];
 }
-// The same people as on Enrichment and Sequencing, with how often each one gets a case (sample).
-const CASE_MANAGERS = TEAM.filter((t) => !t.salesOnly).map((t) => t.name);
+// The people on Enrichment and Sequencing who aren't GTM leads, with how often each one gets a case (sample).
+const CASE_MANAGERS = TEAM.filter((t) => !GTM_LEADS.includes(t.name)).map((t) => t.name);
 const CM_W = CASE_MANAGERS.map((_, i) => 12 - ((i * 4) % 7));
 const SOURCES = ['Google Ads', 'TV', 'Attorney referral', 'Former client referral', 'SEO / organic', 'Social media', 'Billboards'];
 const SOURCE_W = [20, 14, 34, 10, 9, 7, 6];
@@ -215,6 +217,8 @@ const THEORY_BY_TYPE = { 'Explosion / dangerous activity': [5, 5, 90, 0], 'Dog b
 const DEFENDANT_BY_TYPE = { 'Rideshare accident': [10, 90, 0, 0, 0], 'Civil rights': [0, 0, 0, 0, 100], 'Auto defect': [0, 0, 0, 100, 0] };
 // Medical specials (bills) range per tier, and the multiple of specials a case is worth.
 const MEDICALS = { [TIERS[0]]: [3000, 12000], [TIERS[1]]: [12000, 45000], [TIERS[2]]: [45000, 180000], [TIERS[3]]: [180000, 900000] };
+// Brings each tier down to size, so that the average settlement is about the TYPICAL_CASE in assumptions.js.
+const SIZE = { [TIERS[0]]: 0.74, [TIERS[1]]: 0.46, [TIERS[2]]: 0.28, [TIERS[3]]: 0.175 };
 const MULTIPLE = { [TIERS[0]]: [1.8, 3.2], [TIERS[1]]: [2.4, 4], [TIERS[2]]: [3, 5], [TIERS[3]]: [3.5, 8] };
 // Days from intake to demand (mostly treatment), and from demand to settlement, per tier.
 const TO_DEMAND = { [TIERS[0]]: [75, 150], [TIERS[1]]: [140, 260], [TIERS[2]]: [220, 420], [TIERS[3]]: [120, 300] };
@@ -255,7 +259,7 @@ export const DIMENSIONS = {
   court: { label: 'Court', order: COURTS },
   state: { label: 'State', order: STATES },
   solStatus: { label: 'SOL deadline', order: SOL_STATUS },
-  caseManager: { label: 'Case manager', order: CASE_MANAGERS },
+  caseManager: { label: 'Case team lead', order: CASE_MANAGERS },
   source: { label: 'Marketing source', order: SOURCES },
   month: { label: 'Month opened', order: MONTHS },
 };
@@ -295,8 +299,9 @@ function stepFor(rand, back) {
   return STEP_TIME.length - 1;
 }
 
-// The paralegals each case manager's cases are split between.
-export const PARALEGALS = ['Paralegal 1', 'Paralegal 2', 'Paralegal 3'];
+// Each lead runs a team of case managers, with enough of them that nobody has more open cases than this.
+// ASSUMPTION: change the limit here.
+export const MOST_CASES = 100;
 
 // The steps between intake and settlement, in order, for the timeline on Activity Mapping by Cases. The
 // first four add up to daysToDemand and the last two to daysToSettle. share: the part of that time each
@@ -333,11 +338,16 @@ function timelineOf(i, days, touchpoints) {
   return Object.fromEntries(TIMELINE.map(({ key }, k) => [key, { days: lengths[k], touchpoints: touches[k] }]));
 }
 
-function build() {
-  const rand = rnd(20261211);
+// list is { n, back }: each case's number and how many days ago it was opened. A case is made
+// from its number alone, so it stays the same from one day to the next. Without a list it makes a set of
+// 4,000 spread over two years.
+function build(list) {
+  const shared = rnd(20261211);
   const t = today0();
   const out = [];
-  for (let i = 0; i < 4000; i++) {
+  for (let k = 0; k < (list ? list.length : 4000); k++) {
+    const i = list ? list[k].n : k;
+    const rand = list ? rnd(20261211 + i * 7919) : shared;
     const g = pick(rand, GROUPS, GROUPS.map((x) => x[1]));
     const [practiceGroup, , types, typeW, tierW, theoryW, defW, clearChance, specialized] = g;
     const caseType = pick(rand, types, typeW);
@@ -362,11 +372,13 @@ function build() {
 
     const between = ([a, b], from = rand) => a + from() * (b - a);
     const logBetween = ([a, b]) => Math.exp(Math.log(a) + rand() * (Math.log(b) - Math.log(a)));
-    const medicals = Math.round(logBetween(MEDICALS[valueTier]) / 100) * 100;
-    const value = Math.round((medicals * between(MULTIPLE[valueTier])) / 500) * 500;
+    const bills = Math.round(logBetween(MEDICALS[valueTier]) / 100) * 100;
+    const full = Math.round((bills * between(MULTIPLE[valueTier])) / 500) * 500; // before SIZE
+    const medicals = Math.round((bills * SIZE[valueTier]) / 100) * 100;
+    const value = Math.round((full * SIZE[valueTier]) / 500) * 500;
 
     // Opened in the last two years, more of them recently.
-    const back = Math.floor(729 * (1 - Math.sqrt(rand())));
+    const back = list ? list[k].back : Math.floor(729 * (1 - Math.sqrt(rand())));
     const opened = new Date(t.getFullYear(), t.getMonth(), t.getDate() - back);
 
     // Step. Complex, disputed and catastrophic files are often hard-fought, so they take longer to settle.
@@ -382,9 +394,9 @@ function build() {
 
     let court = 'State court';
     if (practiceGroup === "Workers' compensation") court = "Workers' comp board";
-    else if (value > 75000) {
+    else if (full > 75000) {
       const fed = procedure !== 'Single event' ? 0.85 : defendant === 'Government entity' ? 0.5 : practiceGroup.startsWith('Trucking') ? 0.35 : 0.1;
-      if (rand() < fed) court = 'Federal court';
+      if (rand() < fed && value > 75000) court = 'Federal court';
     }
 
     // PIP / no-fault claims only come from no-fault states.
@@ -451,7 +463,6 @@ function build() {
       ...damagesFor(rand, value, medicals, TIERS.indexOf(valueTier), injuryType, practiceGroup),
       defendant, procedure, claim, court, state,
       caseManager: pick(rand, CASE_MANAGERS, CM_W),
-      paralegal: pick(rnd(i + 14000), PARALEGALS, [4, 3, 3]),
       source,
       month: monthLabel(opened), value, daysOpen: back, cases: 1,
       medicals, settlement,
@@ -472,4 +483,8 @@ function build() {
   return out.reverse(); // newest first
 }
 
-export const RECORDS = build();
+// Our clients' cases. Each one pays the flat fee, so this year's cases times the fee are this year's revenue.
+export const RECORDS = build(casesOpened(PRICING.perCase, 730));
+
+// The kinds of case that law firms in Sales Operations handle. They aren't clients, so these are never counted.
+export const KINDS_OF_CASE = build();

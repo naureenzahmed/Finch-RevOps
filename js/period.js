@@ -5,8 +5,8 @@ const utc = (iso) => new Date(`${iso}T00:00:00Z`);
 const iso = (d) => d.toISOString().slice(0, 10);
 export const dayNumber = (day) => utc(day).getTime() / DAY;
 const addDays = (day, n) => iso(new Date(utc(day).getTime() + n * DAY));
-const nice = (day) => utc(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const full = (day) => utc(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const nice = (day) => utc(day).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const full = (day) => utc(day).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const NAMES = { from: 'Start date', to: 'End date' };
 
@@ -185,9 +185,9 @@ export function bars([from, to], { maxDays = 16, wholeWeeks = false } = {}) {
   for (let n = first; n <= last; n++) {
     const d = new Date(n * 86400000);
     const day = d.toISOString().slice(0, 10);
-    if (!out.length || per === 'Day' || (per === 'Week' && (wholeWeeks ? (last - n) % 7 === 6 : !d.getUTCDay())) || (per === 'Month' && d.getUTCDate() === 1)) {
+    if (!out.length || per === 'Day' || (per === 'Week' && (wholeWeeks ? (last - n) % 7 === 6 : d.getUTCDay() === 1)) || (per === 'Month' && d.getUTCDate() === 1)) {
       const withYear = !out.length || !d.getUTCMonth();
-      out.push({ range: [day, day], label: d.toLocaleDateString('en-GB', per === 'Month' ? { month: 'short', year: withYear ? 'numeric' : undefined, timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' }) });
+      out.push({ range: [day, day], label: d.toLocaleDateString('en-US', per === 'Month' ? { month: 'short', year: withYear ? 'numeric' : undefined, timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' }) });
     } else out[out.length - 1].range[1] = day;
   }
   return { per, list: out };

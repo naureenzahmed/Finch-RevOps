@@ -7,9 +7,27 @@
 //   fee          client fee terms pulled from the intake/settlement columns
 //   caseTypes    the specialty column split into case types
 // Our relationship with each firm (users, incoming users, feedback) is not
-// in the sheet, so those start empty.
+// in the sheet, so those are sample data (USERS below), and empty for most firms.
 
 import { PRICING, casesFor } from './assumptions.js';
+
+// SAMPLE DATA: the firms here that use Finch today, by job title, and the people who start next. These are real
+// firms, so nobody is named. starts is how many days from today.
+const USERS = {
+  'Thompson Law Injury Lawyers': {
+    users: [['Case Manager', 5], ['Paralegal', 4], ['Personal Injury Attorney', 3], ['Intake Specialist', 3]],
+    incoming: [{ title: 'Paralegal', count: 2, starts: 7 }, { title: 'Intake Specialist', count: 2, starts: 21 }],
+  },
+  'Bader Law': {
+    users: [['Case Manager', 6], ['Paralegal', 5], ['Personal Injury Attorney', 4], ['Medical Records Specialist', 3]],
+    incoming: [{ title: 'Case Manager', count: 3, starts: 7 }, { title: 'Demand Writer', count: 2, starts: 28 }],
+  },
+  'The Simon Law Group (Justice Team)': {
+    users: [['Personal Injury Attorney', 4], ['Paralegal', 4], ['Case Manager', 3], ['Demand Writer', 1]],
+    incoming: [{ title: 'Paralegal', count: 2, starts: 14 }, { title: 'Legal Assistant', count: 1, starts: 14 }],
+  },
+};
+export const countOf = (list) => list.reduce((s, x) => s + (Array.isArray(x) ? x[1] : x.count), 0);
 
 export const COMPANIES = [
   {
@@ -415,7 +433,7 @@ export const COMPANIES = [
     preLit: 'Not published', fee: 'Not stated',
     notes: 'Founded 1969; $3,000 vehicle repair program',
   },
-].map((c) => ({ ...c, currentUsers: 0, incoming: [], feedback: [] }));
+].map((c) => ({ ...c, users: USERS[c.company]?.users || [], incoming: USERS[c.company]?.incoming || [], feedback: [] }));
 
 // The steps of a case, in order, and the sheet column for each.
 export const WORKFLOW = [

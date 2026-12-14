@@ -29,7 +29,7 @@ function kpisHtml() {
       ${tile('Average case value', money(worth(RECORDS) / RECORDS.length))}
       ${tile('At demand or later', count(late), `of ${count(RECORDS.length)}`)}
     </div>
-    <p class="note">${count(RECORDS.filter((c) => c.value >= 500000).length)} cases are worth $500k or more. Case value is what each case is expected to settle for. Sample data.</p>`;
+    <p class="note">${count(RECORDS.filter((c) => c.value >= 250000).length)} cases are worth $250k or more. Case value is what each case is expected to settle for. Sample data.</p>`;
 }
 
 const phasesHtml = (picked) => `

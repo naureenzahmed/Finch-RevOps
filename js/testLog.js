@@ -1,4 +1,5 @@
 import { REPS, TODAY, isoDate } from './data.js';
+import { daysBack } from './deals.js';
 import { downloadCsv } from './shared.js';
 import { JOURNEY } from './funnel.js';
 import { openTestStore } from './testStore.js';
@@ -8,22 +9,24 @@ import { openTestStore } from './testStore.js';
 // A test with no end date is still running.
 
 const TODAY_ISO = isoDate(TODAY);
+const ago = (days) => isoDate(daysBack(days));
 
-// SAMPLE DATA: made up tests, until the team adds its own.
+// SAMPLE DATA: made up tests, until the team adds its own. The law firms in each one are never more than the
+// charts on this page show for the same dates.
 const SAMPLES = {
-  'sample-1': { name: 'Standard contract terms with online signing', stage: 'Contract review', owner: REPS[2], start: '2026-11-16', end: '', before: [14, 6], after: [5, 3], learned: 'Still collecting results.' },
-  'sample-2': { name: 'One-page savings estimate before we ask for a meeting', stage: 'SQL', owner: REPS[0], start: '2026-09-14', end: '2026-10-30', before: [96, 31], after: [94, 46], learned: 'Every GTM lead now sends the estimate first.' },
-  'sample-3': { name: 'Security documents sent ahead of the security meeting', stage: 'Discovery meeting', owner: REPS[3], start: '2026-08-03', end: '2026-10-16', before: [40, 20], after: [42, 25], learned: 'It looks promising, so we will run it again with more law firms.' },
-  'sample-4': { name: 'LinkedIn message first instead of an email', stage: 'SQL', owner: REPS[1], start: '2026-06-08', end: '2026-07-24', before: [70, 24], after: [72, 26], learned: 'The order did not matter, so each GTM lead can choose.' },
-  'sample-5': { name: 'Longer signup form that asks about caseload', stage: 'MQL', owner: REPS[1], start: '2026-04-13', end: '2026-05-29', before: [110, 72], after: [104, 51], learned: 'We went back to the short form and ask about caseload on the call.' },
-  'sample-6': { name: 'Same-day call to every new MQL', stage: 'MQL', owner: REPS[0], start: '2026-02-02', end: '2026-03-20', before: [120, 66], after: [118, 85], learned: 'New MQLs are now called the day they come in.' },
+  'sample-1': { name: 'Standard contract terms with online signing', stage: 'Contract review', owner: REPS[2], start: ago(22), end: '', before: [4, 2], after: [4, 3], learned: 'Still collecting results.' },
+  'sample-2': { name: 'One-page savings estimate before we ask for a meeting', stage: 'SQL', owner: REPS[0], start: ago(85), end: ago(39), before: [27, 7], after: [26, 14], learned: 'Every GTM lead now sends the estimate first.' },
+  'sample-3': { name: 'Security documents sent ahead of the security meeting', stage: 'Discovery meeting', owner: REPS[3], start: ago(127), end: ago(53), before: [14, 6], after: [15, 9], learned: 'It looks promising, so we will run it again with more law firms.' },
+  'sample-4': { name: 'LinkedIn message first instead of an email', stage: 'SQL', owner: REPS[1], start: ago(183), end: ago(137), before: [28, 5], after: [29, 6], learned: 'The order did not matter, so each GTM lead can choose.' },
+  'sample-5': { name: 'Longer signup form that asks about caseload', stage: 'MQL', owner: REPS[1], start: ago(239), end: ago(193), before: [66, 31], after: [64, 18], learned: 'We went back to the short form and ask about caseload on the call.' },
+  'sample-6': { name: 'Same-day call to every new MQL', stage: 'MQL', owner: REPS[0], start: ago(309), end: ago(263), before: [62, 15], after: [60, 26], learned: 'New MQLs are now called the day they come in.' },
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const FROM = JOURNEY.slice(0, -1);
 const step = (stage) => `${stage} to ${JOURNEY[JOURNEY.indexOf(stage) + 1]}`;
 const isDay = (d) => /^\d{4}-\d\d-\d\d$/.test(d);
-const nice = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const nice = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 const share = ([n, moved]) => (n ? moved / n : null);
 const pct = (v) => (v === null ? 'None yet' : `${Math.round(v * 100)}%`);
 

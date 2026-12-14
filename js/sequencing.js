@@ -1,4 +1,6 @@
-import { TODAY, fmtDate } from './data.js';
+import { TODAY, fmtDate, isoDate } from './data.js';
+import { dayNumber } from './period.js';
+import { emailsStarted } from './history.js';
 import { rng } from './rng.js';
 import { TEAM } from './team.js';
 import { load, save } from './store.js';
@@ -39,8 +41,8 @@ const listSize = (r) => EMAIL_CAP + (r.noLinkedin ? 0 : LINKEDIN_CAP);
 const day = (y, m, d) => new Date(y, m, d, 12);
 const addDays = (d, n) => day(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const monday = (d) => addDays(d, -((d.getDay() + 6) % 7));
-const START = day(2026, 0, 1);
-const RUN_LIVE = day(2026, 10, 16);
+const START = day(TODAY.getFullYear() - 1, 0, 1);
+const RUN_LIVE = addDays(TODAY, -22);
 
 const ACTIVITY = new Map(EVERYONE.map((rep) => {
   const r = rng(`sequencing-${rep.name}`);
@@ -61,27 +63,36 @@ const ACTIVITY = new Map(EVERYONE.map((rep) => {
   return [rep, days];
 }));
 
-// Total of one measure for some reps, from one day up to but not including another.
+// Total of one measure for some reps, from one day up to but not including another. A GTM lead's email
+// sequences are the ones on Performance, so both pages always show the same.
 function total(reps, metric, from, to) {
-  return reps.reduce((n, rep) => n + ACTIVITY.get(rep).reduce((m, x) => (x.d >= from && x.d < to ? m + x[metric] : m), 0), 0);
+  const [first, end] = [from, to].map((d) => dayNumber(isoDate(d)));
+  return reps.reduce((n, rep) => {
+    const started = metric === 'email' && emailsStarted().get(rep.name);
+    return n + (started ? started.filter((d) => d >= first && d < end).length
+      : ACTIVITY.get(rep).reduce((m, x) => (x.d >= from && x.d < to ? m + x[metric] : m), 0));
+  }, 0);
 }
 
 /* ---------- Weeks, months and quarters ---------- */
-const short = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const short = (d) => d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 const UNITS = {
   week: {
     label: 'Week',
     periods: () => Array.from({ length: 12 }, (_, i) => addDays(monday(TODAY), (i - 11) * 7))
-      .map((from) => ({ from, to: addDays(from, 7), label: short(from), full: `w/c ${short(from)}` })),
+      .map((from) => ({ from, to: addDays(from, 7), label: short(from), full: `Week of ${short(from)}` })),
   },
   month: {
     label: 'Month',
-    periods: () => Array.from({ length: TODAY.getMonth() + 1 }, (_, m) => day(2026, m, 1))
-      .map((from) => ({ from, to: day(2026, from.getMonth() + 1, 1), label: from.toLocaleDateString('en-GB', { month: 'short' }), full: from.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) })),
+    periods: () => Array.from({ length: 12 }, (_, i) => day(TODAY.getFullYear(), TODAY.getMonth() - 11 + i, 1))
+      .map((from) => ({ from, to: day(from.getFullYear(), from.getMonth() + 1, 1), label: from.toLocaleDateString('en-US', { month: 'short' }), full: from.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) })),
   },
   quarter: {
     label: 'Quarter',
-    periods: () => [0, 1, 2, 3].map((q) => ({ from: day(2026, q * 3, 1), to: day(2026, q * 3 + 3, 1), label: `Q${q + 1}`, full: `Q${q + 1} 2026` })),
+    periods: () => [3, 2, 1, 0].map((ago) => day(TODAY.getFullYear(), (Math.floor(TODAY.getMonth() / 3) - ago) * 3, 1)).map((from) => {
+      const name = `Q${from.getMonth() / 3 + 1}`;
+      return { from, to: day(from.getFullYear(), from.getMonth() + 3, 1), label: name, full: `${name} ${from.getFullYear()}` };
+    }),
   },
 };
 
@@ -167,7 +178,7 @@ function drawOverTime(el) {
     </div>
     <div class="pf-legend sq-legend">${SERIES.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>
     <div class="sq-two">
-      ${chartCard('email', 'HubSpot', periods, 'We count each sequence when it starts in HubSpot and credit it to whoever owned the contact at the time. If the contact had no owner, it shows as Unassigned.')}
+      ${chartCard('email', 'HubSpot', periods, 'We count each sequence when it starts in HubSpot and credit it to whoever owned the contact at the time. If the contact had no owner, it shows as Unassigned. The GTM leads’ sequences are the same ones that are on Performance.')}
       ${chartCard('sent', 'HeyReach', periods, 'From each rep’s LinkedIn sender account in HeyReach, across all their campaigns. A quarter is the sum of its three months.')}
     </div>
     <section class="sq-card sq-table">

@@ -3,7 +3,8 @@
 import { GTM_LEADS } from './team.js';
 import { rng } from './rng.js';
 
-export const TODAY = new Date('2026-12-08T12:00:00');
+export const TODAY = new Date();
+TODAY.setHours(12, 0, 0, 0);
 
 // Employee bands that fit personal injury law firms, smallest first.
 export const SIZES = ['1–10', '11–50', '51–200', '201+'];
@@ -295,7 +296,7 @@ CONTACTS.forEach((c) => { c.stage = ACCOUNT_BY_ID.get(c.accountId).stage; });
 export const slotById = (id) => SLOTS.find((s) => s.id === id);
 
 export function fmtDate(d) {
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function isoDate(d) {

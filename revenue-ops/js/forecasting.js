@@ -25,7 +25,7 @@ const MONTHS = [
 ];
 
 // The two years before, by month. This year's forecast comes to 12 times last year, and last year to
-// 10 times the year before. That first year grows to $41.7k a month by December, which is $500k ARR.
+// 10 times the year before. That first year grows to $41.7k a month by December.
 const LAST_YEAR = [44000, 48000, 53000, 58000, 64000, 70000, 77000, 85000, 95000, 108000, 124000, 138000];
 const LAST_FORECAST = [42000, 50000, 52000, 60000, 63000, 72000, 75000, 88000, 93000, 111000, 121000, 133000];
 const FIRST_YEAR = [80, 150, 260, 450, 800, 1400, 2500, 4350, 7650, 13500, 23560, 41700];
@@ -35,8 +35,8 @@ const FIRST_FORECAST = [100, 200, 200, 400, 800, 1300, 2600, 4200, 8000, 13000, 
 const ACTUALS = [MONTHS.map((d) => d.full), LAST_YEAR, FIRST_YEAR];
 const FORECASTS = [MONTHS.map((d) => d.forecast), LAST_FORECAST, FIRST_FORECAST];
 
-// Headline revenue to date, as annual recurring revenue.
-const ARR = 10000000;
+// Headline revenue to date. Not recurring revenue, since clients pay per case.
+const TO_DATE = 10000000;
 
 const REFRESH_MS = 60 * 1000;
 let timer = null;
@@ -96,7 +96,22 @@ function yearCols(now) {
 // This year's revenue so far and its full-year forecast, which the Customers section shares out
 // between the customers so that its totals match the graph.
 export function thisYear(now = new Date()) {
-  return { current: revenueBetween([`${now.getFullYear()}-01-01`, isoLocal(now)], now).actual, expected: yearTotal(0) };
+  return { current: revenueBetween([`${now.getFullYear()}-01-01`, isoLocal(now)], now).actual, expected: yearTotal(0), lastYear: yearTotal(1) };
+}
+
+// Every case opened so far, worked out from the revenue: one each time another flat fee comes in. The cases
+// on Activity Mapping by Cases are made from these, so they always match the graph.
+// n: the case's number since the first one. back: how many days ago it was opened.
+export function casesOpened(fee, days, now = new Date()) {
+  const today = dayNumber(isoLocal(now));
+  const list = [];
+  let revenue = 0, n = 0;
+  for (let d = dayNumber(`${now.getFullYear() - 2}-01-01`); d <= today; d++) {
+    const iso = new Date(d * 86400000).toISOString().slice(0, 10);
+    revenue += revenueBetween([iso, iso], now).actual;
+    for (; (n + 1) * fee <= revenue; n++) if (today - d < days) list.push({ n, back: today - d });
+  }
+  return list;
 }
 
 // What the page shows at a given moment, for the period picked.
@@ -113,7 +128,7 @@ function snapshot(now = new Date()) {
 const money = (v) => v === 0 ? '$0' : '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v < 1e4 ? Number((v / 1000).toFixed(1)) + 'k' : Math.round(v / 1000) + 'k');
 const moneyFull = (v) => '$' + v.toLocaleString('en-US');
 
-const dayText = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const dayText = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const rangeText = ([from, to]) => (from === to ? dayText(from) : `${dayText(from)} to ${dayText(to)}`);
 
 const isWholeMonth = ([from, to]) => from.endsWith('-01') && new Date(Date.parse(`${to}T00:00:00Z`) + 86400000).getUTCDate() === 1;
@@ -194,11 +209,11 @@ function growthHtml(now) {
           <span class="k-val">${times(growthOf(1))} <span class="k-arrow" role="img" aria-label="increasing to">→</span> ${times(growthOf(0))}</span></div>`;
 }
 
-// When only the first year is picked, say how far it got: its last month, times 12.
+// When only the first year is picked, say how far it got.
 function firstYearText(now) {
   const year = String(now.getFullYear() - 2);
   const [from, to] = period.range();
-  return from.startsWith(year) && to === `${year}-12-31` ? `. Grew to <b>${money(FIRST_YEAR[11] * 12)} ARR</b> by December ${year}` : '';
+  return from.startsWith(year) && to === `${year}-12-31` ? `. Grew to <b>${money(FIRST_YEAR[11])} a month</b> by December ${year}` : '';
 }
 
 function bodyHtml(snap) {
@@ -215,7 +230,7 @@ function bodyHtml(snap) {
       </div>
 
       <div class="kpis five">
-        <div><span class="k-label">Revenue to date</span><span class="k-val">${money(ARR).replace('.00M', 'M')} <small class="k-unit">ARR</small></span></div>
+        <div><span class="k-label">Revenue to date</span><span class="k-val">${money(TO_DATE).replace('.00M', 'M')}</span></div>
         <div><span class="k-label">Monthly revenue growth <small>${growth == null ? '' : `(Jan → ${last.m})`}</small></span>
           <span class="k-val">${growth == null ? 'N/A' : `${growth.toFixed(1)}×`}</span></div>
         <div><span class="k-label">Full-year forecast</span><span class="k-val">${money(fullYear)}</span></div>
@@ -268,7 +283,7 @@ function bindChart(card, snap) {
     const d = cols[Number(g.dataset.i)];
     const diff = d.actual - d.forecast;
     const title = per === 'Year' ? d.label : per === 'Month' && isWholeMonth(d.range)
-      ? new Date(`${d.range[0]}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      ? new Date(`${d.range[0]}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
       : rangeText(d.range);
     tip.innerHTML = `
       <strong>${title}${d.current ? ' · so far' : ''}</strong>

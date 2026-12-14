@@ -61,7 +61,7 @@ const WORDS = [
   ['group', 'causation', /\bcausation\b/],
   ['group', 'solStatus', /\bsol( deadlines?| status)?\b|\bstatutes? of limitations?\b|\bdeadlines?\b/],
   ['group', 'source', /\b(marketing |lead )?sources?\b|\breferrals?\b|\bmarketing\b/],
-  ['group', 'caseManager', /\bcase managers?\b|\bmanagers?\b/],
+  ['group', 'caseManager', /\b(case )?team leads?\b|\bcase managers?\b|\bmanagers?\b/],
   ['group', 'defendant', /\bdefendants?( types?)?\b/],
   ['group', 'department', /\bdepartments?\b/],
   ['group', 'court', /\bcourts?\b/],
@@ -84,7 +84,7 @@ const EXAMPLES = [
   'Expected value correlated to injury type',
   'Touchpoints correlated to days from intake to demand',
   'Fees earned correlated to marketing source',
-  'How many cases does each case manager have?',
+  'How many cases does each case team lead have?',
 ];
 
 const HELP = 'Try comparing number of cases, share settled, expected value, settlement, fees, medical bills, marketing cost or return, days to demand or settlement, days to get medical records, days in negotiation, touchpoints, or response time with each other, or with practice group, case type, injury, tier, stage, marketing source, case manager, defendant, state, or month.';

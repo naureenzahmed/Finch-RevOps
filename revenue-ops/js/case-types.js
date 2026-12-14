@@ -1,34 +1,46 @@
 // Case types section on the Activity mapping page: the kinds of personal
 // injury cases lawyers take on.
 
-// SAMPLE DATA (made up): replace with real figures. `openCases` and
-// `avgValue` are hypothetical; `monthsToSettle` is the typical time to a settlement.
+// SAMPLE DATA (made up): replace with real figures. `types` are the case types in the Cases spreadsheet that
+// belong here, and the open cases and their value are counted from it. `monthsToSettle` is the typical time
+// to a settlement.
+import { RECORDS, SETTLED_STAGES } from './cases-data.js';
+
 const CASE_TYPES = [
-  { name: 'Car accidents', desc: 'Collisions between passenger vehicles: rear-end, T-bone, head-on, and multi-car crashes.',
-    openCases: 412, avgValue: 85000, monthsToSettle: 9 },
-  { name: 'Truck accidents', desc: 'Crashes with semi-trucks and commercial vehicles, often involving the trucking company and its insurer.',
-    openCases: 96, avgValue: 640000, monthsToSettle: 12 },
-  { name: 'Motorcycle accidents', desc: 'Riders hit by cars or thrown by road hazards, with injuries that tend to be severe.',
-    openCases: 74, avgValue: 210000, monthsToSettle: 10 },
-  { name: 'Pedestrian and bicycle accidents', desc: 'People on foot or on bikes struck by vehicles in crosswalks, parking lots, or bike lanes.',
-    openCases: 88, avgValue: 190000, monthsToSettle: 10 },
-  { name: 'Slip and fall / premises liability', desc: 'Injuries on someone else’s property from wet floors, broken stairs, poor lighting, or no security.',
-    openCases: 231, avgValue: 60000, monthsToSettle: 11 },
-  { name: 'Medical malpractice', desc: 'Harm from a doctor, nurse, or hospital, such as misdiagnosis, surgical errors, birth injuries, or the wrong medication.',
-    openCases: 58, avgValue: 480000, monthsToSettle: 16 },
-  { name: 'Product liability', desc: 'Injuries from defective products such as medical devices, vehicles, appliances, or recalled drugs.',
-    openCases: 67, avgValue: 350000, monthsToSettle: 14 },
-  { name: 'Workplace and construction injuries', desc: 'Falls, equipment accidents, and site hazards, with claims against third parties beyond workers’ comp.',
-    openCases: 102, avgValue: 270000, monthsToSettle: 12 },
-  { name: 'Wrongful death', desc: 'Claims brought by families when negligence causes a death, from crashes to medical errors.',
-    openCases: 39, avgValue: 920000, monthsToSettle: 13 },
-  { name: 'Dog bites and animal attacks', desc: 'Bites and attacks, usually paid through the owner’s homeowner or renter insurance.',
-    openCases: 64, avgValue: 45000, monthsToSettle: 6 },
-  { name: 'Nursing home abuse and neglect', desc: 'Bedsores, falls, malnutrition, or abuse of residents in care facilities.',
-    openCases: 31, avgValue: 300000, monthsToSettle: 14 },
-  { name: 'Rideshare accidents', desc: 'Crashes involving Uber or Lyft drivers, with layered insurance depending on the trip status.',
-    openCases: 53, avgValue: 120000, monthsToSettle: 10 },
+  { name: 'Car accidents', types: ['Auto accident', 'UM claim', 'UIM claim', 'PIP claim', 'No-fault benefits'], desc: 'Collisions between passenger vehicles: rear-end, T-bone, head-on, and multi-car crashes.',
+    monthsToSettle: 9 },
+  { name: 'Truck accidents', types: ['Small commercial vehicle', 'Delivery van', 'Tractor-trailer'], desc: 'Crashes with semi-trucks and commercial vehicles, often involving the trucking company and its insurer.',
+    monthsToSettle: 12 },
+  { name: 'Motorcycle accidents', types: ['Motorcycle accident'], desc: 'Riders hit by cars or thrown by road hazards, with injuries that tend to be severe.',
+    monthsToSettle: 10 },
+  { name: 'Pedestrian and bicycle accidents', types: ['Pedestrian accident', 'Bicycle accident'], desc: 'People on foot or on bikes struck by vehicles in crosswalks, parking lots, or bike lanes.',
+    monthsToSettle: 10 },
+  { name: 'Slip and fall / premises liability', types: ['Slip and fall', 'Trip and fall', 'Negligent security', 'Pool accident', 'Premises security'], desc: 'Injuries on someone else’s property from wet floors, broken stairs, poor lighting, or no security.',
+    monthsToSettle: 11 },
+  { name: 'Medical malpractice', types: ['Birth injury', 'Surgical error', 'Misdiagnosis'], desc: 'Harm from a doctor, nurse, or hospital, such as misdiagnosis, surgical errors, birth injuries, or the wrong medication.',
+    monthsToSettle: 16 },
+  { name: 'Product liability', types: ['Defective product', 'Auto defect', 'Medical device'], desc: 'Injuries from defective products such as medical devices, vehicles, appliances, or recalled drugs.',
+    monthsToSettle: 14 },
+  { name: 'Workplace and construction injuries', types: ['Workplace injury', 'Occupational illness'], desc: 'Falls, equipment accidents, and site hazards, with claims against third parties beyond workers’ comp.',
+    monthsToSettle: 12 },
+  { name: 'Wrongful death', types: ['Death case'], desc: 'Claims brought by families when negligence causes a death, from crashes to medical errors.',
+    monthsToSettle: 13 },
+  { name: 'Dog bites and animal attacks', types: ['Dog bite'], desc: 'Bites and attacks, usually paid through the owner’s homeowner or renter insurance.',
+    monthsToSettle: 6 },
+  { name: 'Nursing home abuse and neglect', types: ['Bedsores and neglect', 'Falls in care', 'Abuse by staff'], desc: 'Bedsores, falls, malnutrition, or abuse of residents in care facilities.',
+    monthsToSettle: 14 },
+  { name: 'Rideshare accidents', types: ['Rideshare accident'], desc: 'Crashes involving Uber or Lyft drivers, with layered insurance depending on the trip status.',
+    monthsToSettle: 10 },
 ];
+
+const OPEN = RECORDS.filter((c) => !SETTLED_STAGES.includes(c.stage));
+const worth = (list) => list.reduce((s, c) => s + c.value, 0);
+for (const t of CASE_TYPES) {
+  const list = OPEN.filter((c) => t.types.includes(c.caseType));
+  t.openCases = list.length;
+  t.avgValue = list.length ? worth(list) / list.length : 0;
+}
+const OTHER = OPEN.length - CASE_TYPES.reduce((s, t) => s + t.openCases, 0);
 
 // MARKET ESTIMATES for the whole US in a year. `count` is a real published number (what it counts is in
 // `of`, where it is from in `source` and `url`). `claims` is the share that turns into an injury claim:
@@ -57,7 +69,7 @@ const money = (v) => '$' + (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.round(v
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const total = (t) => t.openCases * t.avgValue;
-const ALL = CASE_TYPES.reduce((s, t) => s + total(t), 0);
+const ALL = worth(OPEN);
 
 // The gap: each type's share of our cases next to its share of the market, over the types with a market figure.
 const claimsOf = (t) => MARKET[t.name].count * MARKET[t.name].claims;
@@ -132,7 +144,7 @@ function boxHtml(t) {
       <div class="ind-top"><h3>${esc(t.name)}</h3></div>
       <p class="ct-desc">${esc(t.desc)}</p>
       <dl class="ind-stats">
-        <div><dt>Open cases</dt><dd>${t.openCases}</dd></div>
+        <div><dt>Open cases</dt><dd>${t.openCases.toLocaleString('en-US')}</dd></div>
         <div><dt>Average case value</dt><dd>${money(t.avgValue)}</dd></div>
         <div><dt>Total case value</dt><dd>${money(total(t))}</dd></div>
         <div><dt>Typical time to settle</dt><dd>${t.monthsToSettle} mo</dd></div>
@@ -157,6 +169,6 @@ export function caseTypesView() {
       </div>
       ${summaryHtml()}
       <div class="ind-grid">${list.map(boxHtml).join('')}</div>
-      <p class="note">Our case numbers are sample data and are hypothetical. The market estimates are based on published US numbers, which are linked in each box. The share of people who bring a claim is our own assumption, so please use the gaps as a guide and not as exact numbers. Some of the counts overlap, such as people in cars that were hit by trucks.</p>
+      <p class="note">Our case numbers are sample data and are hypothetical. They are the open cases in the spreadsheet at the bottom of the page, less ${OTHER.toLocaleString('en-US')} of other kinds, such as mass torts and abuse. The market estimates are based on published US numbers, which are linked in each box. The share of people who bring a claim is our own assumption, so please use the gaps as a guide and not as exact numbers. Some of the counts overlap, such as people in cars that were hit by trucks.</p>
     </section>`;
 }

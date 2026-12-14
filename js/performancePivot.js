@@ -1,5 +1,5 @@
-import { ACCOUNTS, OFFERING_NAMES, REPS, TODAY, fitOf, isoDate } from './data.js';
-import { rng } from './rng.js';
+import { OFFERING_NAMES, REPS, fitOf } from './data.js';
+import { FIRST, LAST, history } from './history.js';
 import { load } from './store.js';
 import { STATUSES, ODDS, statusOf } from './accountStatus.js';
 import { companies } from './salesPivot.js';
@@ -7,16 +7,11 @@ import { yearlyPrice } from './deals.js';
 import { allMeetings } from './meetings.js';
 import { createPeriod, dayNumber } from './period.js';
 import { createPivot } from '../revenue-ops/js/pivot.js';
-import { PRICING, REFERRAL } from '../revenue-ops/js/assumptions.js';
+import { FIRST_YEAR_SHARE, PRICING, REFERRAL } from '../revenue-ops/js/assumptions.js';
 
 // The Analysis Table on Performance: one record per account, with what was done there in the period picked.
 // Dials are every call placed, and cold calls the ones somebody picked up.
-// SAMPLE DATA: all of it is made up, apart from each account's GTM lead.
-
-// How likely an account was worked at all.
-const WORKED = { Unaware: 0.4, Aware: 0.75, Engaged: 0.9, Hot: 1 };
-// Each GTM lead leans on a different channel: the chance of [calling, emailing, using LinkedIn].
-const STYLE = [[0.75, 0.5, 0.35], [0.4, 0.8, 0.4], [0.35, 0.45, 0.8], [0.6, 0.6, 0.55], [0.5, 0.35, 0.7], [0.7, 0.75, 0], [0.45, 0.7, 0.5]];
+// What was done comes from js/history.js.
 
 const BANDS = {
   meetings: { label: 'Meetings booked', bands: [['None', 0], ['1', Infinity]] },
@@ -33,74 +28,6 @@ const VALUES = { mql: 'MQL', sql: 'SQL', meetings: 'Meetings booked' };
 // Where each account is now, the same as on Accounts. Unlike the rest, it does not depend on the period.
 const NO_STATUS = 'No status';
 const bandOf = (key, n) => BANDS[key].bands.find(([, most]) => n <= most)[0];
-
-// The sample activity starts here, and every account has some for each 30 days since.
-const FIRST = '2025-01-01';
-const LAST = isoDate(TODAY);
-const BLOCK = 30;
-
-// How much each account looks at us, and when that made it an MQL and then an SQL.
-// Visits in the last 30 days are the ones the Priority Lead List shows.
-const CURIOUS = { Unaware: 0.12, Aware: 0.4, Engaged: 0.65, Hot: 0.8 };
-function interest(a, first, last) {
-  const events = [];
-  for (let b = 0; b * BLOCK <= last - first; b++) {
-    const r = rng(`interest-${a.name}-${b}`);
-    const newest = last - b * BLOCK;
-    const curious = CURIOUS[a.stage] * (1 - b * 0.015);
-    const some = (chance, most) => { const on = r() < chance; const n = 1 + Math.floor(r() ** 2 * most); return on ? n : 0; };
-    const older = some(curious, 7);
-    const n = { visits: b ? older : a.visits || 0, searches: some(curious * 0.5, 3), social: some(curious * 0.6, 3) };
-    const latest = !b && n.visits ? dayNumber(isoDate(a.lastVisit)) : newest;
-    const found = [];
-    for (const what of Object.keys(n)) {
-      for (let i = 0; i < n[what]; i++) {
-        const top = what === 'visits' ? latest : newest;
-        const oldest = newest - BLOCK + 1;
-        found.push({ what, day: what === 'visits' && !b && !i ? top : top - Math.floor(r() * (top - oldest + 1)) });
-      }
-    }
-    const score = n.visits * 0.08 + n.searches * 0.15 + n.social * 0.1;
-    const qualifies = r() < 1 - Math.exp(-score);
-    const day = found.length ? found[Math.floor(r() * found.length)].day : 0;
-    const accepted = r() < 0.4;
-    const later = day + 2 + Math.floor(r() * 10);
-    if (qualifies && found.length) {
-      found.push({ what: 'mql', day });
-      if (accepted && later <= last) found.push({ what: 'sql', day: later });
-    }
-    events.push(...found.filter((e) => e.day >= first));
-  }
-  return events;
-}
-
-// Everything done at each account, with the day it happened.
-function history() {
-  const first = dayNumber(FIRST);
-  const last = dayNumber(LAST);
-  return ACCOUNTS.map((a) => {
-    const [calls, emails, linkedin] = STYLE[REPS.indexOf(a.owner)];
-    const events = [];
-    for (let b = 0; b * BLOCK <= last - first; b++) {
-      const r = rng(`performance-${a.name}${b ? `-${b}` : ''}`);
-      // A little less was going on the further back you look.
-      const worked = r() < WORKED[a.stage] * (1 - b * 0.015);
-      const some = (chance, most) => { const on = r() < chance; const n = 1 + Math.floor(r() ** 2 * most); return worked && on ? n : 0; };
-      const dials = some(calls, 8);
-      const n = { dials, emails: some(emails, 4), linkedin: some(linkedin, 3) };
-      const answered = Math.round(dials * r() * 0.6);
-      for (const what of Object.keys(n)) {
-        for (let i = 0; i < n[what]; i++) {
-          const day = last - b * BLOCK - Math.floor(r() * BLOCK);
-          if (day < first) continue;
-          events.push({ what, day });
-          if (what === 'dials' && i < answered) events.push({ what: 'coldCalls', day });
-        }
-      }
-    }
-    return { account: a, lead: a.owner, stage: a.stage, events: [...events, ...interest(a, first, last)] };
-  });
-}
 
 // One record per account, counting only what happened between the two days.
 function between(rows, [from, to], mem) {
@@ -192,7 +119,7 @@ export function createPerformancePivot() {
     totalsChoice: false,
     noun: 'accounts',
     intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and GTM lead',
-    note: 'Sample data, starting on 1 January 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. Meetings booked are discovery meetings, one for each law firm. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is one year of the price on the home page: ' + `$${PRICING.perCase.toLocaleString('en-US')} for each case the law firm takes in a year, whichever offering fits it. For a Referral partner it is only the cases it refers, which we assume is ${REFERRAL.sends * 100}% of them. That is multiplied by the chance of signing: ` + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
+    note: 'Sample data, starting on Jan 1, 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. Meetings booked are discovery meetings, one for each law firm. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is the first year at the price on the home page: ' + `$${PRICING.perCase.toLocaleString('en-US')} for each case the law firm sends us. We assume a new client starts with ${FIRST_YEAR_SHARE * 100}% of its cases, and a Referral partner refers ${REFERRAL.sends * 100}% of them. That is multiplied by the chance of signing: ` + STATUSES.map((s) => `${s} ${ODDS[s] * 100}%`).join(', ') + '.',
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });

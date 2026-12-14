@@ -68,7 +68,7 @@ function stackedBars(host, cols, reps, label) {
 
 
 // The same way of writing dates as on the period buttons.
-const dayLabel = (i) => new Date((dayNumber(FIRST_DAY) + i) * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const dayLabel = (i) => new Date((dayNumber(FIRST_DAY) + i) * 86400000).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 // Walk backwards from today's real value so the last point always matches the other views.
 // The last six weeks follow the drift; before that it eases towards where the year started.
@@ -170,14 +170,14 @@ export function renderPerformance(el) {
       <div class="table-wrap" data-bars-table></div>
     </details>
     </section>
-    <p class="mx-foot" style="max-width:900px">These are the same sequences that are counted in the Analysis Table. Warm and cold show the number of accounts we reached out to, so an account that was called, emailed, or messaged several times only counts once in each bar. Warm means the account is above Unaware today, not on the day we reached out.</p>
+    <p class="mx-foot" style="max-width:900px">These are the same sequences that are counted in the Analysis Table, and on Enrichment and Sequencing, which also shows the rest of the team. Warm and cold show the number of accounts we reached out to, so an account that was called, emailed, or messaged several times only counts once in each bar. Warm means the account is above Unaware today, not on the day we reached out.</p>
 
     <h2 class="h2 q-h">Who we are meeting, by influence</h2>
     <div class="pf-card pf-bars">
       <div class="pf-name">People met per month</div>
       <div data-met></div>
       <p class="mx-foot">Click a band to download the people in it.</p>
-      <p class="mx-foot">${MONTHS[MONTHS.length - 1]} is still in progress.</p>
+      <p class="mx-foot">${MONTHS[MONTHS.length - 1].name} is still in progress.</p>
     </div>
     <p class="mx-foot" style="max-width:900px">This chart counts people, so someone we met three times in a month only counts once. No seat means the person is not part of the Buying Committee or has not been reviewed yet. More than half of the people we meet have no seat, so the three roles do not show the full picture.</p>
 
@@ -188,19 +188,19 @@ export function renderPerformance(el) {
       <div class="pf-name" data-disc-title></div>
       <div data-disc></div>
       <p class="mx-foot">Click a band to download the deals in it.</p>
-      <p class="mx-foot">${MONTHS[MONTHS.length - 1]} is still in progress.</p>
+      <p class="mx-foot">${MONTHS[MONTHS.length - 1].name} is still in progress.</p>
     </div>
     <div class="pf-grid three" data-disc-stats></div>
-    <p class="mx-foot" style="max-width:900px">These are the same law firms as in How deals move from stage to stage, by the date each meeting was booked. Before 2026 includes the clients in Revenue Operations. Implementation calls and reviews with signed clients are not included. A security or pricing meeting is credited to whatever earned the deal its discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
+    <p class="mx-foot" style="max-width:900px">These are the same law firms as in How deals move from stage to stage, by the date each meeting was booked. ${EARLIER} includes the clients in Revenue Operations. Implementation calls and reviews with signed clients are not included. A security or pricing meeting is credited to whatever earned the deal its discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
   `;
 
   pivot.bind(el);
   bindTestLog(el.querySelector('[data-tests]'));
 
   const people = peopleMet(ui.book);
-  const met = MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, values: SEATS.map((_, k) => people[i].filter((p) => p.seat === k).length) }));
-  bandChart(el.querySelector('[data-met]'), met, SEATS, 'People met per month by influence', (mi, si) => downloadCsv(`people-met-${MONTHS[mi].toLowerCase()}-${SEATS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
-    ['Person', 'Law firm', 'Seat', 'Month'], people[mi].filter((p) => p.seat === si).map((p) => [p.name, p.company, SEATS[si].name, `${MONTHS[mi]} 2026`])));
+  const met = MONTHS.map((m, i) => ({ label: m.label, values: SEATS.map((_, k) => people[i].filter((p) => p.seat === k).length) }));
+  bandChart(el.querySelector('[data-met]'), met, SEATS, 'People met per month by influence', (mi, si) => downloadCsv(`people-met-${MONTHS[mi].full.toLowerCase().replace(' ', '-')}-${SEATS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
+    ['Person', 'Law firm', 'Seat', 'Month'], people[mi].filter((p) => p.seat === si).map((p) => [p.name, p.company, SEATS[si].name, MONTHS[mi].full])));
   drawDiscovery(el);
   drawTeam(el);
   teamPeriod.bind(el.querySelector('.pf-team'), () => drawTeam(el));
@@ -278,8 +278,15 @@ function lineChart(host, values, labels, fmt, muted = false) {
   hit.addEventListener('pointerleave', hide);
 }
 
-// ---- Meetings: people met by seat, and meetings by origin (see meetings.js), Jan to Dec 2026 ----
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// ---- Meetings: people met by seat, and meetings by origin (see meetings.js), the last 12 months ----
+const MONTHS = Array.from({ length: 12 }, (_, i) => {
+  const d = new Date(TODAY.getFullYear(), TODAY.getMonth() - 11 + i, 1, 12);
+  const name = d.toLocaleDateString('en-US', { month: 'short' });
+  const full = `${name} ${d.getFullYear()}`;
+  return { name, full, label: !i || !d.getMonth() ? full : name, first: dayNumber(isoDate(d)) };
+});
+// What the bar for everything older is called.
+const EARLIER = `Before ${MONTHS[0].name === 'Jan' ? MONTHS[0].full.slice(4) : MONTHS[0].full}`;
 // Ordered seats, darkest for the decision maker; one family of Finch blue so the order reads.
 const SEATS = [
   { name: 'Decision maker', color: '#231c96' },
@@ -292,9 +299,8 @@ const ORIGINS = [
   { name: 'Cold', color: '#a19df5' },
   { name: 'Not scored yet', color: '#e2e2ec' },
 ];
-// The month of 2026 a meeting was booked in, from 0. Anything earlier is -1.
-const FIRST_OF_2026 = dayNumber('2026-01-01');
-const monthOf = (m) => (m.day < FIRST_OF_2026 ? -1 : new Date(m.day * 86400000).getUTCMonth());
+// Which of those months a meeting was booked in, from 0. Anything earlier is -1.
+const monthOf = (m) => MONTHS.findLastIndex((x) => m.day >= x.first);
 const meetingsOf = (book) => allMeetings(load()).filter((m) => !book || m.book === book);
 
 // Everyone who came to a meeting in each month, once each.
@@ -329,9 +335,9 @@ function drawDiscovery(el) {
       <select class="select small-sq" data-source>${option('', 'Everything')}${EARNED_BY.map((s) => option(s, nameOf(s))).join('')}</select></label>`;
   const title = ui.meeting === 'all' ? 'All meetings booked per month' : `${MEETINGS[ui.meeting]} meetings booked per month`;
   el.querySelector('[data-disc-title]').textContent = [title, nameOf(ui.source)].filter(Boolean).join(' · ');
-  // The first bar is everything before 2026, so the bars add up to every law firm that got this far.
-  const cols = [{ label: 'Before 2026', m: -1 }, ...MONTHS.map((m, i) => ({ label: i === 0 ? `${m} 2026` : m, m: i }))].map((c) => ({ ...c, list: picked.filter((d) => monthOf(d) === c.m) }));
-  const when = (c) => (c.m < 0 ? c.label : `${MONTHS[c.m]} 2026`);
+  // The first bar is everything older, so the bars add up to every law firm that got this far.
+  const cols = [{ label: EARLIER, m: -1 }, ...MONTHS.map((m, i) => ({ label: m.label, m: i }))].map((c) => ({ ...c, list: picked.filter((d) => monthOf(d) === c.m) }));
+  const when = (c) => (c.m < 0 ? c.label : MONTHS[c.m].full);
   bandChart(el.querySelector('[data-disc]'), cols.map((c) => ({ label: c.label, values: split(c.list) })), ORIGINS, `${title} by origin`, (ci, si) => downloadCsv(
     `${['meetings', ui.meeting, when(cols[ci]), ORIGINS[si].name, nameOf(ui.source)].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`,
     ['Deal', 'Meeting', 'Origin', 'Earned by', 'Booked on'], cols[ci].list.filter((d) => d.si === si).map((d) => [d.company, MEETINGS[d.type], ORIGINS[si].name, nameOf(d.source), isoDate(new Date(d.day * 86400000))])));

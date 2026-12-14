@@ -2,7 +2,7 @@ import { ACCOUNTS, AREAS, OFFERING_NAMES, STAGES, fitOf } from './data.js';
 import { STAGE_RANK } from './shared.js';
 import { rng } from './rng.js';
 import { companySample } from './companyPanel.js';
-import { RECORDS as CASES, DIMENSIONS as CASE_FIELDS } from '../revenue-ops/js/cases-data.js';
+import { KINDS_OF_CASE as CASES, DIMENSIONS as CASE_FIELDS } from '../revenue-ops/js/cases-data.js';
 import { createPivot } from '../revenue-ops/js/pivot.js';
 
 // The pivot table on Activity Mapping in Sales Operations: one record per law firm.
