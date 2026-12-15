@@ -35,6 +35,7 @@ const STACK = [
   { name: 'Nooks', use: 'Online calling and AI dialer' },
   { name: 'Sybill', use: 'Sales call notes and follow-ups' },
   { name: 'Granola', use: 'Meeting notes' },
+  { name: 'Claude', use: 'AI assistant' },
 ];
 
 // The sales process, in order, also shown on Weekly Pipeline. There is one step for each status in
