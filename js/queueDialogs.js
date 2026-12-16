@@ -1,7 +1,8 @@
 import { slotById, fmtDate } from './data.js';
+import { rng } from './rng.js';
 import { SCORING, pointsFor } from './points.js';
 
-// The pop-ups behind the Queue's buttons: Call, Email sequence, LinkedIn sequence, Snooze and points,
+// The pop-ups behind the Queue's buttons: Call, Email sequence, LinkedIn, Snooze and points,
 // the buying committee on Accounts, and each rep's weekly run on Enrichment and Sequencing.
 // Each calls onContinue with what was picked, and does nothing if it is closed instead.
 
@@ -16,9 +17,10 @@ const daysUntil = (d) => Math.round((d - inDays(0)) / 864e5);
 
 /* ---------- Shared pop-up ---------- */
 // Without onContinue it is only for reading, so it has a single Close button.
-function openDialog({ title, who, body, onContinue }) {
+// wide makes room for a table; go is the label on the Continue button.
+export function openDialog({ title, who, body, onContinue, wide = false, go = 'Continue' }) {
   const dlg = document.createElement('dialog');
-  dlg.className = 'q-dialog';
+  dlg.className = `q-dialog${wide ? ' wide' : ''}`;
   dlg.setAttribute('aria-labelledby', 'q-dialog-title');
   dlg.innerHTML = `
     <form method="dialog">
@@ -29,7 +31,7 @@ function openDialog({ title, who, body, onContinue }) {
       ${body}
       <div class="q-foot">
         ${onContinue ? `<button class="btn" type="button" data-cancel>Cancel</button>
-        <button class="btn dark" type="submit" disabled>Continue</button>` : '<button class="btn dark" type="button" data-cancel>Close</button>'}
+        <button class="btn dark" type="submit" disabled>${go}</button>` : '<button class="btn dark" type="button" data-cancel>Close</button>'}
       </div>
     </form>`;
   document.body.appendChild(dlg);
@@ -72,8 +74,8 @@ function campaignsFor(a, p, channel) {
 
 const CHANNELS = {
   linkedin: {
-    title: 'HeyReach',
-    note: "This will lead you to the HeyReach campaign that this law firm is linked to. Here are three HeyReach campaigns currently running that fit your prospect's situation. Select the campaign, then click Continue to have them enrolled. All changes will be auto-updated on HubSpot.",
+    title: 'LinkedIn',
+    note: "Find their LinkedIn, add them to a HeyReach sequence that sends the connection request and follow-ups for you, or write one message yourself. Select an option, then click Continue. All changes will be auto-updated on HubSpot.",
   },
   email: {
     title: 'Email Campaign',
@@ -81,24 +83,223 @@ const CHANNELS = {
   },
 };
 
+// onContinue gets what was picked: { kind, name } where kind is 'find', 'campaign', 'email', 'inmail'
+// or 'connect', and the message text for the last three.
 export function openCampaigns(channel, a, p, onContinue) {
-  pickCampaign(channel, `${p.name}, ${p.title} · ${a.name}`, CHANNELS[channel].note, campaignsFor(a, p, channel), onContinue);
+  const campaigns = campaignsFor(a, p, channel).map((x) => ({ kind: 'campaign', ...x }));
+  const groups = channel === 'email'
+    ? [{ items: [...campaigns, { kind: 'email', name: 'Personalized email', why: 'Write a few notes, and generate one email just for this person' }] }]
+    : [
+      { label: 'Find', items: [{ kind: 'find', name: 'Find LinkedIn', why: p.linkedin ? 'Their profile is on file. Look it up again to check it is still current, and update HubSpot.' : 'We don’t have their profile yet. Look it up with Clay and add it to HubSpot.' }] },
+      { label: 'Connect in a sequence', items: campaigns.map((x) => ({ ...x, name: `${x.name}`, why: `${x.why}. HeyReach sends the connection request, then the follow-ups.` })) },
+      { label: 'Write a direct message', items: [
+        { kind: 'inmail', name: 'InMail', why: 'A message with a subject line, sent even if you are not connected' },
+        { kind: 'connect', name: 'Connection request', why: 'A short note sent with the request, up to 300 characters' },
+      ] },
+    ];
+  const note = channel === 'linkedin' && !p.linkedin
+    ? `${CHANNELS.linkedin.note} We don’t have their profile yet, so a sequence or message looks it up first.`
+    : CHANNELS[channel].note;
+  pickCampaign(channel, `${p.name}, ${p.title} · ${a.name}`, note, groups, onContinue, { a, p });
 }
 
-// list is the campaigns to choose from, each with a name and why it fits.
-function pickCampaign(channel, who, note, list, onContinue) {
+/* ---------- A personalized email for one person ---------- */
+// kind is what is being written: an email, an InMail or a connection request.
+const WORD = { email: 'email', inmail: 'InMail', connect: 'connection request' };
+const CONNECT_MAX = 300;
+
+// SAMPLE DATA: what we know about the person lately, made up but the same every time for each person.
+const PAGES = ['pricing page', 'demand engine page', 'medical records page', 'case study library', 'intake page'];
+const TOPICS = ['how long medical records requests take', 'getting demand letters out faster', 'what AI is changing in personal injury practice', 'their firm’s caseload growth this quarter', 'keeping clients updated through a long case'];
+const SOURCES = [['website', 'From their website visits'], ['job', 'From their job change'], ['linkedin', 'From their LinkedIn post']];
+
+function factsFor(a, p) {
+  const r = rng(`personal-${p.id}`);
+  const pick = (list) => list[Math.floor(r() * list.length)];
+  const visit = 1 + Math.floor(r() * 9);
+  const posted = 2 + Math.floor(r() * 12);
+  const page = pick(PAGES);
+  const topic = pick(TOPICS);
+  const when = visit === 1 ? 'yesterday' : `${visit} days ago`;
+  const area = a.area.toLowerCase();
+  // idea is the suggestion shown to the GTM lead; line is what goes in the message when they pick it.
+  return {
+    website: { idea: `Someone from ${a.name} looked at our ${page} ${when}. You could ask what they were hoping to find there.`, line: `I noticed someone from ${a.name} spent time on our ${page} ${when}.` },
+    job: { idea: `They are new in their role as ${p.title}. You could congratulate them and offer what other firms handling ${area} change in their first 90 days.`, line: `Congratulations on your new role as ${p.title} at ${a.name}.` },
+    linkedin: { idea: `They posted on LinkedIn about ${topic}. You could reply with what we see across firms handling ${area}.`, line: `I enjoyed your LinkedIn post from ${posted} days ago about ${topic}.` },
+  };
+}
+
+// The GTM lead's notes and feedback, read line by line. A line that asks for a change in style changes the
+// style; "mention ..." or any other line is said in the email. Later lines win over earlier ones.
+const SOURCE_WORDS = { website: /website|visit|page/, job: /job|role|promot/, linkedin: /linkedin|post/ };
+// Notes are written about the lead, but the email speaks to them.
+const toYou = (t) => t.replace(/\btheir\b/gi, 'your').replace(/\bthey're\b/gi, 'you’re').replace(/\bthey\b/gi, 'you').replace(/\bthem\b/gi, 'you');
+const sentence = (t) => { const s = toYou(t.trim().replace(/\s+/g, ' ')); return s ? s[0].toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.') : ''; };
+
+function readNotes(text, style) {
+  for (const raw of text.split(/\n|;/)) {
+    const line = raw.trim();
+    const l = line.toLowerCase();
+    if (!line) continue;
+    let m;
+    if ((m = l.match(/^(?:don'?t|do not|no|remove|drop|skip)\s+(?:mention\s+)?(?:the\s+)?(.+)/)) && Object.values(SOURCE_WORDS).some((w) => w.test(m[1]))) {
+      for (const [k, w] of Object.entries(SOURCE_WORDS)) if (w.test(m[1])) { style.drop.add(k); style.applied.push(`Left out the ${k === 'job' ? 'job change' : k === 'linkedin' ? 'LinkedIn post' : 'website visit'}`); }
+    } else if (/\b(short|shorter|brief|concise|cut|tighter)\b/.test(l)) { style.length = 'short'; style.applied.push('Shorter'); }
+    else if (/\b(longer|more detail|expand|elaborate)\b/.test(l)) { style.length = 'long'; style.applied.push('Longer'); }
+    else if (/\b(formal|professional)\b/.test(l)) { style.tone = 'formal'; style.applied.push('More formal'); }
+    else if (/\b(casual|friendly|friendlier|warm|warmer|informal|relaxed)\b/.test(l)) { style.tone = 'friendly'; style.applied.push('Friendlier'); }
+    else if (/\b(no (cta|ask)|no call to action)\b/.test(l)) { style.cta = 'none'; style.applied.push('No ask at the end'); }
+    else if (/\b(no (call|meeting)|soft(er)? ask|don'?t ask for a (call|meeting)|less pushy)\b/.test(l)) { style.cta = 'soft'; style.applied.push('A softer ask'); }
+    else if ((m = line.match(/^(?:please\s+)?(?:mention|talk about|bring up|include|add|say)\s+(?:that\s+)?(.+)/i))) { style.points.push(sentence(`I also wanted to mention ${m[1].trim()}`)); style.applied.push(`Added: ${m[1].trim()}`); }
+    else if (/^(make|keep|be|write|sound|use|change|rewrite|try)\b/.test(l)) style.skipped.push(line);
+    else { style.points.push(sentence(line)); style.applied.push(`Added: ${line}`); }
+  }
+  return style;
+}
+
+function writeEmail(a, p, sources, notes, feedback, kind) {
+  // A connection request has room for a few lines only, so it starts short and asks to connect.
+  const style = { tone: '', length: kind === 'connect' ? 'short' : '', cta: kind === 'connect' ? 'connect' : 'meeting', points: [], drop: new Set(), applied: [], skipped: [] };
+  readNotes(notes, style);
+  style.applied = []; // only feedback is listed as a change
+  style.skipped = [];
+  for (const f of feedback) readNotes(f, style);
+  const facts = factsFor(a, p);
+  const named = !/^(Lead|Person)\b/.test(p.name);
+  const first = p.name.split(' ')[0];
+  const hello = style.tone === 'formal' ? (named ? `Dear ${first},` : 'Hello,') : style.tone === 'friendly' ? `Hey ${named ? first : 'there'},` : `Hi ${named ? first : 'there'},`;
+  const opening = SOURCES.map(([k]) => k).filter((k) => sources.has(k) && !style.drop.has(k)).map((k) => facts[k].line);
+  const why = style.tone === 'friendly'
+    ? `Lots of firms handling ${a.area.toLowerCase()} are looking for ways to spend less time chasing medical records and more time on their cases.`
+    : `Many firms handling ${a.area.toLowerCase()} want to move cases from intake to demand faster, without adding staff.`;
+  const more = `Finch handles intake, medical records, treatment histories, and the demand engine in one place, for a flat fee per case, so the team can take on more cases.`;
+  const ask = {
+    meeting: style.tone === 'formal' ? `Would you be open to a 15-minute call to review how ${a.name} handles cases today?` : `Would a 15-minute look at how Finch could save ${a.name} time on each case be useful?`,
+    soft: `If it would help, I can send a short case study from a firm like ${a.name}. No call needed.`,
+    connect: `I’d be glad to connect and share what we see across firms handling ${a.area.toLowerCase()}.`,
+    none: '',
+  }[style.cta];
+  const body = [
+    opening.join(' '),
+    style.length === 'short' ? '' : why,
+    style.length === 'long' ? more : '',
+    style.points.join(' '),
+    ask,
+  ].filter(Boolean);
+  if (!body.length) body.push(why);
+  const sign = style.tone === 'formal' ? 'Best regards,' : style.tone === 'friendly' ? 'Thanks,' : 'Best,';
+  // LinkedIn already shows who sent it, so an InMail or a request has no sign-off.
+  const end = kind === 'email' ? [`${sign}\n${a.owner}`] : [];
+  // An InMail has a subject line, as the first line of the box.
+  const subject = kind === 'inmail' ? [`Subject: More time for ${a.name}’s cases`] : [];
+  // A request keeps to one paragraph so it fits.
+  const join = kind === 'connect' ? ' ' : '\n\n';
+  const text = kind === 'connect' ? `${hello} ${body.join(' ')}` : [...subject, hello, ...body, ...end].join(join);
+  return { text, applied: style.applied, skipped: style.skipped };
+}
+
+const personalHtml = (a, p) => `
+  <div class="q-personal" hidden>
+    <div class="q-ideas" role="group" aria-labelledby="q-ideas-title">
+      <p class="q-field" id="q-ideas-title">Ideas to start from <small>Pick any that fit, or none</small></p>
+      ${SOURCES.map(([k, l]) => `<button type="button" class="q-idea" data-idea="${k}" aria-pressed="false"><span>${l}</span>${factsFor(a, p)[k].idea}</button>`).join('')}
+    </div>
+    <label class="q-field">Notes and instructions
+      <textarea class="q-input q-notes" rows="3" placeholder="A few quick lines: what to say, what to leave out, and how it should sound. For example: mention their webinar next week. Keep it short."></textarea>
+    </label>
+    <button class="btn dark q-generate" type="button">Generate</button>
+    <div class="q-draft" hidden>
+      <label class="q-field"><span data-draft-label>Message</span>
+        <textarea class="q-input q-text" rows="10"></textarea>
+      </label>
+      <p class="q-count" hidden></p>
+      <p class="q-applied" aria-live="polite"></p>
+      <div class="q-feedback">
+        <input class="q-input" type="text" placeholder="Feedback, for example: make it friendlier, or don’t ask for a call" aria-label="Feedback on the message" />
+        <button class="btn" type="button" data-regen>Regenerate</button>
+      </div>
+    </div>
+    <small class="q-hint"></small>
+  </div>`;
+
+// groups are the choices, in sections with an optional label. Each item has a kind, a name and why it
+// fits. An item whose kind is 'email', 'inmail' or 'connect' opens a box to write one message for person
+// ({ a, p }). onContinue gets the item picked and the message text.
+function pickCampaign(channel, who, note, groups, onContinue, person = null) {
+  const items = groups.flatMap((g) => g.items);
+  const writes = (x) => Boolean(x && WORD[x.kind]);
   let picked = null;
+  let i = 0;
   const { dlg, ready } = openDialog({
     title: CHANNELS[channel].title,
     who,
     body: `
       <p class="q-note">${note}</p>
-      <fieldset class="q-options"><legend class="sr">Campaign</legend>
-        ${list.map((x, i) => option('campaign', i, x.name, x.why)).join('')}
-      </fieldset>`,
-    onContinue: () => onContinue(picked.name),
+      ${groups.map((g) => `
+      <fieldset class="q-options">${g.label ? `<legend class="q-field q-group">${g.label}</legend>` : '<legend class="sr">Campaign</legend>'}
+        ${g.items.map((x) => option('campaign', i++, x.name, x.why)).join('')}
+      </fieldset>`).join('')}
+      ${person && items.some(writes) ? personalHtml(person.a, person.p) : ''}`,
+    onContinue: () => onContinue(picked, writes(picked) ? text.value.trim() : ''),
   });
-  dlg.addEventListener('change', (e) => { picked = list[e.target.value]; ready(true); });
+  const box = dlg.querySelector('.q-personal');
+  const text = dlg.querySelector('.q-text');
+  const count = dlg.querySelector('.q-count');
+  const tooLong = () => picked?.kind === 'connect' && text.value.trim().length > CONNECT_MAX;
+  const check = () => {
+    if (count) {
+      count.hidden = picked?.kind !== 'connect';
+      count.textContent = `${text.value.trim().length} of ${CONNECT_MAX} characters${tooLong() ? '. Too long for a connection request, so shorten it.' : ''}`;
+      count.classList.toggle('over', tooLong());
+    }
+    ready(writes(picked) ? Boolean(text.value.trim()) && !tooLong() : Boolean(picked));
+  };
+  let generate = () => {};
+  dlg.addEventListener('change', (e) => {
+    if (e.target.name !== 'campaign') return;
+    const was = picked;
+    picked = items[e.target.value];
+    if (box) {
+      box.hidden = !writes(picked);
+      if (writes(picked)) {
+        const word = WORD[picked.kind];
+        dlg.querySelector('.q-generate').textContent = `Generate ${word}`;
+        dlg.querySelector('[data-draft-label]').textContent = word[0].toUpperCase() + word.slice(1);
+        dlg.querySelector('.q-feedback input').setAttribute('aria-label', `Feedback on the ${word}`);
+        dlg.querySelector('.q-hint').textContent = `Sample data. The facts about the person are made up, and this prototype writes the ${word} from a template, not an AI model. Check it before you send.`;
+        text.rows = picked.kind === 'connect' ? 5 : 10;
+        // Switching between InMail and a request rewrites what was there for the new one.
+        if (writes(was) && was.kind !== picked.kind && !dlg.querySelector('.q-draft').hidden) generate();
+        if (!writes(was)) dlg.querySelector('.q-notes').focus();
+      }
+    }
+    check();
+  });
+  if (!box) return;
+
+  let feedback = [];
+  const notes = dlg.querySelector('.q-notes');
+  const input = dlg.querySelector('.q-feedback input');
+  const applied = dlg.querySelector('.q-applied');
+  generate = () => {
+    const sources = new Set([...dlg.querySelectorAll('.q-idea[aria-pressed="true"]')].map((x) => x.dataset.idea));
+    const out = writeEmail(person.a, person.p, sources, notes.value, feedback, picked.kind);
+    text.value = out.text;
+    dlg.querySelector('.q-draft').hidden = false;
+    applied.textContent = [
+      out.applied.length ? `Changed: ${out.applied.join(' · ')}` : '',
+      out.skipped.length ? `Not changed, so edit it yourself: ${out.skipped.join(' · ')}` : '',
+    ].filter(Boolean).join('. ');
+    check();
+  };
+  dlg.querySelectorAll('.q-idea').forEach((b) => b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))));
+  dlg.querySelector('.q-generate').addEventListener('click', () => { feedback = []; generate(); });
+  const regenerate = () => { if (input.value.trim()) feedback.push(input.value.trim()); input.value = ''; generate(); input.focus(); };
+  dlg.querySelector('[data-regen]').addEventListener('click', regenerate);
+  // Enter in the feedback bar regenerates instead of sending the form.
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); regenerate(); } });
+  text.addEventListener('input', check);
 }
 
 /* ---------- One rep's weekly run ---------- */
@@ -147,7 +348,7 @@ export function openRun(rep, { onEnroll, onAccounts, onSwitch }) {
     const tool = key === 'email' ? 'email sequences' : 'HeyReach campaigns';
     pickCampaign(key, rep.name,
       `Here are three ${tool} currently running. Select one, then click Continue to enroll up to ${rep[key].cap} people from the accounts ${rep.name} owns. All changes will be auto-updated on HubSpot.`,
-      runCampaigns(rep, key), (campaign) => onEnroll(key, campaign));
+      [{ items: runCampaigns(rep, key) }], (item) => onEnroll(key, item.name));
   }));
 }
 
@@ -183,7 +384,7 @@ export function openPoints(a) {
 
 /* ---------- One role on the buying committee ---------- */
 // p is the person in that role, or null when nobody has been found. onAction gets
-// 'linkedin' (HeyReach), 'email' (HubSpot) or 'call'.
+// 'linkedin', 'email' (HubSpot) or 'call'.
 export function openCommitteeRole(a, role, p, isKey, onAction) {
   const { dlg } = openDialog({
     title: role,
@@ -194,7 +395,7 @@ export function openCommitteeRole(a, role, p, isKey, onAction) {
         <span class="role ${isKey ? 'filled' : 'fallback'}">${isKey ? 'Key Contact' : 'Not Key Contact'}</span>
       </div>
       <div class="q-member-actions">
-        <button class="btn" type="button" data-do="linkedin">Enroll in HeyReach</button>
+        <button class="btn" type="button" data-do="linkedin">LinkedIn</button>
         <button class="btn" type="button" data-do="email">Enroll in HubSpot</button>
         <button class="btn" type="button" data-do="call">Call</button>
       </div>` : '<p class="q-note">Nobody has been found for this role yet.</p>',

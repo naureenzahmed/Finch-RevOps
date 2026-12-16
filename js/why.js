@@ -26,6 +26,7 @@ const WHY = {
       ['Leads ranked by email, marketing, and landing page engagement', 'We know who to contact first'],
       ['The context behind each account', 'More relevant outreach'],
       ['Everyone who has not been contacted yet', 'No lead is missed'],
+      ['Build personalized outreach', 'Build faster trust with leads'],
     ],
   },
   pipeline: {
@@ -44,13 +45,14 @@ const WHY = {
       ['Factors that may influence the need for a product like Finch', 'We know who needs us most'],
       ['Activity compared across law firms', 'Earlier sight of market trends'],
       ['Engagement within our ICP', 'Better targeting'],
+      ['Missing contacts and details found with Clay', 'Complete buying committees'],
     ],
   },
   matrix: {
     goal: 'Know which personal injury law firms to go after next.',
     points: [
       ['Heat map of our territories', 'We find new leads faster'],
-      ['Filters, correlations, and qualification', 'Higher hit rates'],
+      ['Pull analytics, filters, correlations, and qualification', 'Higher hit rates'],
       ['Results by GTM lead and by state', 'We fill the gaps in our coverage'],
     ],
   },
@@ -60,6 +62,7 @@ const WHY = {
       ['All our contact information in one place', 'Less time spent searching'],
       ['Mass enrollment by email and LinkedIn', 'More outreach, faster'],
       ['The capacity of each sending account', 'The largest outreach we can run'],
+      ['Each rep’s outreach over time, one at a time', 'We see who needs support'],
     ],
   },
   performance: {

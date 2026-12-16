@@ -66,20 +66,24 @@ const KIND = 'Kind of case';
 const PROGRESS = 'Progress';
 const WHERE = 'Who and where';
 
+// The groupings, shared with Pull analytics on the same page (companyAnalytics.js).
+export const COMPANY_DIMENSIONS = {
+  practiceGroup: { ...practiceGroup, section: KIND },
+  caseType: { ...caseType, section: KIND, within: true }, // each case type belongs to one practice group
+  offering: { section: PROGRESS, label: 'Best-fit offering', order: OFFERING_NAMES },
+  stage: { section: PROGRESS, label: 'Stage', order: [...STAGES].sort((a, b) => STAGE_RANK[a] - STAGE_RANK[b]) },
+  source: { section: PROGRESS, label: 'Lead source', order: LEAD_SOURCES },
+  month: { ...month, section: PROGRESS, label: 'Month of buying signal' },
+  state: { section: WHERE, label: 'State', order: [...new Set(companies().map((c) => c.state))].sort() },
+  court: { ...court, section: WHERE },
+  department: { ...department, section: WHERE },
+};
+
 export const salesPivot = createPivot({
   storeKey: 'finch-revops-sales-pivot',
   records: companies,
-  dimensions: {
-    practiceGroup: { ...practiceGroup, section: KIND },
-    caseType: { ...caseType, section: KIND, within: true }, // each case type belongs to one practice group
-    offering: { section: PROGRESS, label: 'Best-fit offering', order: OFFERING_NAMES },
-    stage: { section: PROGRESS, label: 'Stage', order: [...STAGES].sort((a, b) => STAGE_RANK[a] - STAGE_RANK[b]) },
-    source: { section: PROGRESS, label: 'Lead source', order: LEAD_SOURCES },
-    month: { ...month, section: PROGRESS, label: 'Month of buying signal' },
-    state: { section: WHERE, label: 'State', order: [...new Set(companies().map((c) => c.state))].sort() },
-    court: { ...court, section: WHERE },
-    department: { ...department, section: WHERE },
-  },
+  dimensions: COMPANY_DIMENSIONS,
+
   measures: {
     companies: { section: 'Law firms', label: 'Number of law firms', format: 'count', aggs: ['count'], plain: true },
     employees: { section: 'Law firms', label: 'Number of employees', format: 'number', aggs: ['sum', 'average', 'min', 'max'] },

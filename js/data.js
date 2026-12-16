@@ -208,7 +208,7 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
     account.lastVisit = daysAgo(int(1, 20));
     account.highIntent = int(0, 2);
     account.delta = rand() < 0.5 ? int(3, 10) : 0;
-    account.deltaTag = pick(['website intent', 'pricing page', 'webinar signup', 'case study download']);
+    account.deltaTag = pick(['website intent', 'pricing page', 'webinar signup', 'case study post liked on social media']);
     if (rand() < 0.2) { account.visits = 0; account.highIntent = 0; account.delta = 0; }
     // Recent points are part of the total, and what is left must be a score the rules allow (see points.js).
     if (account.delta && points - account.delta < 2) account.delta = points;

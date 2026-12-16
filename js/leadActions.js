@@ -30,7 +30,7 @@ export function actionsHtml(a, p, mem, { first = false, small = false } = {}) {
   return `
     <button class="${btn}" type="button" data-act="call" data-id="${a.id}">Call</button>
     ${sequence('email', 'Email sequence')}
-    ${p.linkedin ? sequence('linkedin', 'LinkedIn sequence') : `<button class="${btn}" type="button" data-act="find" data-id="${a.id}">Find LinkedIn</button>`}
+    ${sequence('linkedin', 'LinkedIn')}
     <button class="${btn} ${first ? 'dark' : ''}" type="button" data-done="${a.id}">Done</button>
     <select class="select small ${small ? 'mini' : ''}" data-snooze="${a.id}" aria-label="Snooze ${a.name}">
       <option value="">Snooze…</option>
@@ -42,21 +42,25 @@ export function actionsHtml(a, p, mem, { first = false, small = false } = {}) {
     </select>`;
 }
 
-// Calls, finds or enrolls one person. act is 'call', 'find', 'email' or 'linkedin'.
+// Calls or enrolls one person, or finds their LinkedIn. act is 'call', 'email' or 'linkedin'.
 export function runAction(act, a, p, { mem, toast, redraw }) {
   if (act === 'call') {
     openCall(a, p, (from) => toast(`Call to ${p.name} from ${from} (sample data, no call placed)`));
-  } else if (act === 'find') {
-    toast(`Looking up LinkedIn: ${p.name} (sample data, not sent to HubSpot)`);
-  } else {
-    openCampaigns(act, a, p, (campaign) => {
-      mem.enrolled = mem.enrolled || {};
-      mem.enrolled[p.id] = { ...mem.enrolled[p.id], [act]: localIso(new Date()) };
-      save(mem);
-      toast(`${p.name} enrolled in ${campaign} (sample data, not sent to HubSpot)`);
-      redraw();
-    });
+    return;
   }
+  const tool = act === 'email' ? 'HubSpot' : 'HeyReach';
+  openCampaigns(act, a, p, ({ kind, name }) => {
+    if (kind === 'find') {
+      toast(`Looking up LinkedIn: ${p.name} (sample data, not sent to HubSpot)`);
+      return;
+    }
+    mem.enrolled = mem.enrolled || {};
+    mem.enrolled[p.id] = { ...mem.enrolled[p.id], [act]: localIso(new Date()) };
+    save(mem);
+    const what = { email: 'Personalized email', inmail: 'InMail', connect: 'Connection request' }[kind];
+    toast(what ? `${what} to ${p.name} saved as a draft (sample data, not sent to ${tool})` : `${p.name} enrolled in ${name} (sample data, not sent to HubSpot)`);
+    redraw();
+  });
 }
 
 // personFor gives the person to reach at an account; doneText is what to say when one is marked done.

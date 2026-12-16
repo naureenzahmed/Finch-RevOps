@@ -96,7 +96,8 @@ const UNITS = {
   },
 };
 
-const ui = { unit: 'week', metric: 'email' };
+// focus is the rep whose parts of the charts glow; hidden are the reps taken off the charts.
+const ui = { unit: 'week', metric: 'email', focus: null, hidden: new Set() };
 const num = (n) => n.toLocaleString('en-US');
 const asOf = TODAY.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -176,7 +177,7 @@ function drawOverTime(el) {
         ${Object.entries(UNITS).map(([k, u]) => `<button type="button" data-unit="${k}" class="${k === ui.unit ? 'on' : ''}" aria-pressed="${k === ui.unit}">${u.label}</button>`).join('')}
       </div>
     </div>
-    <div class="pf-legend sq-legend">${SERIES.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>
+    <div class="pf-legend sq-legend" role="group" aria-label="Reps on the charts">${SERIES.map((s) => `<button type="button" class="sq-name${ui.hidden.has(s.name) ? ' off' : ''}" data-rep="${s.name}" aria-pressed="${ui.focus === s.name}"><i style="background:${s.color}"></i>${s.name}</button>`).join('')}</div>
     <div class="sq-two">
       ${chartCard('email', 'HubSpot', periods, 'We count each sequence when it starts in HubSpot and credit it to whoever owned the contact at the time. If the contact had no owner, it shows as Unassigned. The GTM leads’ sequences are the same ones that are on Performance.')}
       ${chartCard('sent', 'HeyReach', periods, 'From each rep’s LinkedIn sender account in HeyReach, across all their campaigns. A quarter is the sum of its three months.')}
@@ -187,6 +188,7 @@ function drawOverTime(el) {
         <span>by rep, ${ui.unit} by ${ui.unit}</span></label>
       ${repTable(periods)}
       <p class="sq-foot">* Still in progress, so this will grow. Shading compares each rep with their own busiest ${ui.unit}.</p>
+      <p class="sq-foot sq-how">Click a name, here or above the charts, to make their part of each bar glow. Click it again to stop. Double-click a name to take them off the charts, and double-click again to add them back.${ui.hidden.size ? ` <button type="button" class="link-btn" data-show-all>Add everyone back</button>` : ''}</p>
     </section>`;
 
   el.querySelectorAll('[data-unit]').forEach((b) => b.addEventListener('click', () => {
@@ -200,11 +202,59 @@ function drawOverTime(el) {
     el.querySelector('[data-metric]').focus();
   });
   el.querySelectorAll('.sq-chart').forEach(wireTips);
+  wireNames(el);
+  glow(el);
+}
+
+// A click waits a moment, so that a double-click is not also read as two clicks.
+function wireNames(el) {
+  let timer;
+  el.querySelectorAll('[data-rep]').forEach((b) => {
+    const name = b.dataset.rep;
+    b.addEventListener('click', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { ui.focus = ui.focus === name ? null : name; glow(el); }, 220);
+    });
+    b.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      clearTimeout(timer);
+      if (ui.hidden.has(name)) ui.hidden.delete(name); else ui.hidden.add(name);
+      if (ui.hidden.has(name) && ui.focus === name) ui.focus = null;
+      redraw(el, name);
+    });
+  });
+  el.querySelector('[data-show-all]')?.addEventListener('click', () => { ui.hidden.clear(); redraw(el); });
+}
+
+function redraw(el, name) {
+  drawOverTime(el);
+  if (name) el.querySelector(`.sq-legend [data-rep="${CSS.escape(name)}"]`)?.focus();
+}
+
+// The focused rep's parts of each bar glow and the rest fade, and their row in the table is marked.
+function glow(el) {
+  const on = ui.focus;
+  el.querySelectorAll('.sq-chart').forEach((c) => c.classList.toggle('focusing', Boolean(on)));
+  el.querySelectorAll('.sq-seg').forEach((r) => r.classList.toggle('glow', r.dataset.rep === on));
+  // The number on top of each bar becomes the focused rep's own, in their colour, and goes back to the total after.
+  const color = SERIES.find((x) => x.name === on)?.color;
+  el.querySelectorAll('.sq-col').forEach((col) => {
+    const label = col.querySelector('.sq-sum');
+    const mine = col.querySelector('.sq-seg.glow');
+    label.textContent = on ? num(Number(mine?.dataset.v || 0)) : label.dataset.total;
+    label.classList.toggle('mine', Boolean(on));
+    label.style.fill = on ? color : '';
+  });
+  el.querySelectorAll('[data-rep]').forEach((b) => {
+    const me = b.dataset.rep === on;
+    if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(me));
+    b.closest('tr')?.classList.toggle('glow', me);
+  });
 }
 
 function chartCard(metric, source, periods, note) {
   const cols = periods.map((p) => {
-    const values = SERIES.map((s) => total(s.reps, metric, p.from, p.to));
+    const values = SERIES.map((s) => (ui.hidden.has(s.name) ? 0 : total(s.reps, metric, p.from, p.to)));
     return { ...p, values, sum: values.reduce((a, b) => a + b, 0), open: p.to > TODAY };
   });
   // The last column is still going, so compare the two full ones before it.
@@ -239,13 +289,13 @@ function chart(cols, label) {
             if (!v) return '';
             const h = v * scale;
             base -= h;
-            return `<rect x="${cx - bw / 2}" y="${base}" width="${bw}" height="${Math.max(1, h - GAP)}" rx="${Math.min(2, h / 3)}" fill="${SERIES[k].color}"/>`;
+            return `<rect class="sq-seg" data-rep="${SERIES[k].name}" data-v="${v}" x="${cx - bw / 2}" y="${base}" width="${bw}" height="${Math.max(1, h - GAP)}" rx="${Math.min(2, h / 3)}" fill="${SERIES[k].color}" style="--c:${SERIES[k].color}"/>`;
           }).join('');
           const list = c.values.map((v, k) => (v ? `${SERIES[k].name} ${v}` : '')).filter(Boolean).join(', ');
           return `<g class="sq-col" data-i="${i}" tabindex="0" role="img" aria-label="${c.full}${c.open ? ', still going' : ''}: ${c.sum}. ${list}">
             <rect x="${slot * i}" y="0" width="${slot}" height="${H}" class="sq-hit"/>
             <g ${c.open ? 'opacity=".45"' : ''}>${segs}</g>
-            <text x="${cx}" y="${base - 8}" text-anchor="middle" class="sq-sum">${num(c.sum)}</text>
+            <text x="${cx}" y="${base - 8}" text-anchor="middle" class="sq-sum" data-total="${num(c.sum)}">${num(c.sum)}</text>
             <text x="${cx}" y="${H - 8}" text-anchor="middle" class="sq-x">${c.label}${c.open ? '*' : ''}</text>
           </g>`;
         }).join('')}
@@ -281,7 +331,7 @@ function repTable(periods) {
         <thead><tr><th>Rep</th>${periods.map((p) => `<th class="r">${p.full}${open(p) ? '*' : ''}</th>`).join('')}</tr></thead>
         <tbody>${rows.map(({ r, values }) => {
           const max = Math.max(1, ...values);
-          return `<tr><th scope="row"><i style="background:${colorOf(r)}"></i>${r.name}</th>
+          return `<tr class="${ui.hidden.has(r.name) ? 'off' : ''}"><th scope="row"><button type="button" class="sq-name" data-rep="${r.name}" aria-pressed="${ui.focus === r.name}" title="${ui.hidden.has(r.name) ? 'Off the charts. Double-click to add back' : 'Click to highlight, double-click to take off the charts'}"><i style="background:${colorOf(r)}"></i>${r.name}</button></th>
             ${values.map((v) => `<td class="r ${v ? '' : 'zero'}" style="${v ? `background:rgba(62,54,238,${((v / max) * 0.25).toFixed(2)})` : ''}">${num(v)}</td>`).join('')}</tr>`;
         }).join('')}</tbody>
         <tfoot><tr><th scope="row">Team</th>${periods.map((p, i) => `<td class="r">${num(rows.reduce((n, x) => n + x.values[i], 0))}</td>`).join('')}</tr></tfoot>
