@@ -7,7 +7,7 @@ import { activityView, bindActivity } from './activity.js';
 import { usersView, bindUsers } from './users.js';
 import { whyHtml } from '../../js/why.js';
 import { teamView, bindTeam } from './team.js';
-import { siteLogo, pageSwitcher, wireSwitcher } from '../../js/switcher.js';
+import { siteLogo, wireMenu } from '../../js/sideMenu.js';
 import { COMPANIES, STATE_NAMES } from './users-data.js';
 
 // What the company panel shows for a customer or an incoming firm.
@@ -43,23 +43,16 @@ export const PAGES = {
   },
 };
 
-// Drawn by js/app.js, which also handles the address.
-export function renderRevenue(root, page) {
+// Drawn by js/app.js, which also handles the address and passes in the side menu.
+export function renderRevenue(root, page, menu) {
   document.title = `${PAGES[page].label} · Revenue Operations`;
 
   root.innerHTML = `
     <div class="shell">
       <aside class="side">
         ${siteLogo()}
-        ${pageSwitcher('revenue')}
         <button class="btn menu-btn" type="button" aria-expanded="false">Menu</button>
-        <nav class="nav" aria-label="Revenue Operations">
-          ${Object.entries(PAGES).map(([key, p]) => `
-            <a href="#revenue-${key}" class="${key === page ? 'active' : ''}" ${key === page ? 'aria-current="page"' : ''}>
-              <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.icon}</svg>
-              <span>${p.label}</span>
-            </a>`).join('')}
-        </nav>
+        ${menu}
       </aside>
       <main class="main">
         <div class="page-head">
@@ -80,10 +73,5 @@ export function renderRevenue(root, page) {
   if (page === 'referrals') bindReferrals(root);
   if (page === 'bandwidth') bindTeam(root);
 
-  wireSwitcher(root);
-  const side = root.querySelector('.side');
-  side.querySelector('.menu-btn').addEventListener('click', (e) => {
-    const open = side.classList.toggle('open');
-    e.currentTarget.setAttribute('aria-expanded', String(open));
-  });
+  wireMenu(root);
 }

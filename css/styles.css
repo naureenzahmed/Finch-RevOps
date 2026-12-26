@@ -67,8 +67,6 @@ button, select, input { font: inherit; color: inherit; }
   display: flex; flex-direction: column; padding: 26px 16px 20px;
   position: sticky; top: 0; height: calc(100vh / var(--zoom));
 }
-.brand { display: flex; align-items: center; gap: 12px; padding: 0 10px; margin-bottom: 26px; text-decoration: none; font-weight: 500; font-size: 16px; }
-.brand svg { width: 26px; height: 26px; color: var(--text); }
 .search { position: relative; margin: 0 4px 18px; }
 .search input {
   width: 100%; border: 1px solid var(--line); background: #fff; border-radius: 999px;
@@ -302,7 +300,6 @@ td { padding: 16px 18px; border-top: 1px solid var(--line-soft); vertical-align:
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
   .side { position: static; height: auto; padding: 14px 16px; }
-  .brand { margin-bottom: 12px; padding-right: 96px; }
   .menu-btn { display: inline-flex; position: absolute; right: 16px; top: 14px; }
   .side { position: relative; }
   .side .search, .side .nav, .side .side-foot { display: none; }

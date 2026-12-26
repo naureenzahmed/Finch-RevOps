@@ -84,6 +84,40 @@ const WHY = {
     ],
   },
 
+  // Marketing
+  'marketing-socials': {
+    goal: 'Know which posts bring law firms to us.',
+    points: [
+      ['Interactions by platform', 'We post where law firms pay attention'],
+      ['Interactions by type of post', 'We make more of what works'],
+      ['The most engaged law firms', 'Sales reaches out at the right time'],
+    ],
+  },
+  'marketing-ads': {
+    goal: 'Spend on the ads that book meetings.',
+    points: [
+      ['Spend, clicks, and meetings for each campaign', 'We see what each meeting costs'],
+      ['Campaigns side by side', 'Budget moves to the best ones'],
+      ['The law firms that booked from an ad', 'We know who our ads attract'],
+    ],
+  },
+  'marketing-landing': {
+    goal: 'Turn more website visits into meetings.',
+    points: [
+      ['Visits to each page', 'We know what law firms look for'],
+      ['Who stays over 10 seconds', 'We fix the pages people leave'],
+      ['High-intent views', 'Sales reaches the most interested first'],
+    ],
+  },
+  'marketing-events': {
+    goal: 'Make every event worth the trip.',
+    points: [
+      ['What is coming up and who is going', 'The team arrives prepared'],
+      ['The law firms we met at each event', 'Nobody is forgotten afterwards'],
+      ['What each event cost', 'We return to the ones worth it'],
+    ],
+  },
+
   // Revenue Operations
   'revenue-forecasting': {
     goal: 'Know where our revenue comes from and how to get more.',

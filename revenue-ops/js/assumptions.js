@@ -1,6 +1,6 @@
 // Assumptions on the home page, with the software stack. Each entry is one box; add more to ASSUMPTIONS to grow the list.
 
-import { birdIcon } from '../../js/switcher.js';
+import { birdIcon } from '../../js/sideMenu.js';
 
 // Pricing: a flat fee for each case, whichever offering the firm uses. It is the only thing we charge for.
 // Finch is not a law firm, so it never takes a share of legal fees.

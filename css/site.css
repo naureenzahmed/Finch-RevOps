@@ -5,11 +5,11 @@
 }
 
 html { zoom: var(--zoom); }
-/* The home page is bigger on laptops, so its 16px text shows at 12px. Phones and tablets keep the size above. */
-@media (min-width: 901px) { html:has(.home) { --zoom: 0.75; } }
-/* And bigger again on large monitors, so it still fills the screen. */
-@media (min-width: 1800px) { html:has(.home) { --zoom: 0.9; } }
-@media (min-width: 2400px) { html:has(.home) { --zoom: 1.1; } }
+/* The home page is bigger on laptops, so its 16px text shows at 12px, and bigger again on large monitors.
+   Only the page itself grows, so the side menu stays the same size. Phones and tablets keep the size above. */
+@media (min-width: 901px) { .home { zoom: 1.5; } }
+@media (min-width: 1800px) { .home { zoom: 1.8; } }
+@media (min-width: 2400px) { .home { zoom: 2.2; } }
 
 /* ---------- Icons: one colour everywhere ---------- */
 /* Icons on dark buttons stay white, since this blue is unreadable there. */
@@ -30,8 +30,6 @@ body :is(.lede, .section-desc, .card-head .sub, .home-card ~ .as-card .sub) { fo
 /* The image has a white background; multiply lets the page colour show through. */
 .site-logo img { display: block; height: 34px; width: auto; mix-blend-mode: multiply; }
 .site-logo:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-.topbar { padding: 26px 16px 0; }
-.topbar .site-logo { margin-bottom: 0; }
 
 /* ---------- Why this is built, under every page's title ---------- */
 .why { display: flex; justify-content: space-between; gap: 22px 48px; background: var(--icon); color: #fff; border-radius: 18px; padding: 18px 22px; margin: 16px 0 26px; }
@@ -67,12 +65,10 @@ body :is(.main, .home) { padding-bottom: 110px; } /* so the button never covers 
 @media print { #to-top { display: none; } }
 
 /* ---------- Home page: fills the width of whatever screen it is opened on ---------- */
-/* The side margins grow with the screen. Phones keep one column; anything wider puts pairs side by side. */
-.home { max-width: none; }
+/* Phones keep one column; anything wider puts pairs side by side. */
+.main.home { max-width: none; margin: 0; }
 @media (min-width: 601px) {
-  .topbar, .home { padding-left: calc(5vw / var(--zoom)); padding-right: calc(5vw / var(--zoom)); }
-  .topbar .site-logo { margin-left: 0; }
-  .home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; padding-top: 48px; }
+  .home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: 16px; }
   .home > :not(.home-card) { grid-column: 1 / -1; }
   .home .home-card + .home-card { margin-top: 0; }
   .home .as-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -231,25 +227,30 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
 .ci-all td small { font-size: 13px; color: var(--muted); }
 .ci-all .r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-/* ---------- Page switcher ---------- */
-.switcher { position: relative; margin-bottom: 26px; }
-.switcher .brand { margin-bottom: 0; }
-.switcher-btn { border: 0; background: none; font: inherit; font-weight: 500; font-size: 16px; color: var(--text); cursor: pointer; border-radius: 12px; padding: 8px 10px; width: 100%; text-align: left; }
-.switcher-btn:hover, .switcher-btn[aria-expanded="true"] { background: rgba(0,0,0,.04); }
-.switcher-btn .caret { margin-left: auto; color: var(--muted); font-size: 12px; }
-.switcher-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 240px; z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.08); padding: 6px; }
-.switcher-menu a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--text); font-size: 15px; }
-.switcher-menu a:hover { background: rgba(0,0,0,.04); }
-.switcher-menu a.active { background: var(--line-soft, #eeeff4); font-weight: 600; }
-/* Page icons share one width, so the names line up. */
-.pg-icon { display: grid; place-items: center; width: 52px; height: 34px; flex: none; }
-.pg-icon .bird { width: 100%; height: 100%; object-fit: contain; }
+/* ---------- Side menu: every section and its pages, on both sides of the site (js/sideMenu.js) ---------- */
+/* On a short screen the menu scrolls inside itself, so the last sections can still be reached. */
+.side { overflow-y: auto; }
+.side .nav { gap: 22px; margin-bottom: 24px; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-title { padding: 0 16px 6px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.side .nav a { padding-top: 10px; padding-bottom: 10px; }
+.nav a:focus-visible { outline: 2px solid var(--icon); outline-offset: -2px; }
 
 @media (max-width: 900px) {
-  .switcher { margin-bottom: 12px; margin-right: 96px; }
-  .switcher .brand { padding-right: 10px; }
   .site-logo { margin-bottom: 14px; }
+  .side.open .nav { margin-top: 8px; }
 }
+
+/* ---------- Marketing pages (js/marketing.js) ---------- */
+.mk-chart { background: var(--card); border-radius: var(--radius); padding: 22px 24px 14px; }
+.mk-chart h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.mk-chart svg { display: block; width: 100%; height: auto; }
+.mk-chart .pf-axis, .mk-chart .pf-bar-val { font-size: 14px; }
+@media (max-width: 900px) { .mk-chart .pf-axis, .mk-chart .pf-bar-val { font-size: 24px; } }
+.mk-bar { fill: var(--icon); }
+.stat-row.mk-stats { margin: 18px 0 24px; }
+.main .mk-past { margin-top: 22px; }
+.main .mk-second { margin-top: 44px; }
 
 /* ---------- Time period buttons and calendar (js/period.js) ---------- */
 .pd { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin: 18px 0 4px; }
