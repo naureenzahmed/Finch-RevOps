@@ -107,20 +107,18 @@ function route() {
 // The boxes on the home page. Each one's notes start out as its description, until someone edits them.
 // The notes keys name where notes are saved in the browser, so changing one would lose what was typed.
 const HOME_CARDS = [
-  { label: 'Sales Operations', href: '#sales-queue', bird: 'reading-chart', notes: 'finch-card-gtm', about: ABOUT.sales },
-  { label: 'Revenue Operations', href: '#revenue', bird: 'giving-presentation', notes: 'finch-card-revenue', about: ABOUT.revenue },
+  { label: 'Sales Operations', bird: 'reading-chart', notes: 'finch-card-gtm', about: ABOUT.sales },
+  { label: 'Revenue Operations', bird: 'giving-presentation', notes: 'finch-card-revenue', about: ABOUT.revenue },
 ];
 
-// The link stretches over the whole box in css, with the notes above it so they can be typed in.
 function homeCard(c) {
   return `
         <div class="home-card">
           ${birdIcon(c.bird)}
           <div class="home-card-body">
-            <a class="home-card-link" href="${c.href}">${c.label}</a>
+            <h2 class="home-card-title">${c.label}</h2>
             ${notesHtml(c.notes, 'notes-inline', c.about)}
           </div>
-          <span class="arrow" aria-hidden="true">→</span>
         </div>`;
 }
 
