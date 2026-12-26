@@ -8,8 +8,6 @@ import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
 import { renderSocials, renderAds, renderLanding, renderEvents } from './marketing.js';
 import { birdIcon, siteLogo, sideMenu, wireMenu } from './sideMenu.js';
-import { notesHtml, bindNotes } from './notes.js';
-import { whyHtml, ABOUT } from './why.js';
 import { bindToc, bindToTop, openSection } from './toc.js';
 import { assumptionsView } from '../revenue-ops/js/assumptions.js';
 import { PAGES as REVENUE_PAGES, renderRevenue, lookupCustomer } from '../revenue-ops/js/app.js';
@@ -104,24 +102,6 @@ function route() {
   return { page: 'home' };
 }
 
-// The boxes on the home page. Each one's notes start out as its description, until someone edits them.
-// The notes keys name where notes are saved in the browser, so changing one would lose what was typed.
-const HOME_CARDS = [
-  { label: 'Sales Operations', bird: 'reading-chart', notes: 'finch-card-gtm', about: ABOUT.sales },
-  { label: 'Revenue Operations', bird: 'giving-presentation', notes: 'finch-card-revenue', about: ABOUT.revenue },
-];
-
-function homeCard(c) {
-  return `
-        <div class="home-card">
-          ${birdIcon(c.bird)}
-          <div class="home-card-body">
-            <h2 class="home-card-title">${c.label}</h2>
-            ${notesHtml(c.notes, 'notes-inline', c.about)}
-          </div>
-        </div>`;
-}
-
 function render() {
   const r = route();
   const root = document.getElementById('root');
@@ -140,10 +120,7 @@ function renderHome(main) {
           ${birdIcon('reviewing-presentation')}
           <h1 class="home-title">Finch Sales and Revenue Operations Platform Prototype</h1>
         </div>
-        ${whyHtml('home')}
-        ${HOME_CARDS.map(homeCard).join('')}
         ${assumptionsView()}`;
-  HOME_CARDS.forEach((c) => bindNotes(main, c.notes));
 }
 
 function renderShell(root, page, view) {

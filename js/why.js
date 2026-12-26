@@ -1,24 +1,9 @@
 // The blue "Why this is built" section under every page's title. Edit the wording here.
 // The table of contents beside it is filled in by js/toc.js.
 
-// What each section is for. Each home page box starts with this in its notes.
-export const ABOUT = {
-  sales: 'Sales Operations houses all the workflows and automations we use to go to market on outbound.',
-  revenue: 'Revenue Operations holds all the maintenance and reporting work we do for our current clients, their account expansions, and how we can upsell our services further through new product launches, as well as supporting them in taking on more cases.',
-};
-
 // Written to be read at a glance. goal is the one thing the page is for. Each point is what the page
 // gives us, then the outcome it leads to, which is shown in bold after an arrow. Keep both to a few words.
 const WHY = {
-  // Finch RevOps
-  home: {
-    goal: 'Win new clients and grow the ones we have.',
-    points: [
-      ['Sales Operations: outbound workflows and automations', 'More new clients'],
-      ['Revenue Operations: client reporting and account upkeep', 'More expansions, upsells, and cases'],
-    ],
-  },
-
   // Sales Operations
   queue: {
     goal: 'Reach the hottest leads first, every day.',
@@ -171,6 +156,6 @@ export function whyHtml(page) {
         <p class="why-goal">${goal}</p>
         <ul class="why-points">${points.map(([what, outcome]) => `<li><span>${what}</span> <b>${outcome}</b></li>`).join('')}</ul>
       </div>
-      ${page === 'home' ? '' : '<nav class="toc" aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>'}
+      <nav class="toc" aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>
     </section>`;
 }

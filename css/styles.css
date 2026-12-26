@@ -43,17 +43,6 @@ button, select, input { font: inherit; color: inherit; }
 .home .home-head h1 { margin: 0; }
 @media (max-width: 760px) { .home-head { flex-direction: column; align-items: flex-start; gap: 16px; } .home-head .bird { width: 150px; } }
 .home h1.home-title { font-family: 'Google Sans', 'Inter', system-ui, sans-serif; font-size: 32px; font-weight: 500; letter-spacing: 0; line-height: 1.12; text-wrap: balance; }
-.home-card {
-  position: relative; display: flex; align-items: center; gap: 18px;
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 22px 24px;
-}
-.home-card .bird { width: 104px; height: 68px; object-fit: contain; flex-shrink: 0; }
-.home-card-body { flex: 1; min-width: 0; }
-.home-card-title { margin: 0; font-size: 18px; font-weight: 600; }
-.home-card .notes-inline { position: relative; z-index: 1; background: none; border-radius: 0; padding: 0; margin: 8px 0 0; }
-.home-card .notes-inline h2 { font-size: 13px; font-weight: 500; color: var(--muted); }
-.home-card .notes-inline .notes-head { margin-bottom: 4px; }
 
 /* ---------- App shell ---------- */
 .shell { display: grid; grid-template-columns: 296px 1fr; min-height: calc(100vh / var(--zoom)); }
@@ -489,7 +478,6 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .ad-connectors .btn { min-width: 96px; justify-content: center; }
 .ad-connectors .sig, .ad-senders .sig { white-space: nowrap; }
 .ad-seqs { display: flex; flex-wrap: wrap; gap: 6px; }
-.home-card + .home-card { margin-top: 14px; }
 .back-link { display: inline-block; color: var(--muted); text-decoration: none; font-size: 14px; margin-bottom: 18px; }
 .back-link:hover { color: var(--text); }
 
