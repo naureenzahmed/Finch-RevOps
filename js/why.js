@@ -44,7 +44,7 @@ const WHY = {
   enrichment: {
     goal: 'Reach more people with less manual work.',
     points: [
-      ['All our contact information in one place', 'Less time spent searching'],
+      ['All the contact information in one place with easy retrieval', 'Enrichment done through Clay MCP'],
       ['Mass enrollment by email and LinkedIn', 'More outreach, faster'],
       ['The capacity of each sending account', 'The largest outreach we can run'],
       ['Each rep’s outreach over time, one at a time', 'We see who needs support'],
