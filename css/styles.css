@@ -459,6 +459,15 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .clay-bar .btn { margin-left: auto; }
 .firm-row { cursor: pointer; }
 .firm-row:hover td { background: #f6f8fc; }
+/* The Clay panel that is always open beside the table. There is no room for it on small screens. */
+.clay-dock { display: none; }
+@media (min-width: 901px) {
+  .docked { display: grid; grid-template-columns: minmax(0, 1fr) 500px; gap: 24px; align-items: start; }
+  .docked .clay-dock { display: block; position: sticky; top: 12px; box-sizing: border-box; max-height: calc(100vh / var(--zoom) - 24px); overflow-y: auto; margin-top: 18px; padding: 22px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: -8px 0 32px rgba(26, 28, 35, .08); }
+  .docked [data-clay] { display: none; } /* the panel already has the law firms that are ticked */
+}
+.dock-title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.dock-again { margin-top: 10px; }
 .miss-box { background: var(--card); border-radius: var(--radius); padding: 24px 28px; }
 .miss-box .section-desc { margin: 4px 0 16px; max-width: 860px; }
 .miss-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

@@ -288,8 +288,8 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
 /* ---------- Clay enrichment: in its pop-up and in the company panel (js/enrichDialog.js) ---------- */
 .en-step { border-top: 1px solid var(--line); padding: 18px 0 4px; margin-top: 18px; }
 .en-step:first-child { border-top: 0; margin-top: 4px; padding-top: 0; }
-.en-step h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; margin: 0 0 12px; }
-.en-step h3 span { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; display: grid; place-items: center; flex-shrink: 0; }
+.en-step :is(h3, h4) { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+.en-step :is(h3, h4) span { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; display: grid; place-items: center; flex-shrink: 0; }
 .en-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .en-step-head h3 { margin: 0; }
 .en-search { width: min(260px, 100%); font-size: 14px; padding: 8px 12px; }
@@ -331,9 +331,11 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
 .en-bar { height: 8px; background: var(--line-soft); border-radius: 99px; overflow: hidden; margin: 0 0 12px; }
 .en-bar span { display: block; height: 100%; width: 0; background: var(--ink); transition: width .1s linear; }
 .en-firms { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; overflow-y: auto; }
+.en-every { margin: 0; font-size: 14px; color: var(--muted); }
+.en-every b { color: var(--text); font-weight: 600; }
 .en-firms li { padding: 4px 12px; border-radius: 999px; background: #f0f1f5; font-size: 14px; }
 /* On the right there is less room, so the list of enrichments scrolls inside itself. */
-:is(.q-dialog.side, .ci-enrich) .en-groups { grid-template-columns: minmax(0, 1fr); max-height: 440px; overflow-y: auto; }
+:is(.q-dialog.side, .ci-enrich, .clay-dock) .en-groups { grid-template-columns: minmax(0, 1fr); max-height: 440px; overflow-y: auto; }
 /* The panel also opens in Revenue Operations, which doesn't have the styles of these. */
 .ci-enrich { --line-soft: #eeeff4; }
 .ci-enrich .en-step { margin-top: 14px; padding-top: 14px; }

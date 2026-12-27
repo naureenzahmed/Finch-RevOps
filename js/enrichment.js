@@ -4,7 +4,7 @@ import { STAGE_RANK, activityText, downloadCsv } from './shared.js';
 import { renderSequencing } from './sequencing.js';
 import { whyHtml } from './why.js';
 import { companyLink } from './companyPanel.js';
-import { openEnrich, gapCredits } from './enrichDialog.js';
+import { openEnrich, dockEnrich, gapCredits } from './enrichDialog.js';
 
 const TABS = {
   linked: {
@@ -83,7 +83,10 @@ export function renderEnrichment(el, { search, toast }) {
     ${section('enrichment', 'Enrichment')}
     ${section('sequencing', 'Sequencing')}`;
   const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
-  drawEnrichment(body('enrichment'), { search, toast });
+  // The Clay panel is always open beside the table on the tabs in CLAY. It is kept apart, so that ticking a law
+  // firm, which draws the table again, leaves it as it was.
+  body('enrichment').innerHTML = '<div class="clay-main"></div><aside class="clay-dock" aria-label="Clay enrichment"></aside>';
+  drawEnrichment(body('enrichment').firstElementChild, { search, toast, dock: {} });
   renderSequencing(body('sequencing'), { toast });
   // Remember only what was clicked; a search opens Enrichment just for as long as it lasts.
   el.querySelectorAll('[data-sec] > summary').forEach((s) => s.addEventListener('click', () => {
@@ -91,7 +94,7 @@ export function renderEnrichment(el, { search, toast }) {
   }));
 }
 
-function drawEnrichment(el, { search, toast }) {
+function drawEnrichment(el, { search, toast, dock }) {
   const mem = load();
   mem.linked = mem.linked || {};
   const counts = Object.fromEntries(Object.keys(TABS).map((t) => [t, rowsFor(t, mem, '').length]));
@@ -122,7 +125,7 @@ function drawEnrichment(el, { search, toast }) {
     </div>
   `;
 
-  const redraw = () => drawEnrichment(el, { search, toast });
+  const redraw = () => drawEnrichment(el, { search, toast, dock });
   // Ticking a box draws this again, so the keyboard goes back to the same box.
   const pick = (ids, on, back) => { ids.forEach((id) => (on ? ui.picked.add(id) : ui.picked.delete(id))); redraw(); el.querySelector(back)?.focus({ preventScroll: true }); };
   el.querySelectorAll('[data-pick]').forEach((x, i) => x.addEventListener('change', () => {
@@ -135,22 +138,34 @@ function drawEnrichment(el, { search, toast }) {
   every.disabled = !shown.length;
   every.addEventListener('change', () => pick(shown, every.checked, '[data-pick-all]'));
   el.querySelector('[data-clay-clear]')?.addEventListener('click', () => pick([...ui.picked], false, '[data-pick-all]'));
-  const enrich = (accounts, keys) => openEnrich(
-    [{ key: 'picked', label: 'Picked', accounts }],
-    (s) => {
-      toast(`${s.found.toLocaleString()} new detail${s.found === 1 ? '' : 's'} for ${s.accounts.toLocaleString()} law firm${s.accounts === 1 ? '' : 's'} added to HubSpot (sample data, nothing sent)`);
-      ui.picked.clear();
-      redraw();
-    },
-    { side: true, keys },
-  );
+  const added = (s) => {
+    toast(`${s.found.toLocaleString()} new detail${s.found === 1 ? '' : 's'} for ${s.accounts.toLocaleString()} law firm${s.accounts === 1 ? '' : 's'} added to HubSpot (sample data, nothing sent)`);
+    ui.picked.clear();
+    redraw();
+  };
+  const enrich = (accounts, keys) => openEnrich([{ key: 'picked', label: 'Picked', accounts }], added, { side: true, keys });
+  const aside = el.nextElementSibling;
+  el.parentElement.classList.toggle('docked', Boolean(CLAY[ui.tab]));
+  dock.rows = rows;
+  if (dock.tab !== ui.tab) {
+    dock.tab = ui.tab;
+    aside.replaceChildren();
+    dock.panel = CLAY[ui.tab] && dockEnrich(aside, () => ({
+      accounts: chosen().length ? clayFirms(dock.rows) : inScope(dock.rows),
+      ticked: dock.rows.some((x) => ui.picked.has(firmOf(x).id)),
+      keys: clayKeys(),
+    }), added);
+  } else dock.panel?.update();
   el.querySelector('[data-clay]').addEventListener('click', () => enrich([...ui.picked].map((id) => FIRM_BY_ID.get(id))));
   el.querySelectorAll('[data-find-what]').forEach((x) => x.addEventListener('change', () => {
     ui.find[ui.tab][x.checked ? 'add' : 'delete'](x.dataset.findWhat);
     redraw();
     el.querySelector(`[data-find-what="${x.dataset.findWhat}"]`).focus({ preventScroll: true });
   }));
-  el.querySelector('[data-clay-find]')?.addEventListener('click', () => enrich(clayFirms(rows), clayKeys()));
+  el.querySelector('[data-clay-find]')?.addEventListener('click', () => {
+    if (aside.offsetParent) dock.panel.run(); // no room for it on a phone, so there it is a pop-up
+    else enrich(clayFirms(rows), clayKeys());
+  });
   el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { ui.tab = b.dataset.tab; ui.limit = 50; redraw(); }));
   el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += 50; redraw(); });
   el.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => {

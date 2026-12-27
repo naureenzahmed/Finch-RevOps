@@ -203,17 +203,33 @@ function bindSteps(el, accounts, onFound, gaps = false) {
         }).join('')}</tbody>
       </table>`;
     total.textContent = `Found ${plural(found, 'detail')}, using ${plural(credits, 'credit')}`;
-    detail.textContent = found ? `For ${plural(all.length, 'account')}. Add them to HubSpot, or close to leave HubSpot as it is.` : 'There is nothing to add to HubSpot.';
+    detail.textContent = found ? `For ${plural(all.length, 'account')}. Nothing changes in HubSpot until you add them.` : 'There is nothing to add to HubSpot.';
     onFound({ found, credits, accounts: all.length });
   });
   return estimate;
 }
 
+// Once a run has found something, its button adds that to HubSpot instead.
+function offerAdd(el, onAdd) {
+  const add = el.querySelector('[data-run]').cloneNode(); // without the click that runs it
+  add.textContent = 'Add to HubSpot';
+  add.disabled = false;
+  el.querySelector('[data-run]').replaceWith(add);
+  add.addEventListener('click', () => {
+    add.disabled = true;
+    add.textContent = 'Added';
+    el.querySelector('.en-detail').textContent = 'Added to HubSpot (sample data, nothing sent).';
+    onAdd?.();
+  });
+}
+
+const LISTED = 24; // the most law firms named in a panel
+const firmList = (accounts) => `<ul class="en-firms">${accounts.slice(0, LISTED).map((a) => `<li>${a.name}</li>`).join('')}${accounts.length > LISTED ? `<li>and ${(accounts.length - LISTED).toLocaleString()} more</li>` : ''}</ul>`;
+
 /* ---------- In a pop-up ---------- */
 // scopes is a list of { key, label, accounts } to choose from; onDone gets what was found.
 // With side, it opens on the right, and lists the law firms in the only scope instead. With keys, it starts
 // with those enrichments and only looks up what is missing.
-const LISTED = 24;
 export function openEnrich(scopes, onDone, { side = false, keys } = {}) {
   let scope = scopes.find((s) => s.accounts.length) || scopes[0];
   let summary = null;
@@ -226,7 +242,7 @@ export function openEnrich(scopes, onDone, { side = false, keys } = {}) {
     body: `
       <div class="en-step">
         <h3><span>1</span>Accounts to enrich</h3>
-        ${side ? `<ul class="en-firms">${scope.accounts.slice(0, LISTED).map((a) => `<li>${a.name}</li>`).join('')}${scope.accounts.length > LISTED ? `<li>and ${(scope.accounts.length - LISTED).toLocaleString()} more</li>` : ''}</ul>` : `
+        ${side ? firmList(scope.accounts) : `
         <div class="en-scopes">${scopes.map((s) => `
           <label class="q-option"><input type="radio" name="scope" value="${s.key}" ${s === scope ? 'checked' : ''} ${s.accounts.length ? '' : 'disabled'} />
             <span><b>${s.label}</b><small>${plural(s.accounts.length, 'account')} · ${plural(s.accounts.reduce((n, a) => n + a.people.length, 0), 'person', 'people')}</small></span></label>`).join('')}
@@ -252,15 +268,61 @@ export const enrichSection = () => `
 
 export function bindEnrichSection(el, account) {
   bindSteps(el, () => [account], ({ found }) => {
-    if (!found) return;
-    const add = el.querySelector('[data-run]').cloneNode(); // without the click that runs it
-    add.textContent = 'Add to HubSpot';
-    add.disabled = false;
-    el.querySelector('[data-run]').replaceWith(add);
-    add.addEventListener('click', () => {
-      add.disabled = true;
-      add.textContent = 'Added';
-      el.querySelector('.en-detail').textContent = 'Added to HubSpot (sample data, nothing sent).';
-    });
+    if (found) offerAdd(el);
   });
+}
+
+/* ---------- Always open, beside the table on Enrichment ---------- */
+// Keeps the panel in el in step with the page. now() gives { accounts, ticked, keys }: the law firms to enrich,
+// whether somebody ticked them, and the enrichments to start with. onAdd gets what was found.
+// Returns { update, run }. update leaves a run alone, and starts over once the law firms or keys change after one.
+export function dockEnrich(el, now, onAdd) {
+  let state = 'ready'; // then 'running' and 'done'
+  let last = {};
+  let estimate;
+  const sign = ({ accounts, keys }) => ({ firms: accounts.map((a) => a.id).join(), keys: keys.join() });
+  const listFirms = ({ accounts, ticked }) => {
+    el.querySelector('[data-firms]').innerHTML = ticked ? firmList(accounts)
+      : `<p class="en-every"><b>All ${plural(accounts.length, 'law firm')}</b> that need it. Tick some in the table to enrich only those.</p>`;
+  };
+  const build = () => {
+    const next = now();
+    state = 'ready';
+    last = sign(next);
+    el.innerHTML = `
+      <div>
+        <h3 class="dock-title">Clay enrichment</h3>
+        <div class="en-step"><h4><span>1</span>Accounts to enrich</h4><div data-firms></div></div>
+        ${stepsHtml(2, next.keys)}
+        <button class="link-btn dock-again" type="button" data-again hidden>Start over</button>
+      </div>`;
+    const inner = el.firstElementChild; // new each time, so an old run stops by itself
+    listFirms(next);
+    estimate = bindSteps(inner, () => now().accounts, (s) => {
+      state = 'done';
+      inner.querySelector('[data-again]').hidden = false;
+      if (s.found) offerAdd(inner, () => onAdd(s));
+    }, true);
+    inner.querySelector('[data-run]').addEventListener('click', () => { state = 'running'; });
+    inner.querySelector('[data-again]').addEventListener('click', build);
+  };
+  build();
+  return {
+    update() {
+      if (state === 'running') return;
+      const next = now();
+      const sig = sign(next);
+      if (sig.firms === last.firms && sig.keys === last.keys) return;
+      if (state === 'done') { build(); return; }
+      if (sig.keys !== last.keys) el.querySelectorAll('.en-item input').forEach((x) => { x.checked = next.keys.includes(x.value); });
+      last = sig;
+      listFirms(next);
+      estimate();
+    },
+    run() {
+      if (state === 'running') return;
+      if (state === 'done') build();
+      el.querySelector('[data-run]').click();
+    },
+  };
 }
