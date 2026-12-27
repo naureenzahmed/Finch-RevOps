@@ -92,7 +92,7 @@ function panelHtml(c) {
       </div>
 
       <form id="cp-invite" class="cp-invite" hidden novalidate>
-        <h3>Meeting invite</h3>
+        <h3>Meeting Invite</h3>
         <label class="cp-field cp-full">
           <span>Title</span>
           <input name="title" type="text" required maxlength="120" value="${esc(`${c.company} / Planned check-in`)}" />

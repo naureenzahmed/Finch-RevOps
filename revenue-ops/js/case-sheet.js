@@ -6,6 +6,7 @@
 import { RECORDS, DIMENSIONS, SETTLED_STAGES, MOST_CASES, TIMELINE } from './cases-data.js';
 import { bindDateRange, presetRange, rangeLabel } from './date-range.js';
 import { downloadCsv } from '../../js/shared.js';
+import { titleCase } from '../../js/titleCase.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (v) => (v == null ? '' : `$${Math.round(v).toLocaleString('en-US')}`);
@@ -298,7 +299,7 @@ function sheetHtml(rows) {
 function metricsHtml(rows) {
   const chosen = METRICS.filter(([k]) => state.metrics.includes(k));
   return `
-    ${chosen.map(([k, title, fn]) => `<section class="mt-card" data-metric="${k}" aria-label="${esc(title)}"><h3>${esc(title)}</h3><div class="mt-body">${fn(rows)}</div></section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
+    ${chosen.map(([k, title, fn]) => `<section class="mt-card" data-metric="${k}" aria-label="${esc(title)}"><h3>${titleCase(esc(title))}</h3><div class="mt-body">${fn(rows)}</div></section>`).join('') || '<p class="mt-none">Pick metrics with “Show”.</p>'}
     <p class="mt-foot">The period and filters above also apply to the Cases spreadsheet at the bottom of the page. Cases are counted by the date they were opened, so shorter periods will only show a few settlements.</p>`;
 }
 
@@ -328,7 +329,7 @@ export function timelineView() {
     <section class="card tl" aria-labelledby="tl-title">
       <div class="card-head">
         <div>
-          <h2 id="tl-title">Timeline metrics</h2>
+          <h2 id="tl-title">Timeline Metrics</h2>
           <p class="sub">How long each step takes, from intake to settlement</p>
         </div>
       </div>

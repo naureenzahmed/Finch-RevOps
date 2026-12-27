@@ -113,7 +113,7 @@ function bodyHtml() {
   return `
     <section class="card">
       <div class="card-head">
-        <div><h2>Referrals at a glance</h2><p class="sub">Cases referred to a Finch partner firm in the last 12 months</p></div>
+        <div><h2>Referrals at a Glance</h2><p class="sub">Cases referred to a Finch partner firm in the last 12 months</p></div>
         <div class="ut-filters" role="group" aria-label="Filter referrals">
           ${select('firm', 'All referring firms', [...new Set(all.map((c) => c.firm))].sort())}
           ${select('state', 'All states', [...new Set(all.map((c) => c.state))].sort())}
@@ -129,7 +129,7 @@ function bodyHtml() {
     </section>
 
     <section class="card">
-      <h2>How referrals move</h2>
+      <h2>How Referrals Move</h2>
       <p class="sub">How many cases reach each step, and the percentage that came from the step before</p>
       <div class="table-scroll"><table class="cust-table rf-table rf-steps">
         <thead><tr><th class="text">Step</th><th class="num">Cases</th><th><span class="sr">Chart</span></th><th class="num">From the step before</th><th class="text">What happened to the rest</th></tr></thead>
@@ -144,19 +144,19 @@ function bodyHtml() {
     </section>
 
     <section class="card">
-      <h2>By referring firm</h2>
+      <h2>By Referring Firm</h2>
       <p class="sub">The law firms that send us cases they cannot take themselves</p>
       ${breakdown(list, 'firm', 'Referring firm', companyLink)}
     </section>
 
     <section class="card">
-      <h2>By state</h2>
+      <h2>By State</h2>
       <p class="sub">Where the client is</p>
       ${breakdown(list, 'state', 'State', esc)}
     </section>
 
     <section class="card">
-      <h2>The referral split</h2>
+      <h2>The Referral Split</h2>
       <p class="sub">What the referring firm keeps of the attorney fee. Finch does not take any part of it.</p>
       <div class="table-scroll"><table class="cust-table rf-table">
         <thead><tr><th class="text">Type of referral</th><th class="num">Referring firm keeps</th><th class="num">On a ${money(TYPICAL_CASE.settlement)} settlement</th><th class="num">Cases here</th><th class="num">Paid so far</th></tr></thead>
@@ -167,7 +167,7 @@ function bodyHtml() {
 
     <section class="card">
       <div class="card-head">
-        <div><h2>Every referral</h2><p class="sub">Newest first</p></div>
+        <div><h2>Every Referral</h2><p class="sub">Newest first</p></div>
         <button type="button" class="btn btn-small" data-rf-csv>Export CSV</button>
       </div>
       <div class="table-scroll"><table class="cust-table rf-table">

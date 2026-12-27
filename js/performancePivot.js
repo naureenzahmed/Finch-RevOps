@@ -115,7 +115,7 @@ export function createPerformancePivot() {
     },
     start: { hasStatus: true, noMeetings: true, filterFields: ['dialsBand', 'linkedinBand', 'coldCallsBand', 'status'], rows: ['lead'], cols: ['emailsBand'], value: { measure: 'meetings', agg: 'sum' } },
     title: 'Analysis Table',
-    fieldsTitle: 'Analysis Table fields',
+    fieldsTitle: 'Analysis Table Fields',
     totalsChoice: false,
     noun: 'accounts',
     intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and GTM lead',

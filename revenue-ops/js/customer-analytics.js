@@ -6,6 +6,7 @@
 import { analyticsBox, bindAnalytics, correlation, strength } from '../../js/analytics.js';
 import { casesOf } from './customer-cases.js';
 import { CUSTOMERS } from './customers.js';
+import { titleCase } from '../../js/titleCase.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sum = (list, of) => list.reduce((s, x) => s + of(x), 0);
@@ -97,7 +98,7 @@ export function result({ title, text, first, second, third, rows, show, from }) 
   const max = Math.max(...rows.map((r) => r.value)) || 1;
   return {
     html: `
-      <h3>${title}</h3>
+      <h3>${titleCase(title)}</h3>
       <p>${text}</p>
       <table class="an-table">
         <thead><tr><th scope="col">${first}</th><th scope="col"><span class="sr">Chart</span></th><th scope="col">${second}</th>${third ? `<th scope="col">${third}</th>` : ''}</tr></thead>

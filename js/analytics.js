@@ -1,5 +1,6 @@
 import { SIZES, AREA_NAMES, OFFERING_NAMES, STAGES, committee, fitOf } from './data.js';
 import { STAGE_RANK } from './shared.js';
+import { titleCase } from './titleCase.js';
 
 // Pull analytics, on Accounts: type what to compare and get it back from the accounts on the page.
 // It looks for words it knows, such as "points" and "firm size". It is not an AI and never guesses:
@@ -94,7 +95,7 @@ export function answer(text, accounts, from) {
 
   return {
     html: `
-      <h3>${metric.name} by ${group.name}</h3>
+      <h3>${titleCase(`${metric.name} by ${group.name}`)}</h3>
       <p>${parts.join(' ')}</p>
       <table class="an-table">
         <thead><tr><th scope="col">${group.name[0].toUpperCase()}${group.name.slice(1)}</th><th scope="col"><span class="sr">Chart</span></th><th scope="col">${metric.count ? 'Accounts' : metric.share ? 'Share' : 'Average'}</th>${metric.count ? '' : '<th scope="col">Accounts</th>'}</tr></thead>
@@ -109,7 +110,7 @@ export function answer(text, accounts, from) {
 export function analyticsBox(ui, examples = EXAMPLES) {
   return `
     <section class="an" aria-labelledby="an-title">
-      <div class="an-head"><h2 class="h2" id="an-title">Pull analytics</h2>${ui.chat.length ? '<button class="link-btn" type="button" data-an-clear>Clear</button>' : ''}</div>
+      <div class="an-head"><h2 class="h2" id="an-title">Pull Analytics</h2>${ui.chat.length ? '<button class="link-btn" type="button" data-an-clear>Clear</button>' : ''}</div>
       <div class="an-log" role="log" aria-label="Answers" tabindex="${ui.chat.length ? 0 : -1}">
         ${ui.chat.map((c) => `<p class="an-q">${esc(c.q)}</p><div class="an-a">${c.html}</div>`).join('')}
       </div>

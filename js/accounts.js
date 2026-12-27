@@ -14,8 +14,8 @@ const ui = { ...NO_FILTERS, book: 'mine', limit: 25, coldLimit: 25 };
 
 // The two views of this page. Each keeps its own analytics chat, since the answers come from different accounts.
 const BOOKS = {
-  mine: { label: 'My Accounts', top: 'Your top accounts', count: 'Accounts in your book', from: 'in your book', file: 'my-accounts.csv', chat: [], draft: '' },
-  all: { label: 'All Accounts', top: 'Top accounts', count: 'Accounts on the target list', from: 'on the target list', file: 'all-accounts.csv', chat: [], draft: '' },
+  mine: { label: 'My Accounts', top: 'Your Top Accounts', count: 'Accounts in your book', from: 'in your book', file: 'my-accounts.csv', chat: [], draft: '' },
+  all: { label: 'All Accounts', top: 'Top Accounts', count: 'Accounts on the target list', from: 'on the target list', file: 'all-accounts.csv', chat: [], draft: '' },
 };
 
 const ROLE_NAMES = { dm: 'Decision Maker', buyer: 'Buyer', inf: 'Influencer' };
@@ -122,7 +122,7 @@ export function renderAccounts(el, { search, toast }) {
       </section>
 
       <section data-list="cold">
-        <h2 class="h2">Cold leads</h2>
+        <h2 class="h2">Cold Leads</h2>
         <p class="section-desc">Accounts still at the Unaware stage, with the most recent activity first.</p>
         <div class="table-wrap">
           ${accountTable(coldLeads.slice(0, ui.coldLimit), mem, none || 'No cold leads.')}

@@ -32,7 +32,7 @@ const priority = (a) => STAGE_PTS[a.stage] + SIZES.indexOf(a.size) * 5 + (a.acti
 const hasGap = (a) => committee(a).some((r) => r.state === 'gap');
 const CLAY = {
   oneRole: {
-    title: 'Enrich what’s missing with Clay', toc: 'Enrich what’s missing', go: 'Enrich what’s missing',
+    title: 'Enrich What’s Missing with Clay', toc: 'Enrich What’s Missing', go: 'Enrich what’s missing',
     options: {
       roles: { label: 'Committee role', desc: 'Find a decision maker, buyer or influencer', keys: ['roles'], at: hasGap },
       email: { label: 'Email', desc: 'Find a work email for the people we have', keys: ['email'], at: (a) => a.people.some(noEmail) },
@@ -40,7 +40,7 @@ const CLAY = {
     },
   },
   none: {
-    title: 'Find contacts with Clay', toc: 'Find contacts', go: 'Find contacts',
+    title: 'Find Contacts with Clay', toc: 'Find Contacts', go: 'Find contacts',
     options: {
       roles: { label: 'Role', desc: 'Find a decision maker, buyer and influencer', keys: ['roles'], at: hasGap },
       people: { label: 'People', desc: 'Find people by job title. Type the exact roles in the Clay panel', keys: ['titles'], at: () => true },
@@ -85,7 +85,7 @@ export function renderEnrichment(el, { search, toast }) {
   const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
   // The Clay panel is always open beside the table on the tabs in CLAY. It is kept apart, so that ticking a law
   // firm, which draws the table again, leaves it as it was.
-  body('enrichment').innerHTML = '<div class="clay-main"></div><aside class="clay-dock" aria-label="Clay enrichment"></aside>';
+  body('enrichment').innerHTML = '<div class="clay-main"></div><aside class="clay-dock" aria-label="Clay Enrichment"></aside>';
   drawEnrichment(body('enrichment').firstElementChild, { search, toast, dock: {} });
   renderSequencing(body('sequencing'), { toast });
   // Remember only what was clicked; a search opens Enrichment just for as long as it lasts.
@@ -104,7 +104,7 @@ function drawEnrichment(el, { search, toast, dock }) {
   const n = ui.picked.size;
 
   el.innerHTML = `
-    <h3 class="h2 clay-title" data-toc="Clay enrichment">Clay enrichment</h3>
+    <h3 class="h2 clay-title" data-toc="Clay Enrichment">Clay Enrichment</h3>
     <p class="section-desc clay-desc">Click anywhere on a law firm’s row to enrich it with Clay. To enrich a few together, tick their boxes first.</p>
     <div class="clay-bar">
       <span aria-live="polite">${n ? `<b>${n.toLocaleString()}</b> law firm${n === 1 ? '' : 's'} picked` : 'No law firms picked yet'}</span>

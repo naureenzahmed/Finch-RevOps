@@ -117,7 +117,7 @@ function bodyHtml() {
 export function userTypesView() {
   return `
     <section class="card ut" aria-labelledby="ut-title">
-      <h2 id="ut-title">Who uses Finch the most</h2>
+      <h2 id="ut-title">Who Uses Finch the Most</h2>
       <p class="sub">Our current users, ranked from the most time spent in Finch to the least</p>
       <div class="ut-body">${bodyHtml()}</div>
       <p class="note">Sample data. These are the ${USERS.length} current users at the ${CUSTOMERS.length} customers on Forecasting &amp; Client Management. Each user is counted once, under the type of law and the injury they work on the most.</p>

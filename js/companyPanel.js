@@ -6,7 +6,7 @@ import { enrichSection, bindEnrichSection } from './enrichDialog.js';
 
 // The company panel. It slides in from the right wherever a company name is clicked, in both
 // Sales Operations and Revenue Operations. Use companyLink() to make a name clickable.
-// A table row with data-firm="name" opens it from anywhere on the row, at Clay enrichment.
+// A table row with data-firm="name" opens it from anywhere on the row, at Clay Enrichment.
 // A button with data-company and data-glow="cases" opens it at the customer's cases, with that section glowing.
 // Starting details are made up. Edits and added activities go to companyStore.js.
 
@@ -128,7 +128,7 @@ function casesHtml(known) {
         </li>`).join('')}
       </ol>
       <details class="ci-all">
-        <summary><span class="ci-caret" aria-hidden="true">▶</span>All cases<span class="ci-count">${cases.length.toLocaleString('en-US')}</span></summary>
+        <summary><span class="ci-caret" aria-hidden="true">▶</span>All Cases<span class="ci-count">${cases.length.toLocaleString('en-US')}</span></summary>
         <div class="ci-all-scroll" tabindex="0" role="region" aria-label="All cases">
           <table>
             <thead><tr><th scope="col">Case</th><th scope="col">Stage</th><th scope="col" class="r">Case value</th><th scope="col" class="r">Our fee</th></tr></thead>

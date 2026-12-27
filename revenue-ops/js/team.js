@@ -225,7 +225,7 @@ export function teamView() {
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Team at a glance</h2>
+          <h2>Team at a Glance</h2>
           <p class="sub">Committed hours in a typical week compared to each person’s bandwidth, which is adjusted to their role</p>
         </div>
       </div>
@@ -236,7 +236,7 @@ export function teamView() {
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Team members</h2>
+          <h2>Team Members</h2>
           <p class="sub">Where each person’s week goes. Everyone starts from 40 hours, less the time their role needs</p>
         </div>
         <div class="legend">
@@ -251,7 +251,7 @@ export function teamView() {
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Load over the next six weeks</h2>
+          <h2>Load Over the Next Six Weeks</h2>
           <p class="sub">Committed hours as a share of capacity, week by week</p>
         </div>
         <div class="legend">
@@ -268,7 +268,7 @@ export function teamView() {
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Who can take the next account</h2>
+          <h2>Who Can Take the Next Account</h2>
           <p class="sub">Ranked by open hours. A fit keeps them at or under 90% while they are onboarding</p>
         </div>
         <label class="f-field bw-size">

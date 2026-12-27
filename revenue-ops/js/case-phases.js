@@ -51,7 +51,7 @@ export function allCasesView() {
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>All cases</h2>
+          <h2>All Cases</h2>
           <p class="sub">Every case opened in the last two years</p>
         </div>
       </div>
@@ -64,7 +64,7 @@ export function casePhasesView() {
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Cases by phase</h2>
+          <h2>Cases by Phase</h2>
           <p class="sub">The number of cases and their value at each phase. Pick a phase to see its cases in the spreadsheet at the bottom of the page.</p>
         </div>
       </div>

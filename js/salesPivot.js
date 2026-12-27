@@ -91,7 +91,7 @@ export const salesPivot = createPivot({
   },
   start: { filterFields: ['state', 'source'], rows: ['practiceGroup'], cols: ['stage'], value: { measure: 'companies', agg: 'count' } },
   title: 'Analysis Table',
-  fieldsTitle: 'Analysis Table fields',
+  fieldsTitle: 'Analysis Table Fields',
   totalsChoice: false,
   noun: 'law firms',
   intro: 'Slice personal injury law firms by the kind of case they handle, the offering that fits them, how far along they are, and who and where they are',

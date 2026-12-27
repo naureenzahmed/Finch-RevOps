@@ -3,6 +3,7 @@ import { daysBack } from './deals.js';
 import { downloadCsv } from './shared.js';
 import { JOURNEY } from './funnel.js';
 import { openTestStore } from './testStore.js';
+import { titleCase } from './titleCase.js';
 
 // "Log of tests and results" on Performance: what we tried to get more deals from one stage to the next.
 // before and after are [law firms, how many moved on], without and with the change.
@@ -106,7 +107,7 @@ function openTest(t) {
   const options = (list, on, label = (x) => x) => list.map((x) => `<option value="${esc(x)}" ${x === on ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
   const owners = v.owner && !REPS.includes(v.owner) ? [v.owner, ...REPS] : REPS;
   const pair = (key, title, p) => `
-    <fieldset><legend>${title}</legend>
+    <fieldset><legend>${titleCase(title)}</legend>
       <label>Law firms<input class="q-input" type="number" min="0" step="1" name="${key}N" value="${p[0]}" /></label>
       <label>Moved to the next stage<input class="q-input" type="number" min="0" step="1" name="${key}X" value="${p[1]}" /></label></fieldset>`;
   const dlg = document.createElement('dialog');
@@ -114,7 +115,7 @@ function openTest(t) {
   dlg.setAttribute('aria-labelledby', 'tl-title');
   dlg.innerHTML = `
     <form method="dialog" class="tl-form">
-      <div class="q-head"><h2 id="tl-title">${t ? 'Edit the test' : 'Add a test'}</h2><button class="q-close" type="button" aria-label="Close">×</button></div>
+      <div class="q-head"><h2 id="tl-title">${t ? 'Edit the Test' : 'Add a Test'}</h2><button class="q-close" type="button" aria-label="Close">×</button></div>
       <label>What we are testing<input class="q-input" name="name" required maxlength="140" value="${esc(v.name)}" /></label>
       <div class="tl-two">
         <label>To move more deals from<select class="select small-sq" name="stage">${options(FROM, v.stage, step)}</select></label>

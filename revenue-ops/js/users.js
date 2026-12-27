@@ -132,12 +132,12 @@ function cardHtml(c) {
             <div><dt>Notes</dt><dd>${esc(c.notes)}</dd></div>
           </dl>
 
-          ${c.users.length ? `<h3>Current users</h3>
+          ${c.users.length ? `<h3>Current Users</h3>
             <ul class="people">${c.users.map(([title, n]) => personHtml(title, n)).join('')}</ul>` : ''}
-          <h3>Incoming users</h3>
+          <h3>Incoming Users</h3>
           ${c.incoming.length ? `<ul class="people">${c.incoming.map((p) => personHtml(p.title, p.count, p.starts)).join('')}</ul>` : '<p class="co-none">None added yet.</p>'}
 
-          ${c.feedback.length ? `<h3>Feedback for us</h3>${c.feedback.map((f) => `
+          ${c.feedback.length ? `<h3>Feedback for Us</h3>${c.feedback.map((f) => `
             <blockquote class="feedback">
               <p>“${esc(f.text)}”</p>
               <footer>${esc(f.from)} · ${date(f.date)}</footer>
@@ -145,7 +145,7 @@ function cardHtml(c) {
         </div>
 
         <div class="co-col">
-          <h3>How they run cases <span class="co-count">${n} of ${WORKFLOW.length} steps described</span></h3>
+          <h3>How They Run Cases <span class="co-count">${n} of ${WORKFLOW.length} steps described</span></h3>
           ${workflowHtml(c)}
         </div>
       </div>
@@ -171,7 +171,7 @@ function listHtml() {
 }
 
 export function usersView() {
-  return `${userTypesView()}${filterBar()}<div class="co-list" data-toc="Law firms">${listHtml()}</div>`;
+  return `${userTypesView()}${filterBar()}<div class="co-list" data-toc="Law Firms">${listHtml()}</div>`;
 }
 
 export function bindUsers(root) {

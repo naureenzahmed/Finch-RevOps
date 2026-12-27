@@ -10,6 +10,7 @@ import { thisYear } from './forecasting.js';
 import { CASES_PER_EMPLOYEE } from './users-data.js';
 import { rng } from '../../js/rng.js';
 import { companyLink } from '../../js/companyPanel.js';
+import { titleCase } from '../../js/titleCase.js';
 
 // SAMPLE DATA (made up companies and people): replace with real figures.
 // Emails use the reserved .example domain and phones the 555-01xx fiction
@@ -173,7 +174,7 @@ function menuHtml({ key, label, type, money: isMoney }) {
   const show = (v) => (isMoney ? '$' : '') + num(v);
   const field = (end, text, eg) => `<label>${text}<input type="text" data-end="${end}" value="${esc(f?.[end] || '')}" placeholder="${show(eg)}" autocomplete="off" /></label>`;
   return `
-    <p class="cf-title">Sort ${label.toLowerCase()}</p>
+    <p class="cf-title">Sort ${titleCase(label)}</p>
     <div class="cf-sort">${way(1, asc)}${way(-1, desc)}</div>
     <p class="cf-title">Filter</p>
     ${type === 'text'

@@ -152,10 +152,10 @@ export function whyHtml(page) {
   return `
     <section class="why" aria-labelledby="why-title">
       <div class="why-text">
-        <h2 id="why-title">Why this is built:</h2>
+        <h2 id="why-title">Why This Is Built:</h2>
         <p class="why-goal">${goal}</p>
         <ul class="why-points">${points.map(([what, outcome]) => `<li><span>${what}</span> <b>${outcome}</b></li>`).join('')}</ul>
       </div>
-      <nav class="toc" aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>
+      <nav class="toc" aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of Contents</h2><ul></ul></nav>
     </section>`;
 }

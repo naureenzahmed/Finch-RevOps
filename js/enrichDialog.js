@@ -2,7 +2,7 @@ import { committee, noEmail } from './data.js';
 import { rng } from './rng.js';
 import { openDialog } from './queueDialogs.js';
 
-// Clay enrichment: the pop-up on Accounts and on Enrichment and Sequencing, and the section in the company
+// Clay Enrichment: the pop-up on Accounts and on Enrichment and Sequencing, and the section in the company
 // panel (companyPanel.js). These are the enrichments Clay usually offers, grouped by what they find.
 // SAMPLE DATA: how often each one finds something is made up, but it is the same every time for each
 // account, and nothing is sent to Clay or HubSpot.
@@ -11,31 +11,31 @@ import { openDialog } from './queueDialogs.js';
 // each job title typed. want adds the boxes to type them in.
 // credits is the cost of one lookup, and odds is how often it finds something. missing is who lacks it.
 const GROUPS = [
-  { name: 'Find people', items: [
+  { name: 'Find People', items: [
     { key: 'roles', label: 'People for missing committee roles', desc: 'A decision maker, buyer or influencer where we have nobody', per: 'role', credits: 3, odds: 0.7, on: true },
     { key: 'titles', label: 'People by exact role', desc: 'Type the roles you want, or leave it empty for partners, case managers and intake leads', per: 'title', credits: 3, odds: 0.75, want: true },
     { key: 'jobchange', label: 'Job changes', desc: 'Who has moved to a new role or a new firm', per: 'person', credits: 1, odds: 0.15 },
   ] },
-  { name: 'Contact details', items: [
+  { name: 'Contact Details', items: [
     { key: 'email', label: 'Work email', desc: 'Tries one data provider after another until one finds it', per: 'person', credits: 2, odds: 0.85, on: true, missing: noEmail },
     { key: 'verify', label: 'Email check', desc: 'Whether an email will reach the inbox', per: 'person', credits: 1, odds: 0.92, on: true },
     { key: 'mobile', label: 'Mobile phone', desc: 'Tries one data provider after another', per: 'person', credits: 4, odds: 0.5 },
     { key: 'direct', label: 'Work phone', desc: 'Direct line or main office number', per: 'person', credits: 3, odds: 0.45 },
     { key: 'personal', label: 'Personal email', desc: 'Only where it is allowed', per: 'person', credits: 2, odds: 0.4 },
   ] },
-  { name: 'Person profile', items: [
+  { name: 'Person Profile', items: [
     { key: 'linkedin', label: 'LinkedIn profile', desc: 'The profile link for each person', per: 'person', credits: 1, odds: 0.8, on: true, missing: (p) => !p.linkedin },
     { key: 'seniority', label: 'Title, seniority and team', desc: 'From their LinkedIn profile', per: 'person', credits: 1, odds: 0.9 },
     { key: 'location', label: 'Location and time zone', desc: 'So calls and emails land at a good time', per: 'person', credits: 1, odds: 0.9 },
     { key: 'history', label: 'Work history and education', desc: 'Past firms, law schools and how long they have been in the role', per: 'person', credits: 2, odds: 0.8 },
   ] },
-  { name: 'Firm profile', items: [
+  { name: 'Firm Profile', items: [
     { key: 'firmo', label: 'Practice areas, size and headquarters', desc: 'The basics, from the firm website and LinkedIn page', per: 'company', credits: 1, odds: 0.97, on: true },
     { key: 'revenue', label: 'Estimated revenue', desc: 'A range, from public sources', per: 'company', credits: 2, odds: 0.7 },
     { key: 'funding', label: 'Bar admissions and offices', desc: 'The states its attorneys can practice in, and where its offices are', per: 'company', credits: 2, odds: 0.5 },
     { key: 'headcount', label: 'Headcount growth by team', desc: 'Whether the attorneys and case staff are growing', per: 'company', credits: 2, odds: 0.75 },
   ] },
-  { name: 'Technology and website', items: [
+  { name: 'Technology and Website', items: [
     { key: 'tech', label: 'Tech stack', desc: 'Case management, intake and records software', per: 'company', credits: 2, odds: 0.85 },
     { key: 'traffic', label: 'Website traffic', desc: 'Monthly visits, and how much comes from search', per: 'company', credits: 2, odds: 0.7 },
     { key: 'crawlers', label: 'Client reviews', desc: 'Their rating and number of reviews on Google', per: 'company', credits: 1, odds: 0.95 },
@@ -45,7 +45,7 @@ const GROUPS = [
     { key: 'news', label: 'Recent news', desc: 'Verdicts, settlements and press in the last 90 days', per: 'company', credits: 2, odds: 0.6 },
     { key: 'posts', label: 'Recent LinkedIn posts', desc: 'What their buying committee has posted lately', per: 'person', credits: 1, odds: 0.65 },
   ] },
-  { name: 'AI research', items: [
+  { name: 'AI Research', items: [
     { key: 'question', label: 'Ask a question about each law firm', desc: 'An AI agent reads their website and answers it', per: 'company', credits: 3, odds: 0.8, ask: true },
     { key: 'reason', label: 'A reason to reach out', desc: 'One line for the first email, from everything found', per: 'company', credits: 1, odds: 1 },
   ] },
@@ -102,7 +102,7 @@ const item = (i, on) => `
 const stepsHtml = (first, keys) => `
       <div class="en-step">
         <div class="en-step-head">
-          <h3>${first ? `<span>${first}</span>` : ''}What to find</h3>
+          <h3>${first ? `<span>${first}</span>` : ''}What to Find</h3>
           <input class="q-input en-search" type="search" placeholder="Search enrichments" aria-label="Search enrichments" />
         </div>
         <div class="en-groups">${GROUPS.map((g) => `
@@ -262,14 +262,14 @@ export function openEnrich(scopes, onDone, { side = false, keys } = {}) {
   let scope = scopes.find((s) => s.accounts.length) || scopes[0];
   let summary = null;
   const { dlg, ready } = openDialog({
-    title: side ? 'Clay enrichment' : 'Enrich with Clay',
+    title: side ? 'Clay Enrichment' : 'Enrich with Clay',
     who: 'Find the people, contact details and firm facts we are missing, and add them to HubSpot',
     wide: !side,
     side,
     go: 'Add to HubSpot',
     body: `
       <div class="en-step">
-        <h3><span>1</span>Accounts to enrich</h3>
+        <h3><span>1</span>Accounts to Enrich</h3>
         ${side ? firmList(scope.accounts) : `
         <div class="en-scopes">${scopes.map((s) => `
           <label class="q-option"><input type="radio" name="scope" value="${s.key}" ${s === scope ? 'checked' : ''} ${s.accounts.length ? '' : 'disabled'} />
@@ -289,7 +289,7 @@ export function openEnrich(scopes, onDone, { side = false, keys } = {}) {
 /* ---------- In the company panel ---------- */
 export const enrichSection = () => `
     <section class="ci-section ci-enrich" data-part="enrich" aria-labelledby="ci-enrich">
-      <h3 id="ci-enrich">Clay enrichment</h3>
+      <h3 id="ci-enrich">Clay Enrichment</h3>
       <p class="ci-cases-sub">Use Clay to find the people, contact details and firm facts we are missing, and add them to HubSpot.</p>
       ${stepsHtml()}
     </section>`;
@@ -319,8 +319,8 @@ export function dockEnrich(el, now, onAdd) {
     last = sign(next);
     el.innerHTML = `
       <div>
-        <h3 class="dock-title">Clay enrichment</h3>
-        <div class="en-step"><h4><span>1</span>Accounts to enrich</h4><div data-firms></div></div>
+        <h3 class="dock-title">Clay Enrichment</h3>
+        <div class="en-step"><h4><span>1</span>Accounts to Enrich</h4><div data-firms></div></div>
         ${stepsHtml(2, next.keys)}
         <button class="link-btn dock-again" type="button" data-again hidden>Start over</button>
       </div>`;

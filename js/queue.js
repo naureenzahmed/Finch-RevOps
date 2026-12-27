@@ -9,9 +9,9 @@ const SHARE = '<svg class="share" viewBox="0 0 18 18" fill="none" stroke="curren
 const LINKEDIN = '<svg class="li" viewBox="0 0 18 18" aria-label="LinkedIn profile" role="img"><rect x="1" y="1" width="16" height="16" rx="2" fill="currentColor"/><path d="M5 7.5v5.5M5 5v.01M8 13V7.5M8 10c0-1.6 1-2.5 2.2-2.5S12.5 8.2 12.5 10v3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 const SECTIONS = [
-  { kind: 'intent', title: 'Showing intent' },
-  { kind: 'quiet', title: 'Went quiet' },
-  { kind: 'cold', title: 'Not started' },
+  { kind: 'intent', title: 'Showing Intent' },
+  { kind: 'quiet', title: 'Went Quiet' },
+  { kind: 'cold', title: 'Not Started' },
 ];
 const PAGE = 10;
 

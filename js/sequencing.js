@@ -6,6 +6,7 @@ import { TEAM } from './team.js';
 import { load, save } from './store.js';
 import { openRun, localIso, fromIso } from './queueDialogs.js';
 import { goToMyAccounts } from './accounts.js';
+import { titleCase } from './titleCase.js';
 
 // Sequencing: who is sending this week, how that has moved, and each rep's weekly run.
 // Every figure is generated sample data until HubSpot and HeyReach are connected.
@@ -107,10 +108,10 @@ export function renderSequencing(el, { toast }) {
       <p class="lede">Who’s sending sequences this week, and what each rep’s weekly run will send next</p>
       <p class="sq-sample"><span class="chip dashed">Sample data</span> These numbers are made up and are not anyone’s real activity.</p>
     </div>
-    <h3 class="h2 sq-h" data-toc="This week">This week</h3>
+    <h3 class="h2 sq-h" data-toc="This Week">This Week</h3>
     <div class="sq-two">${emailCard()}${linkedinCard()}</div>
     <div data-over-time></div>
-    <div class="sq-head"><h3 class="h2" data-toc="Weekly run">Weekly run</h3></div>
+    <div class="sq-head"><h3 class="h2" data-toc="Weekly Run">Weekly Run</h3></div>
     <div class="sq-runs"></div>`;
   drawOverTime(el.querySelector('[data-over-time]'));
   const runs = el.querySelector('.sq-runs');
@@ -172,7 +173,7 @@ function drawOverTime(el) {
   const periods = UNITS[ui.unit].periods();
   el.innerHTML = `
     <div class="sq-head">
-      <h3 class="h2" data-toc="Over time">Over time</h3>
+      <h3 class="h2" data-toc="Over Time">Over Time</h3>
       <div class="seg small" role="group" aria-label="Group by">
         ${Object.entries(UNITS).map(([k, u]) => `<button type="button" data-unit="${k}" class="${k === ui.unit ? 'on' : ''}" aria-pressed="${k === ui.unit}">${u.label}</button>`).join('')}
       </div>
@@ -263,7 +264,7 @@ function chartCard(metric, source, periods, note) {
   const change = pct == null || pct === 0 ? 'level' : `<b class="${pct > 0 ? 'up' : 'down'}">${pct > 0 ? 'up' : 'down'} ${Math.abs(pct)}%</b>`;
   return `
     <section class="sq-card">
-      <h4>${METRICS[metric]} <span>${source}</span></h4>
+      <h4>${titleCase(METRICS[metric])} <span>${source}</span></h4>
       <p class="sq-line">Last full ${ui.unit}: <b>${num(last.sum)}</b>, ${change} on the ${ui.unit} before</p>
       ${chart(cols, METRICS[metric])}
       <p class="sq-foot">${note}</p>

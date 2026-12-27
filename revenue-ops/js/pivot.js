@@ -3,6 +3,7 @@
 // table on the right. Fields can be dragged between areas or set from the
 // menus. The layout you pick is remembered in this browser.
 import { RECORDS, DIMENSIONS, MEASURES } from './cases-data.js';
+import { titleCase } from '../../js/titleCase.js';
 
 const MAX = { rows: 2, cols: 1 };
 const AGG_LABEL = { count: 'Count', sum: 'Sum', average: 'Average', min: 'Min', max: 'Max' };
@@ -150,14 +151,14 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
       <section class="pv-corr" aria-labelledby="pv-corr-title">
         <div class="pv-corr-head">
           <div>
-            <h3 id="pv-corr-title">Correlation between fields</h3>
+            <h3 id="pv-corr-title">Correlation Between Fields</h3>
             <p class="pv-hint">How strongly each pair of fields goes together across the ${n.toLocaleString('en-US')} ${noun} in view (on a scale where 0 means unrelated and 1 means one tells you the other). Filters apply. Click a pair to open it in the table above.</p>
           </div>
           <div class="pv-legend" aria-hidden="true"><span>0</span><i class="pv-legend-v"></i><span>1</span></div>
         </div>
         <div class="pv-corr-body">
           <div class="pv-top">
-            <h4>Strongest relationships${topNote ? '<span aria-hidden="true">*</span>' : ''}</h4>
+            <h4>Strongest Relationships${topNote ? '<span aria-hidden="true">*</span>' : ''}</h4>
             ${topNote ? `<p class="pv-hint pv-topnote">* ${topNote}</p>` : ''}
             ${top.length ? '' : '<p class="pv-hint">No two fields are clearly linked.</p>'}
             <ol>${top.map(([a, b, x]) => `
@@ -359,7 +360,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
       ${showAs === 'lift' && liftAllowed() ? '<p class="pv-liftnote"><i class="pv-sw up"></i>more common together than chance (above 1×) <i class="pv-sw down"></i>less common (below 1×). 1× means no link.</p>' : ''}` : ''}
       <div class="pv-scroll" tabindex="0" role="region" aria-label="${title}">
         <table class="pv-table">
-          <caption>${esc(caption)}${showAs !== 'value' && pctAllowed() ? ` · ${SHOW_AS[showAs]}` : ''}</caption>
+          <caption>${titleCase(esc(caption))}${showAs !== 'value' && pctAllowed() ? ` · ${SHOW_AS[showAs]}` : ''}</caption>
           <thead><tr>
             <th scope="col" class="pv-corner">${esc(rowHeader)}${cols.length ? `<span class="pv-collabel">${esc(DIMENSIONS[cols[0]].label)} →</span>` : ''}</th>
             ${columns.map((c) => `<th scope="col" class="num">${esc(c)}</th>`).join('')}
@@ -690,7 +691,7 @@ const cases = createPivot({
   start: { filterFields: ['stage', 'source'], rows: ['practiceGroup'], cols: ['valueTier'], value: { measure: 'cases', agg: 'count' } },
   noun: 'cases',
   title: 'Case Analysis Table',
-  fieldsTitle: 'Case Analysis Table fields',
+  fieldsTitle: 'Case Analysis Table Fields',
   intro: 'Slice personal injury cases by the kind of case, how strong it is, how far along it is, and where it came from and who is handling it, the way you would in Excel',
   note: 'Sample data. These numbers are hypothetical.',
   topNote: 'This is auto-generated based on backend calculations of the correlations between the different groups, and is constantly updated with every new case added to our CRM.',

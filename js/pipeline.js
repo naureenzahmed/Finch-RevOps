@@ -6,6 +6,7 @@ import { downloadCsv, matchesSearch } from './shared.js';
 import { whyHtml } from './why.js';
 import { FIRST_YEAR_SHARE, REFERRAL, SALES_PROCESS } from '../revenue-ops/js/assumptions.js';
 import { STUCK_DAYS, WEEK, allDeals, daysBack, expectedLastWeek, moveOf, movedThisWeek } from './deals.js';
+import { titleCase } from './titleCase.js';
 
 // Weekly Pipeline: the open deals, their value by stage, what moved this week, what is at risk, and what
 // makes a lead an MQL or an SQL. The deals come from the statuses on Accounts (deals.js).
@@ -129,31 +130,31 @@ export function renderPipeline(el, { search }) {
       <div class="stat"><span>At risk</span><b>${risky.length}</b><small>Worth ${money(sum(risky, 'value'))} in the first year</small></div>
     </div>
 
-    <h2 class="h2 q-h">Value by stage</h2>
+    <h2 class="h2 q-h">Value by Stage</h2>
     <p class="section-desc">What the deals at each step would pay us in the first year, and what we expect once the chance of signing is counted. The steps are the sales process on the home page, and signed contracts are not in the total because they are already won.</p>
     ${stageTable(deals)}
 
-    <h2 class="h2 q-h">What moved this week</h2>
+    <h2 class="h2 q-h">What Moved This Week</h2>
     <p class="section-desc">Deals that changed stage in the last ${WEEK} days. Changing a status on the Accounts page shows up here too.</p>
     ${movesTable(moved)}
 
-    <h2 class="h2 q-h">What is at risk</h2>
+    <h2 class="h2 q-h">What Is at Risk</h2>
     <p class="section-desc">A deal is at risk when it has been in the same stage for more than ${STUCK_DAYS} days, when the law firm went quiet, or when it is at the pricing meeting or later and we have no decision maker.</p>
     ${dealTable(risky, ui.riskLimit, 'riskLimit', 'Nothing is at risk.')}
 
-    <h2 class="h2 q-h">Deals by step</h2>
+    <h2 class="h2 q-h">Deals by Step</h2>
     <div class="q-filters">
       ${select('stage', 'Step', 'All open deals', STATUSES.map((s) => [s, stepLabel(s)]))}
       <button class="btn" type="button" data-export>Export CSV</button>
     </div>
     ${dealTable(listed, ui.limit, 'limit', 'No deals match.')}
 
-    <h2 class="h2 q-h">What counts as an MQL and an SQL</h2>
+    <h2 class="h2 q-h">What Counts as an MQL and an SQL</h2>
     <p class="section-desc">Everyone uses the same definitions, so the numbers mean the same thing on every page.</p>
     <div class="wp-defs">
       ${QUALIFY.map((q) => `
       <div class="pf-card wp-def">
-        <h3>${q.name} <span>${q.full}</span></h3>
+        <h3>${q.name} <span>${titleCase(q.full)}</span></h3>
         <p>${q.lead}</p>
         <ul>${q.rules.map((r) => `<li>${r}</li>`).join('')}</ul>
         <p><b>What happens next:</b> ${q.next}</p>

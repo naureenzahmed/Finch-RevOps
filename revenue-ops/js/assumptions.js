@@ -66,7 +66,7 @@ function basisBox(n) {
     <article class="as-box as-wide">
       <header class="as-head">
         <span class="as-num">${n}</span>
-        <h3>What the revenue numbers are based on</h3>
+        <h3>What the Revenue Numbers Are Based On</h3>
       </header>
       <ul class="as-stack">${BASIS.map((b) => `<li>${b}</li>`).join('')}</ul>
     </article>`;
@@ -79,7 +79,7 @@ function pricingBox(n) {
     <article class="as-box as-wide as-price">
       <header class="as-head">
         <span class="as-num">${n}</span>
-        <h3>Pricing model</h3>
+        <h3>Pricing Model</h3>
       </header>
       <p class="as-lead">The same flat fee for every offering, whatever the case is worth. It is all we charge for.</p>
       <p class="as-big">${money(perCase)} <span>per case</span></p>
@@ -105,7 +105,7 @@ function stackBox(n) {
     <article class="as-box as-wide">
       <header class="as-head">
         <span class="as-num">${n}</span>
-        <h3>Software currently in the Finch stack</h3>
+        <h3>Software Currently in the Finch Stack</h3>
       </header>
       <ul class="as-stack">${STACK.map((s) => `<li><b>${s.name}</b>${s.use || ''}</li>`).join('')}</ul>
     </article>`;
@@ -116,7 +116,7 @@ function salesBox(n) {
     <article class="as-box as-wide">
       <header class="as-head">
         <span class="as-num">${n}</span>
-        <h3>Our sales process</h3>
+        <h3>Our Sales Process</h3>
       </header>
       <ol class="as-stack as-steps">${SALES_PROCESS.map((s) => `<li><b>${s.name}</b>${s.what}</li>`).join('')}</ol>
     </article>`;
@@ -134,7 +134,7 @@ function referralBox(n) {
     <article class="as-box as-wide">
       <header class="as-head">
         <span class="as-num">${n}</span>
-        <h3>Referral split</h3>
+        <h3>Referral Split</h3>
       </header>
       <p class="as-lead">A law firm can refer a case to a Finch partner firm and keep part of the attorney fee. Finch does not take any part of that fee. The partner firm pays us the same ${money(PRICING.perCase)} per case.</p>
       <ul class="as-stack as-split">${SPLIT_ROWS.map((s) => `<li><b>${s.keeps} of the fee</b>${s.name}</li>`).join('')}</ul>

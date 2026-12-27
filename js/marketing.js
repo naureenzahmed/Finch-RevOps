@@ -8,6 +8,7 @@ import { load } from './store.js';
 import { companyLink } from './companyPanel.js';
 import { downloadCsv, stageHtml } from './shared.js';
 import { whyHtml } from './why.js';
+import { titleCase } from './titleCase.js';
 
 // The Marketing pages: Socials Engagement, Ad Campaigns, Landing Page Interactions, and Conferences & External Events.
 // Post interactions and page visits are the ones in history.js, and meetings are the ones in meetings.js, so
@@ -53,7 +54,7 @@ function chart(list, label) {
   const slot = (W - L * 2) / cols.length;
   const width = Math.min(72, slot * 0.6);
   return `
-    <div class="mk-chart"><h3>${label} by ${per.toLowerCase()}</h3>
+    <div class="mk-chart"><h3>${titleCase(`${label} by ${per}`)}</h3>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} by ${per.toLowerCase()}: ${cols.map((c, i) => `${c.label} ${values[i]}`).join(', ')}">
         <line x1="${L}" x2="${W - L}" y1="${H - B}" y2="${H - B}" class="pf-grid-line"/>
         ${cols.map((c, i) => {
@@ -83,7 +84,7 @@ const firmColumns = (what) => [
   ['GTM lead', (f) => f.account.owner, 'text'],
 ];
 const firmsSection = (title, desc, rows, what, extra = []) => `
-    <div class="sq-head"><h2 class="h2">${title}</h2><button class="btn" type="button" data-csv>Export CSV</button></div>
+    <div class="sq-head"><h2 class="h2">${titleCase(title)}</h2><button class="btn" type="button" data-csv>Export CSV</button></div>
     <p class="section-desc">${desc}</p>
     ${table('Law firm', rows.slice(0, PAGE), [...firmColumns(what).slice(0, 2), ...extra, ...firmColumns(what).slice(2)], 'No law firms in this period.')}
     ${rows.length > PAGE ? `<p class="mx-foot">Showing the ${PAGE} most active of ${int(rows.length)} law firms. Export the CSV for all of them.</p>` : ''}`;
@@ -134,10 +135,10 @@ export function renderSocials(el) {
       ['Discovery meetings earned', int(booked), 'Earned by social media'],
     ])}
     ${chart(list, 'Interactions')}
-    <h2 class="h2 q-h">By platform</h2>
+    <h2 class="h2 q-h">By Platform</h2>
     <p class="section-desc">Where law firms interact with us, and what they do there.</p>
     ${table('Platform', group(list, 'platform', PLATFORMS.map(([n]) => n)), columns)}
-    <h2 class="h2 q-h">By type of post</h2>
+    <h2 class="h2 q-h">By Type of Post</h2>
     <p class="section-desc">What we post about, by how much law firms interact with it.</p>
     ${table('Type of post', group(list, 'post', POSTS.map(([n]) => n)), columns)}
     ${firmsSection('Most engaged law firms', 'Who to reach out to while our posts are fresh in their mind.', rows, 'Interactions')}
@@ -199,7 +200,7 @@ export function renderAds(el) {
       ['Discovery meetings', (c) => int(c.booked)],
       ['Cost per meeting', each],
     ])}
-    <h2 class="h2 q-h">Law firms that booked from an ad</h2>
+    <h2 class="h2 q-h">Law Firms That Booked from an Ad</h2>
     <p class="section-desc">Every discovery meeting Google Ads earned in this period, newest first.</p>
     ${table('Law firm', met.map((m) => ({ ...m, name: companyLink(m.company) })), [
       ['Campaign', (m) => m.campaign, 'text'],
@@ -259,7 +260,7 @@ export function renderLanding(el) {
       ['Discovery meetings earned', int(booked), 'Earned by a website visit or signup'],
     ])}
     ${chart(list, 'Visits')}
-    <h2 class="h2 q-h">By page</h2>
+    <h2 class="h2 q-h">By Page</h2>
     <p class="section-desc">Which pages law firms open, and which ones hold their attention.</p>
     ${table('Page', group(list, 'page', LANDING.map((p) => p.name)).map((g) => ({ ...g, label: g.name, name: `${g.name}${HIGH.has(g.name) ? ' <span class="chip teal tiny">High intent</span>' : ''}` })), [
       ['Visits', (g) => int(g.list.length)],
@@ -314,9 +315,9 @@ function eventTables(list, what) {
   const shared = [['Where', (e) => e.place, 'text'], when, ['Who is going', (e) => e.team.join(', '), 'text']];
   const kind = what === 'conferences' ? [] : [['Type', (e) => e.kind, 'text']];
   return `
-    <h3 class="h2">Coming up</h3>
+    <h3 class="h2">Coming Up</h3>
     ${table('Event', list.filter((e) => !e.past).sort((a, b) => a.day - b.day), [...kind, ...shared, ['Budget', (e) => money(e.cost)]], `No ${what} coming up.`)}
-    <h3 class="h2 mk-past">Already happened</h3>
+    <h3 class="h2 mk-past">Already Happened</h3>
     ${table('Event', list.filter((e) => e.past).sort((a, b) => b.day - a.day), [...kind, ['Where', (e) => e.place, 'text'], when, ['Cost', (e) => money(e.cost)],
       ['Law firms met', (e) => int(e.met.length)], ['Cost per law firm', (e) => money(e.cost / e.met.length)], ['Followed up', (e) => pct(e.met.filter((m) => m.followed).length, e.met.length)]], `No past ${what}.`)}`;
 }
@@ -343,10 +344,10 @@ export function renderEvents(el) {
     <h2 class="h2 q-h">Conferences</h2>
     <p class="section-desc">Industry conferences we attend or sponsor.</p>
     ${eventTables(list.filter((e) => e.kind === CONFERENCE), 'conferences')}
-    <h2 class="h2 q-h mk-second">External events</h2>
+    <h2 class="h2 q-h mk-second">External Events</h2>
     <p class="section-desc">Dinners, roundtables, workshops, and networking outside of conferences.</p>
     ${eventTables(list.filter((e) => e.kind !== CONFERENCE), 'external events')}
-    <h2 class="h2 q-h mk-second">Law firms we met</h2>
+    <h2 class="h2 q-h mk-second">Law Firms We Met</h2>
     <p class="section-desc">The ones nobody has followed up with yet come first.</p>
     <div class="q-filters">
       <label class="q-filter"><span>Event</span>

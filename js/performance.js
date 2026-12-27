@@ -137,16 +137,16 @@ export function renderPerformance(el) {
     ${whyHtml('performance')}
     ${pivot.view()}
 
-    <h2 class="h2 q-h">How deals move from stage to stage</h2>
+    <h2 class="h2 q-h">How Deals Move from Stage to Stage</h2>
     <p class="section-desc">The percentage of law firms that move from each stage to the next, and where we win and lose the most.</p>
     ${funnelView(pivot.leads, load())}
 
-    <h2 class="h2 q-h">Log of tests and results</h2>
+    <h2 class="h2 q-h">Log of Tests and Results</h2>
     <p class="section-desc">What we tried to move more deals forward, and what happened. We can measure which tests make the biggest difference and where to invest our resources.</p>
     <div data-tests></div>
 
     <section class="pf-moves" aria-labelledby="pf-moves">
-      <div class="section-head"><h2 id="pf-moves">Accounts by stage</h2></div>
+      <div class="section-head"><h2 id="pf-moves">Accounts by Stage</h2></div>
       <p class="section-desc">How many accounts are at each stage and how that has changed over the time period you pick.</p>
       ${period.view()}
       <div class="q-filters">
@@ -157,7 +157,7 @@ export function renderPerformance(el) {
     </section>
 
     <section class="pf-team">
-    <h2 class="h2 q-h">GTM team activity</h2>
+    <h2 class="h2 q-h">GTM Team Activity</h2>
     ${teamPeriod.view()}
     <div class="pf-switches">
       <div class="seg small" role="group" aria-label="Activity">
@@ -172,7 +172,7 @@ export function renderPerformance(el) {
     </section>
     <p class="mx-foot" style="max-width:900px">These are the same sequences that are counted in the Analysis Table, and on Enrichment and Sequencing, which also shows the rest of the team. Warm and cold show the number of accounts we reached out to, so an account that was called, emailed, or messaged several times only counts once in each bar. Warm means the account is above Unaware today, not on the day we reached out.</p>
 
-    <h2 class="h2 q-h">Who we are meeting, by influence</h2>
+    <h2 class="h2 q-h">Who We Are Meeting, by Influence</h2>
     <div class="pf-card pf-bars">
       <div class="pf-name">People met per month</div>
       <div data-met></div>
@@ -181,7 +181,7 @@ export function renderPerformance(el) {
     </div>
     <p class="mx-foot" style="max-width:900px">This chart counts people, so someone we met three times in a month only counts once. No seat means the person is not part of the Buying Committee or has not been reviewed yet. More than half of the people we meet have no seat, so the three roles do not show the full picture.</p>
 
-    <h2 class="h2 q-h">Meetings booked, and what earned them</h2>
+    <h2 class="h2 q-h">Meetings Booked, and What Earned Them</h2>
     <p class="section-desc">Pick a type of meeting, and what earned it.</p>
     <div class="pf-switches pf-meetings" data-meetings></div>
     <div class="pf-card pf-bars">

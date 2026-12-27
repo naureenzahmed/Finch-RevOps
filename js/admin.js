@@ -102,7 +102,7 @@ export function renderAdmin(el, { toast }) {
     ${senderSection('linkedin')}
     ${senderSection('email')}
 
-    <h2 class="h2 q-h">Data quality</h2>
+    <h2 class="h2 q-h">Data Quality</h2>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Issue</th><th class="r">Records</th><th></th></tr></thead>

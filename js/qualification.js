@@ -73,7 +73,7 @@ export function renderQualification(el, { search }) {
       ${sel('reached', 'Reached', REACHED)}
     </div>
 
-    <h3 class="h2 q-h">Overall analytics</h3>
+    <h3 class="h2 q-h">Overall Analytics</h3>
     <div class="stat-row q-cards">
       ${tallies.map((t) => {
         const total = t.yes + t.no + t.unclear || 1;
@@ -93,7 +93,7 @@ export function renderQualification(el, { search }) {
       <span>Percentages only include the deals with a yes or no answer.</span>
     </div>
 
-    <h3 class="h2 q-h">By rep</h3>
+    <h3 class="h2 q-h">By Rep</h3>
     <p class="section-desc" style="max-width:860px">We only count an answer when it starts with a yes or a no. The last column shows the deals where it doesn’t, so those are left out of the rates. If a rep has a number there, they did write the qualification, but it still needs a clear yes or no.</p>
     <div class="table-wrap">
       <table class="data q-table">
@@ -107,7 +107,7 @@ export function renderQualification(el, { search }) {
       </table>
     </div>
 
-    <h3 class="h2 q-h">By state</h3>
+    <h3 class="h2 q-h">By State</h3>
     <div class="table-wrap">
       <table class="data q-table">
         <thead><tr><th>State</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}</tr></thead>

@@ -5,6 +5,7 @@
 // belong here, and the open cases and their value are counted from it. `monthsToSettle` is the typical time
 // to a settlement.
 import { RECORDS, SETTLED_STAGES } from './cases-data.js';
+import { titleCase } from '../../js/titleCase.js';
 
 const CASE_TYPES = [
   { name: 'Car accidents', types: ['Auto accident', 'UM claim', 'UIM claim', 'PIP claim', 'No-fault benefits'], desc: 'Collisions between passenger vehicles: rear-end, T-bone, head-on, and multi-car crashes.',
@@ -93,7 +94,7 @@ function marketHtml(t) {
   const m = MARKET[t.name];
   if (!m) return `
       <div class="ct-market">
-        <h4>Compared with the market</h4>
+        <h4>Compared with the Market</h4>
         <p class="ct-from">There is no market estimate for this one. Uber and Lyft don’t publish how many people are hurt, and no public agency counts them.</p>
       </div>`;
   const g = gapOf(t);
@@ -101,7 +102,7 @@ function marketHtml(t) {
   const bar = (label, v, cls) => `<div class="ct-bar"><span>${label}</span><i aria-hidden="true"><i class="${cls}" style="width:${(v / WIDEST) * 100}%"></i></i><b>${pct(v)}</b></div>`;
   return `
       <div class="ct-market">
-        <div class="ct-market-head"><h4>Compared with the market</h4><span class="ct-tag${under ? ' under' : ''}">${points(g.points)} ${under ? 'below' : 'above'} market</span></div>
+        <div class="ct-market-head"><h4>Compared with the Market</h4><span class="ct-tag${under ? ' under' : ''}">${points(g.points)} ${under ? 'below' : 'above'} market</span></div>
         ${bar('Share of our cases', g.ours, 'ours')}
         ${bar('Share of the market', g.market, 'mkt')}
         <dl class="ind-stats">
@@ -120,7 +121,7 @@ function summaryHtml() {
   const low = below[0];
   const box = (title, rows, cls) => `
       <div class="ct-box">
-        <h3>${title} <span class="ct-n">${rows.length} of ${list.length} case types</span></h3>
+        <h3>${titleCase(title)} <span class="ct-n">${rows.length} of ${list.length} case types</span></h3>
         <ul>${rows.map((g) => `<li><span>${esc(g.t.name)}</span><b class="${cls}">${g.points < 0 ? '−' : '+'}${points(g.points)}</b></li>`).join('') || '<li>None</li>'}</ul>
       </div>`;
   return `
@@ -128,7 +129,7 @@ function summaryHtml() {
       ${box('Above the market', above, 'up')}
       ${box('Below the market', below, 'down')}
       ${low ? `<div class="ct-box ct-most">
-        <h3>Most below the market</h3>
+        <h3>Most Below the Market</h3>
         <p class="ct-name">${esc(low.t.name)}</p>
         <p class="ct-gap">${points(low.points)} below</p>
         <p>They are ${pct(low.market)} of the market but only ${pct(low.ours)} of our cases, so this is our biggest gap.</p>
@@ -141,7 +142,7 @@ function boxHtml(t) {
   const share = Math.round((total(t) / ALL) * 100);
   return `
     <article class="ind-box case-type">
-      <div class="ind-top"><h3>${esc(t.name)}</h3></div>
+      <div class="ind-top"><h3>${titleCase(esc(t.name))}</h3></div>
       <p class="ct-desc">${esc(t.desc)}</p>
       <dl class="ind-stats">
         <div><dt>Open cases</dt><dd>${t.openCases.toLocaleString('en-US')}</dd></div>
@@ -163,7 +164,7 @@ export function caseTypesView() {
     <section class="card case-card">
       <div class="card-head">
         <div>
-          <h2>Case types</h2>
+          <h2>Case Types</h2>
           <p class="sub">Our personal injury cases compared to what is happening in the US market, with the highest total value first</p>
         </div>
       </div>
