@@ -19,21 +19,36 @@ const TABS = {
     desc: 'On the target list with nobody mapped. These take the most work to fill, so they come last.',
   },
 };
-const ui = { tab: 'linked', limit: 50, open: { enrichment: false, sequencing: true }, picked: new Set(), missing: new Set(['roles', 'email', 'linkedin']) };
-// picked: ids of the law firms ticked for Clay. missing: what to look for on the Missing tab.
+const ui = { tab: 'linked', limit: 50, open: { enrichment: false, sequencing: true }, picked: new Set(), find: { oneRole: new Set(['roles', 'email', 'linkedin']), none: new Set(['roles', 'people', 'contact']) } };
+// picked: ids of the law firms ticked for Clay. find: what to look for on each tab in CLAY below.
 
 const FIRM_BY_ID = new Map([...ACCOUNTS, ...NO_CONTACT].map((a) => [a.id, a]));
 const firmOf = (row) => row.a || row;
 
 const STAGE_PTS = { Hot: 40, Engaged: 30, Aware: 20, Unaware: 0 };
 const priority = (a) => STAGE_PTS[a.stage] + SIZES.indexOf(a.size) * 5 + (a.activity ? 20 : 0);
-// What can be missing, by the key of the Clay enrichment that finds it.
-const MISSING = {
-  roles: { label: 'Committee role', desc: 'Find a decision maker, buyer or influencer', at: (a) => committee(a).some((r) => r.state === 'gap') },
-  email: { label: 'Email', desc: 'Find a work email for the people we have', at: (a) => a.people.some(noEmail) },
-  linkedin: { label: 'LinkedIn', desc: 'Find a profile for the people we have', at: (a) => a.people.some((p) => !p.linkedin) },
+// What Clay can look for on the tabs that have their own box for it. keys are the Clay enrichments that find it,
+// at says whether an account needs it, and needs is for what only works once Clay has found somebody.
+const hasGap = (a) => committee(a).some((r) => r.state === 'gap');
+const CLAY = {
+  oneRole: {
+    title: 'Enrich what’s missing with Clay', toc: 'Enrich what’s missing', go: 'Enrich what’s missing',
+    options: {
+      roles: { label: 'Committee role', desc: 'Find a decision maker, buyer or influencer', keys: ['roles'], at: hasGap },
+      email: { label: 'Email', desc: 'Find a work email for the people we have', keys: ['email'], at: (a) => a.people.some(noEmail) },
+      linkedin: { label: 'LinkedIn', desc: 'Find a profile for the people we have', keys: ['linkedin'], at: (a) => a.people.some((p) => !p.linkedin) },
+    },
+  },
+  none: {
+    title: 'Find contacts with Clay', toc: 'Find contacts', go: 'Find contacts',
+    options: {
+      roles: { label: 'Role', desc: 'Find a decision maker, buyer and influencer', keys: ['roles'], at: hasGap },
+      people: { label: 'People', desc: 'Find more people by job title, such as partners and case managers', keys: ['titles'], at: () => true },
+      contact: { label: 'Contact details', desc: 'Find an email, work phone and LinkedIn for whoever Clay finds', keys: ['email', 'direct', 'linkedin'], at: () => true, needs: ['roles', 'people'] },
+    },
+  },
 };
-const missingDetails = (a) => ['email', 'linkedin'].filter((k) => MISSING[k].at(a)).map((k) => MISSING[k].label);
+const missingDetails = (a) => ['email', 'linkedin'].filter((k) => CLAY.oneRole.options[k].at(a)).map((k) => CLAY.oneRole.options[k].label);
 const slotName = (s) => s.label.replace(',', '');
 
 function rowsFor(tab, mem, search) {
@@ -99,7 +114,7 @@ function drawEnrichment(el, { search, toast }) {
           <span>${t.label}</span><b>${counts[k].toLocaleString()}</b>
         </button>`).join('')}
     </div>
-    ${ui.tab === 'oneRole' ? missingBox(rows) : TABS[ui.tab].desc ? `<div class="note-box">${TABS[ui.tab].desc}</div>` : ''}
+    ${CLAY[ui.tab] ? clayBox(rows) : TABS[ui.tab].desc ? `<div class="note-box">${TABS[ui.tab].desc}</div>` : ''}
     <button class="btn" type="button" data-export style="margin:22px 0 18px">Export CSV</button>
     <div class="table-wrap">
       <table class="data">${table(rows)}</table>
@@ -130,12 +145,12 @@ function drawEnrichment(el, { search, toast }) {
     { side: true, keys },
   );
   el.querySelector('[data-clay]').addEventListener('click', () => enrich([...ui.picked].map((id) => FIRM_BY_ID.get(id))));
-  el.querySelectorAll('[data-missing]').forEach((x) => x.addEventListener('change', () => {
-    if (x.checked) ui.missing.add(x.dataset.missing); else ui.missing.delete(x.dataset.missing);
+  el.querySelectorAll('[data-find-what]').forEach((x) => x.addEventListener('change', () => {
+    ui.find[ui.tab][x.checked ? 'add' : 'delete'](x.dataset.findWhat);
     redraw();
-    el.querySelector(`[data-missing="${x.dataset.missing}"]`).focus({ preventScroll: true });
+    el.querySelector(`[data-find-what="${x.dataset.findWhat}"]`).focus({ preventScroll: true });
   }));
-  el.querySelector('[data-clay-missing]')?.addEventListener('click', () => enrich(missingFirms(rows), [...ui.missing]));
+  el.querySelector('[data-clay-find]')?.addEventListener('click', () => enrich(clayFirms(rows), clayKeys()));
   el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { ui.tab = b.dataset.tab; ui.limit = 50; redraw(); }));
   el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += 50; redraw(); });
   el.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => {
@@ -150,24 +165,28 @@ function drawEnrichment(el, { search, toast }) {
   el.querySelector('[data-export]').addEventListener('click', () => exportRows(rows));
 }
 
-// On the Missing tab: enriches by what is missing, for the law firms ticked in the table, or all of them if none are.
-const inScope = (rows) => { const ticked = rows.filter(({ a }) => ui.picked.has(a.id)); return (ticked.length ? ticked : rows).map(({ a }) => a); };
-const missingFirms = (rows) => inScope(rows).filter((a) => [...ui.missing].some((k) => MISSING[k].at(a)));
-function missingBox(rows) {
-  const scope = inScope(rows), firms = missingFirms(rows);
+// The box above the table on those tabs, for the law firms ticked in the table, or all of them if none are.
+const inScope = (rows) => { const all = rows.map(firmOf), ticked = all.filter((a) => ui.picked.has(a.id)); return ticked.length ? ticked : all; };
+const works = (o) => !o.needs || o.needs.some((k) => ui.find[ui.tab].has(k));
+const chosen = () => Object.entries(CLAY[ui.tab].options).filter(([k, o]) => ui.find[ui.tab].has(k) && works(o)).map(([, o]) => o);
+const clayKeys = () => chosen().flatMap((o) => o.keys);
+const clayFirms = (rows) => inScope(rows).filter((a) => chosen().some((o) => o.at(a)));
+function clayBox(rows) {
+  const { title, toc, go, options } = CLAY[ui.tab];
+  const scope = inScope(rows), firms = clayFirms(rows);
   const some = scope.length < rows.length;
   const count = (n) => `${n.toLocaleString()} law firm${n === 1 ? '' : 's'}`;
   return `
     <section class="miss-box" aria-labelledby="miss-title">
-      <h3 class="h2" id="miss-title" data-toc="Enrich what’s missing">Enrich what’s missing with Clay</h3>
-      <p class="section-desc">${TABS.oneRole.desc}</p>
-      <div class="miss-options">${Object.entries(MISSING).map(([k, m]) => `
-        <label class="q-option"><input type="checkbox" data-missing="${k}" ${ui.missing.has(k) ? 'checked' : ''} />
-          <span><b>${m.label}</b><small>${m.desc}</small><small>Missing at ${count(scope.filter(m.at).length)}</small></span></label>`).join('')}
+      <h3 class="h2" id="miss-title" data-toc="${toc}">${title}</h3>
+      <p class="section-desc">${TABS[ui.tab].desc}</p>
+      <div class="miss-options">${Object.entries(options).map(([k, o]) => `
+        <label class="q-option"><input type="checkbox" data-find-what="${k}" ${ui.find[ui.tab].has(k) && works(o) ? 'checked' : ''} ${works(o) ? '' : 'disabled'} />
+          <span><b>${o.label}</b><small>${o.desc}</small><small>${works(o) ? `Missing at ${count(scope.filter(o.at).length)}` : `Tick ${o.needs.map((n) => options[n].label).join(' or ')} first`}</small></span></label>`).join('')}
       </div>
       <div class="miss-foot">
-        <span aria-live="polite">${firms.length ? `<b>${count(firms.length)}</b>${some ? ' you ticked' : ''}, up to ${gapCredits(firms, [...ui.missing]).toLocaleString()} credits` : ui.missing.size ? 'Nothing is missing here' : 'Pick what to find'}</span>
-        <button class="btn dark" type="button" data-clay-missing ${firms.length ? '' : 'disabled'}>Enrich what’s missing</button>
+        <span aria-live="polite">${firms.length ? `<b>${count(firms.length)}</b>${some ? ' you ticked' : ''}, up to ${gapCredits(firms, clayKeys()).toLocaleString()} credits` : chosen().length ? 'Nothing is missing here' : 'Pick what to find'}</span>
+        <button class="btn dark" type="button" data-clay-find ${firms.length ? '' : 'disabled'}>${go}</button>
       </div>
     </section>`;
 }

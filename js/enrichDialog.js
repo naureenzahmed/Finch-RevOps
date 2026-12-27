@@ -54,12 +54,22 @@ const BY_KEY = Object.fromEntries(ITEMS.map((i) => [i.key, i]));
 const PER = { company: 'law firm', person: 'person', role: 'missing role' };
 
 const plural = (n, word, many = `${word}s`) => `${n.toLocaleString()} ${n === 1 ? word : many}`;
+// The enrichments that find new people.
+const FINDS_PEOPLE = ['roles', 'titles'];
 // How many lookups an enrichment takes at an account. With gaps, only for the people who lack it.
-const unitsOf = (a, { per, missing }, gaps) => (per === 'company' ? 1
-  : per === 'role' ? committee(a).filter((r) => r.state === 'gap').length
-    : (gaps && missing ? a.people.filter(missing) : a.people).length);
+// Where we have nobody, the ones for each person are for whoever Clay finds: found, or before a run the most
+// that the other enrichments (list) could find.
+function unitsOf(a, { per, missing }, { gaps, list, found }) {
+  if (per === 'company') return 1;
+  if (per === 'role') return committee(a).filter((r) => r.state === 'gap').length;
+  if (!a.people.length) return found ?? list.filter((i) => FINDS_PEOPLE.includes(i.key)).reduce((n, i) => n + unitsOf(a, i, { gaps, list }), 0);
+  return (gaps && missing ? a.people.filter(missing) : a.people).length;
+}
 // What some enrichments (by key) would cost at most for these accounts, looking up only what is missing.
-export const gapCredits = (accounts, keys) => keys.reduce((n, k) => n + BY_KEY[k].credits * accounts.reduce((m, a) => m + unitsOf(a, BY_KEY[k], true), 0), 0);
+export function gapCredits(accounts, keys) {
+  const list = keys.map((k) => BY_KEY[k]);
+  return list.reduce((n, i) => n + i.credits * accounts.reduce((m, a) => m + unitsOf(a, i, { gaps: true, list }), 0), 0);
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const item = (i, on) => `
@@ -111,15 +121,15 @@ const stepsHtml = (first, keys) => `
 // Returns the function that works out the cost again, for when the accounts change.
 function bindSteps(el, accounts, onFound, gaps = false) {
   const picked = () => [...el.querySelectorAll('.en-item input:checked')].map((x) => BY_KEY[x.value]);
-  const lookups = (i) => accounts().reduce((n, a) => n + unitsOf(a, i, gaps), 0);
+  const lookups = (i, list) => accounts().reduce((n, a) => n + unitsOf(a, i, { gaps, list }), 0);
   const total = el.querySelector('.en-total');
   const detail = el.querySelector('.en-detail');
   const run = el.querySelector('[data-run]');
 
   const estimate = () => {
     const list = picked();
-    const n = list.reduce((s, i) => s + lookups(i), 0);
-    const credits = list.reduce((s, i) => s + lookups(i) * i.credits, 0);
+    const n = list.reduce((s, i) => s + lookups(i, list), 0);
+    const credits = list.reduce((s, i) => s + lookups(i, list) * i.credits, 0);
     total.textContent = list.length ? `Up to ${credits.toLocaleString()} credits` : 'Pick at least one enrichment';
     detail.textContent = list.length ? `${plural(list.length, 'enrichment')} for ${plural(accounts().length, 'account')}, ${plural(n, 'lookup')}` : '';
     run.disabled = !list.length || !accounts().length;
@@ -160,10 +170,14 @@ function bindSteps(el, accounts, onFound, gaps = false) {
     const tally = Object.fromEntries(list.map((i) => [i.key, { tried: 0, found: 0 }]));
     for (let k = 0; k < all.length; k++) {
       const a = all[k];
+      let people = 0; // new ones, found first since those enrichments are at the top of the list
       for (const i of list) {
-        for (let u = 0; u < unitsOf(a, i, gaps); u++) {
+        const units = unitsOf(a, i, { gaps, list, found: people });
+        for (let u = 0; u < units; u++) {
           tally[i.key].tried += 1;
-          if (rng(`clay-${a.id}-${i.key}-${u}`)() < i.odds) tally[i.key].found += 1;
+          if (rng(`clay-${a.id}-${i.key}-${u}`)() >= i.odds) continue;
+          tally[i.key].found += 1;
+          if (FINDS_PEOPLE.includes(i.key)) people += 1;
         }
       }
       bar.firstElementChild.style.width = `${((k + 1) / all.length) * 100}%`;
