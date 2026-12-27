@@ -107,10 +107,10 @@ export function renderSequencing(el, { toast }) {
       <p class="lede">Who’s sending sequences this week, and what each rep’s weekly run will send next</p>
       <p class="sq-sample"><span class="chip dashed">Sample data</span> These numbers are made up and are not anyone’s real activity.</p>
     </div>
-    <h3 class="h2 sq-h">This week</h3>
+    <h3 class="h2 sq-h" data-toc="This week">This week</h3>
     <div class="sq-two">${emailCard()}${linkedinCard()}</div>
     <div data-over-time></div>
-    <div class="sq-head"><h3 class="h2">Weekly run</h3></div>
+    <div class="sq-head"><h3 class="h2" data-toc="Weekly run">Weekly run</h3></div>
     <div class="sq-runs"></div>`;
   drawOverTime(el.querySelector('[data-over-time]'));
   const runs = el.querySelector('.sq-runs');
@@ -172,7 +172,7 @@ function drawOverTime(el) {
   const periods = UNITS[ui.unit].periods();
   el.innerHTML = `
     <div class="sq-head">
-      <h3 class="h2">Over time</h3>
+      <h3 class="h2" data-toc="Over time">Over time</h3>
       <div class="seg small" role="group" aria-label="Group by">
         ${Object.entries(UNITS).map(([k, u]) => `<button type="button" data-unit="${k}" class="${k === ui.unit ? 'on' : ''}" aria-pressed="${k === ui.unit}">${u.label}</button>`).join('')}
       </div>

@@ -1,6 +1,7 @@
 // The table of contents at the top right of every page, inside the "Why this is built" section.
 // It is built from the section titles (h2) on the page, so it never needs updating by hand. Put
 // data-toc="Name" on anything else that should be listed; the titles inside it are then left out.
+// A subtitle (h3) with data-toc is indented under the title before it.
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -37,6 +38,7 @@ function fill(root) {
   nav.hidden = !list.length;
   nav.querySelector('ul').replaceChildren(...list.map((s) => {
     const li = document.createElement('li');
+    if (s.el.matches('h3')) li.className = 'toc-sub';
     const a = document.createElement('a');
     a.href = `${base}-${s.id}`;
     a.textContent = s.label;
