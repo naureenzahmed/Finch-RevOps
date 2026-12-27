@@ -9,7 +9,7 @@ import { rng } from './rng.js';
 // How likely an account was worked at all.
 const WORKED = { Unaware: 0.4, Aware: 0.75, Engaged: 0.9, Hot: 1 };
 // Each GTM lead leans on a different channel: the chance of [calling, emailing, using LinkedIn].
-const STYLE = [[0.75, 0.5, 0.35], [0.4, 0.8, 0.4], [0.35, 0.45, 0.8], [0.6, 0.6, 0.55], [0.5, 0.35, 0.7], [0.7, 0.75, 0], [0.45, 0.7, 0.5]];
+const STYLE = [[0.4, 0.8, 0.4], [0.35, 0.45, 0.8], [0.6, 0.6, 0.55], [0.5, 0.35, 0.7], [0.7, 0.75, 0], [0.45, 0.7, 0.5]];
 
 // The sample activity starts here, and every account has some for each 30 days since.
 export const FIRST = '2025-01-01';

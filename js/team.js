@@ -6,7 +6,6 @@
 // The case team leads are everyone who isn't one of the GTM_LEADS below.
 export const TEAM = [
   { name: 'Remy Gordon', email: 5, linkedin: 16 },
-  { name: 'Kelly Jacques', email: 3, linkedin: 9, on: true },
   { name: 'Meg Richards', email: 7, linkedin: 12 },
   { name: 'Kyle Winter', email: 2, linkedin: 14 },
   { name: 'Kelsey (Cunniff) Fazio', email: 4, linkedin: 7 },
@@ -25,4 +24,4 @@ export const TEAM = [
 
 // The GTM leads, who share out the accounts and deals on every Sales Operations page.
 // Each name must be spelled the same as in the list above.
-export const GTM_LEADS = ['Kelly Jacques', 'Meg Richards', 'Dougall Hamilton', 'Kyle Winter', 'Cam Krystkowiak', 'Ellie Bowmer', 'Beeta Rezakhani'];
+export const GTM_LEADS = ['Meg Richards', 'Dougall Hamilton', 'Kyle Winter', 'Cam Krystkowiak', 'Ellie Bowmer', 'Beeta Rezakhani'];

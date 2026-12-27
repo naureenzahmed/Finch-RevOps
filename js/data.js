@@ -308,7 +308,7 @@ export function isoDate(d) {
 export const BANT = ['Budget', 'Authority', 'Need', 'Timeline'];
 export const DEAL_STAGES = ['Qualified', 'Scoping', 'Pricing', 'Legal'];
 const BANT_YES = { Budget: 0.22, Authority: 0.37, Need: 0.86, Timeline: 0.14 };
-const REP_TILT = [-0.06, 0.02, -0.08, 0.2, 0.05, -0.02, 0.08];
+const REP_TILT = [0.02, -0.08, 0.2, 0.05, -0.02, 0.08];
 
 export const DEALS = Array.from({ length: 420 }, (_, k) => {
   const a = ACCOUNTS[int(0, ACCOUNTS.length - 1)];

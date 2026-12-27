@@ -16,7 +16,7 @@ const EVERYONE = [...TEAM, UNASSIGNED];
 // One colour per rep, in the order of js/team.js. The order matters: neighbours in a bar stay easy to
 // tell apart, including for colour-blind readers. Add a colour here when someone joins the team.
 const COLORS = [
-  '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647',
+  '#257de0', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647',
   '#581378', '#53360a', '#be08a5', '#6eb2fe', '#216970', '#000db8', '#a32745', '#0091a8',
 ];
 const NO_OWNER = '#c9cdd0';

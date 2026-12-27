@@ -21,7 +21,7 @@ const ui = { book: '', act: 'emails', source: '', meeting: 'discovery' };
 
 const ACTIVITY = { emails: 'Email sequences', linkedin: 'LinkedIn sequences', warm: 'Warm accounts touched', cold: 'Cold accounts touched' };
 // One colour per GTM lead, in fixed order (validated: CVD and normal-vision separation pass on white).
-const REP_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
+const REP_COLORS = ['#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
 const repColor = (rep) => REP_COLORS[REPS.indexOf(rep) % REP_COLORS.length];
 
 // The bars and their table, for the activity and period picked.

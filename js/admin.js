@@ -37,13 +37,13 @@ const SENDERS = {
     title: 'LinkedIn/HeyReach Sender',
     desc: 'Which LinkedIn account sends for each rep through HeyReach and the sequences it is in.',
     options: REPS.map((name) => ({ name, off: name === 'Ellie Bowmer' })),
-    engaged: [[FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP, WENT_QUIET, FIRST_TOUCH], [FIRST_TOUCH], [FOLLOW_UP], [FIRST_TOUCH], [WENT_QUIET, FIRST_TOUCH]],
+    engaged: [[WENT_QUIET], [FOLLOW_UP, WENT_QUIET, FIRST_TOUCH], [FIRST_TOUCH], [FOLLOW_UP], [FIRST_TOUCH], [WENT_QUIET, FIRST_TOUCH]],
   },
   email: {
     title: 'Email/HubSpot Sender',
     desc: 'Which mailbox sends for each rep through HubSpot and the sequences it is in.',
     options: REPS.map((_, i) => ({ name: mailbox(i) })),
-    engaged: [[FIRST_TOUCH], [FOLLOW_UP, WENT_QUIET], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH], [FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP]],
+    engaged: [[FOLLOW_UP, WENT_QUIET], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH], [FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP]],
   },
 };
 
