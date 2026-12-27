@@ -71,18 +71,12 @@ const MARKETING = {
     icon: '<rect x="3" y="4.5" width="16" height="14.5" rx="2"/><path d="M3 9h16M7.5 2.5v4M14.5 2.5v4"/>',
   },
 };
-// In the menu but not built yet: give one a render function, like those above, to fill it in.
-const FEEDBACK = {
-  request: { label: 'Request Feature', icon: '<circle cx="11" cy="11" r="8"/><path d="M11 7.5v7M7.5 11h7"/>' },
-  defect: { label: 'Report Defect', icon: '<path d="M11 3 20 18.5H2Z"/><path d="M11 9v4.5M11 16v.1"/>' },
-};
 
 // The side menu, in order.
 const SECTIONS = [
   { key: 'sales', label: 'Sales Operations', pages: VIEWS },
   { key: 'revenue', label: 'Revenue Operations', pages: REVENUE_PAGES },
   { key: 'marketing', label: 'Marketing', pages: MARKETING },
-  { key: 'feedback', label: 'Product Feedback', pages: FEEDBACK },
 ];
 
 const state = { search: '' };
@@ -97,8 +91,7 @@ function route() {
   if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'queue') };
   // Cases Overview is now part of Activity Mapping by Cases.
   if (page === 'revenue') return { page, view: sub === 'cases' ? 'activity' : REVENUE_PAGES[sub] ? sub : 'forecasting' };
-  const other = { marketing: MARKETING, feedback: FEEDBACK }[page];
-  if (other) return { page, view: other[sub] ? sub : Object.keys(other)[0] };
+  if (page === 'marketing') return { page, view: MARKETING[sub] ? sub : 'socials' };
   return { page: 'home' };
 }
 
@@ -142,10 +135,7 @@ function renderShell(root, page, view) {
   wireMenu(root);
 
   const main = root.querySelector('#view');
-  const draw = () => {
-    if (v.render) v.render(main, { search: state.search.trim().toLowerCase(), toast });
-    else main.innerHTML = `<h1>${v.label}</h1><div class="empty-view">Not built yet.</div>`;
-  };
+  const draw = () => v.render(main, { search: state.search.trim().toLowerCase(), toast });
   draw();
 
   // Searching filters the open view, so the list you are looking at narrows as you type.
