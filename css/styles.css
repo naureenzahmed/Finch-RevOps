@@ -619,6 +619,7 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 
 /* Pull analytics, above the Analysis Table on Activity Mapping. */
 .mx-an .an { margin: 24px 0 0; }
+.mx-an + .pv-card { margin-top: 44px; } /* the same as above Qualification */
 
 /* Enrichment and Sequencing: click a name to make their parts of the charts glow, double-click to take them off. */
 .sq-name { all: unset; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border-radius: 6px; padding: 2px 6px; margin: -2px -6px; user-select: none; }
