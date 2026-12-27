@@ -286,12 +286,15 @@ ACCOUNTS.forEach((a) => {
 // Target accounts with nobody mapped yet. Not in ACCOUNTS, which lists accounts with at least one contact.
 export const NO_CONTACT = Array.from({ length: 420 }, (_, k) => {
   const n = ACCOUNT_COUNT + k + 1;
-  const firm = { id: `n${k}`, name: firmName(n), domain: firmDomain(n), area: AREAS[pickArea()].name, size: pickSize(), owner: REPS[n % REPS.length] };
+  const firm = { id: `n${k}`, name: firmName(n), domain: firmDomain(n), area: AREAS[pickArea()].name, size: pickSize(), owner: REPS[n % REPS.length], people: [] };
   return { ...firm, offering: bestFit(firm.name, firm.size) };
 });
 
 // Contacts take their account's stage, so every view agrees.
 CONTACTS.forEach((c) => { c.stage = ACCOUNT_BY_ID.get(c.accountId).stage; });
+
+// SAMPLE DATA: who has no email on file is made up, and is only ever somebody we have not emailed.
+export const noEmail = (p) => !p.lastEmail && !p.sequenced && rng(`no-email-${p.id}`)() < 0.6;
 
 export const slotById = (id) => SLOTS.find((s) => s.id === id);
 

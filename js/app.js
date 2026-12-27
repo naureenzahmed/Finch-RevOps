@@ -18,7 +18,7 @@ const BY_NAME = new Map([...ACCOUNTS, ...NO_CONTACT].map((a) => [a.name, a]));
 setCompanyLookup((name) => {
   const a = BY_NAME.get(name);
   if (!a) return lookupCustomer(name);
-  return { owner: a.owner, notStarted: a.kind === 'cold' };
+  return { owner: a.owner, notStarted: a.kind === 'cold', account: a };
 });
 
 // The Sales Operations pages, in menu order. Icon colour comes from --icon in css/site.css.

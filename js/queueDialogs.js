@@ -17,10 +17,10 @@ const daysUntil = (d) => Math.round((d - inDays(0)) / 864e5);
 
 /* ---------- Shared pop-up ---------- */
 // Without onContinue it is only for reading, so it has a single Close button.
-// wide makes room for a table; go is the label on the Continue button.
-export function openDialog({ title, who, body, onContinue, wide = false, go = 'Continue' }) {
+// wide makes room for a table; side opens it on the right, like the company panel; go is the label on the Continue button.
+export function openDialog({ title, who, body, onContinue, wide = false, side = false, go = 'Continue' }) {
   const dlg = document.createElement('dialog');
-  dlg.className = `q-dialog${wide ? ' wide' : ''}`;
+  dlg.className = `q-dialog${wide ? ' wide' : ''}${side ? ' side' : ''}`;
   dlg.setAttribute('aria-labelledby', 'q-dialog-title');
   dlg.innerHTML = `
     <form method="dialog">

@@ -284,3 +284,61 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
 .an-examples { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 15px; color: var(--faint); }
 .an-examples button { border: 0; background: none; padding: 2px 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .an-examples button:hover, .an-examples button:focus-visible { color: var(--text); text-decoration: underline; }
+
+/* ---------- Clay enrichment: in its pop-up and in the company panel (js/enrichDialog.js) ---------- */
+.en-step { border-top: 1px solid var(--line); padding: 18px 0 4px; margin-top: 18px; }
+.en-step:first-child { border-top: 0; margin-top: 4px; padding-top: 0; }
+.en-step h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+.en-step h3 span { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; display: grid; place-items: center; flex-shrink: 0; }
+.en-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.en-step-head h3 { margin: 0; }
+.en-search { width: min(260px, 100%); font-size: 14px; padding: 8px 12px; }
+.en-scopes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.en-scopes .q-option { padding: 10px 12px; font-size: 14px; }
+.en-scopes .q-option small { font-size: 12px; }
+.en-scopes .q-option:has(:disabled) { opacity: .5; cursor: default; }
+.en-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: start; }
+.en-group { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 0; min-width: 0; display: grid; gap: 2px; }
+.en-group[hidden] { display: none; }
+.en-group legend { position: absolute; top: 12px; left: 14px; padding: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.en-all { justify-self: end; font-size: 12px; margin-bottom: 4px; }
+.en-item { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: start; padding: 8px 6px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+.en-item[hidden] { display: none; }
+.en-item:hover { background: #f8f8f8; }
+.en-item input { accent-color: var(--ink); width: 16px; height: 16px; margin: 2px 0 0; }
+.en-item b { display: block; font-weight: 500; }
+.en-item small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.en-item em { font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; padding-top: 2px; }
+.en-group .q-input.en-ask { width: auto; justify-self: stretch; margin: 0 6px 6px 34px; font-size: 13px; padding: 8px 10px; }
+.en-group .q-input.en-ask[hidden] { display: none; }
+.en-none { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.en-settings { display: grid; gap: 10px; font-size: 14px; }
+.en-select { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.en-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.en-check input { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; }
+.en-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; background: #f8f8f8; border-radius: 14px; padding: 14px 16px; margin: 20px 0 10px; }
+.en-summary b { display: block; font-size: 16px; }
+.en-summary small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.en-results { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.en-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.en-table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: #f8f8f8; white-space: nowrap; }
+.en-table td { padding: 8px 12px; border-bottom: 1px solid var(--line-soft); }
+.en-table td:last-child { white-space: nowrap; }
+.en-table tr:last-child td { border-bottom: 0; }
+.en-table .en-gr td { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding-top: 12px; }
+.en-rate { display: inline-block; vertical-align: middle; width: 60px; height: 6px; border-radius: 99px; background: var(--line-soft); overflow: hidden; margin-right: 8px; }
+.en-rate i { display: block; height: 100%; background: var(--ink); }
+.en-bar { height: 8px; background: var(--line-soft); border-radius: 99px; overflow: hidden; margin: 0 0 12px; }
+.en-bar span { display: block; height: 100%; width: 0; background: var(--ink); transition: width .1s linear; }
+.en-firms { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; overflow-y: auto; }
+.en-firms li { padding: 4px 12px; border-radius: 999px; background: #f0f1f5; font-size: 14px; }
+/* On the right there is less room, so the list of enrichments scrolls inside itself. */
+:is(.q-dialog.side, .ci-enrich) .en-groups { grid-template-columns: minmax(0, 1fr); max-height: 440px; overflow-y: auto; }
+/* The panel also opens in Revenue Operations, which doesn't have the styles of these. */
+.ci-enrich { --line-soft: #eeeff4; }
+.ci-enrich .en-step { margin-top: 14px; padding-top: 14px; }
+.ci-enrich .q-input, .ci-enrich .select { font: inherit; font-size: 14px; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; box-sizing: border-box; }
+.ci-enrich .select { appearance: auto; }
+.ci-enrich .link-btn { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.ci-enrich [data-run] { background: var(--icon); border-color: var(--icon); color: #fff; }
+.ci-enrich .q-hint { display: block; font-size: 13px; color: var(--muted); }

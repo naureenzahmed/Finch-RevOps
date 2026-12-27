@@ -2,9 +2,11 @@ import { REPS, TODAY, fmtDate } from './data.js';
 import { rng } from './rng.js';
 import { FIRST_NAMES, INITIALS } from './names.js';
 import { isShared, openStore } from './companyStore.js';
+import { enrichSection, bindEnrichSection } from './enrichDialog.js';
 
 // The company panel. It slides in from the right wherever a company name is clicked, in both
 // Sales Operations and Revenue Operations. Use companyLink() to make a name clickable.
+// A table row with data-firm="name" opens it from anywhere on the row, at Clay enrichment.
 // A button with data-company and data-glow="cases" opens it at the customer's cases, with that section glowing.
 // Starting details are made up. Edits and added activities go to companyStore.js.
 
@@ -60,7 +62,8 @@ const ACTIVITIES = {
   responded: { label: 'Responded to a LinkedIn message', text: ({ who }) => `${who} responded to a LinkedIn message.` },
 };
 
-// Each app says what it already knows about a company: { owner, place, phone, notStarted, real, cases }.
+// Each app says what it already knows about a company: { owner, place, phone, notStarted, real, cases, account }.
+// account is the one in data.js, for the law firms that can be enriched with Clay.
 // cases is a function giving { list, types }: a customer's cases, and the types of case that bring in the
 // most first. Other companies have none.
 // A company nobody has started on has no sample activities, only what people add.
@@ -182,6 +185,7 @@ function panelHtml() {
         ${options('ci-competitors', COMPETITORS)}${options('ci-territories', TERRITORIES)}${options('ci-places', PLACES.map((p) => p.place))}
       </form>
     </section>
+    ${current.account ? enrichSection() : ''}
     ${casesHtml(current.cases)}
     <section class="ci-section" aria-labelledby="ci-people">
       <h3 id="ci-people">Contact List</h3>
@@ -385,12 +389,13 @@ export function openCompany(name, glow) {
   if (!panel) build();
   if (panel.open) return;
   finish();
-  current = { name, ...companySample(name), cases: lookup(name)?.cases?.() };
+  current = { name, ...companySample(name), cases: lookup(name)?.cases?.(), account: lookup(name)?.account };
   closed = new Set();
   editing = null;
   unsaved = {};
   data = { about: {}, added: [], state: 'loading' };
   panel.innerHTML = panelHtml();
+  if (current.account) bindEnrichSection(panel.querySelector('.ci-enrich'), current.account);
   panel.showModal();
   panel.scrollTop = 0;
   panel.querySelector('.ci-close').focus();
@@ -405,6 +410,9 @@ export function openCompany(name, glow) {
 
 document.addEventListener('click', (e) => {
   const link = e.target.closest('[data-company]');
-  if (link) openCompany(link.dataset.company, link.dataset.glow);
+  const row = e.target.closest('tr[data-firm]');
+  if (link) openCompany(link.dataset.company, link.dataset.glow || (row && 'enrich'));
+  // Anywhere else on the row, apart from its own buttons and boxes, or while selecting text to copy.
+  else if (row && !e.target.closest('button, a, input, select, label') && !String(getSelection())) openCompany(row.dataset.firm, 'enrich');
 });
 window.addEventListener('hashchange', () => { if (panel?.open) closePanel(); });
