@@ -7,12 +7,13 @@ import { openDialog } from './queueDialogs.js';
 // SAMPLE DATA: how often each one finds something is made up, but it is the same every time for each
 // account, and nothing is sent to Clay or HubSpot.
 
-// per says what one lookup is for: each company, each person we have, or each committee role nobody fills.
+// per says what one lookup is for: each company, each person we have, each committee role nobody fills, or
+// each job title typed. want adds the boxes to type them in.
 // credits is the cost of one lookup, and odds is how often it finds something. missing is who lacks it.
 const GROUPS = [
   { name: 'Find people', items: [
     { key: 'roles', label: 'People for missing committee roles', desc: 'A decision maker, buyer or influencer where we have nobody', per: 'role', credits: 3, odds: 0.7, on: true },
-    { key: 'titles', label: 'More people by job title', desc: 'Partners, case managers and intake leads at the firm', per: 'company', credits: 3, odds: 0.75 },
+    { key: 'titles', label: 'People by exact role', desc: 'Type the roles you want, or leave it empty for partners, case managers and intake leads', per: 'title', credits: 3, odds: 0.75, want: true },
     { key: 'jobchange', label: 'Job changes', desc: 'Who has moved to a new role or a new firm', per: 'person', credits: 1, odds: 0.15 },
   ] },
   { name: 'Contact details', items: [
@@ -51,24 +52,35 @@ const GROUPS = [
 ];
 const ITEMS = GROUPS.flatMap((g) => g.items);
 const BY_KEY = Object.fromEntries(ITEMS.map((i) => [i.key, i]));
-const PER = { company: 'law firm', person: 'person', role: 'missing role' };
+const PER = { company: 'law firm', person: 'person', role: 'missing role', title: 'role' };
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// What was last typed for People by exact role. The next panel starts with it, until the page is reloaded.
+const typed = { roles: '', place: '' };
+const MOST_ROLES = 10;
+function rolesIn(text) {
+  const all = text.split(',').map((x) => x.trim()).filter(Boolean);
+  return all.filter((x, i) => all.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).slice(0, MOST_ROLES);
+}
 
 const plural = (n, word, many = `${word}s`) => `${n.toLocaleString()} ${n === 1 ? word : many}`;
 // The enrichments that find new people.
 const FINDS_PEOPLE = ['roles', 'titles'];
 // How many lookups an enrichment takes at an account. With gaps, only for the people who lack it.
 // Where we have nobody, the ones for each person are for whoever Clay finds: found, or before a run the most
-// that the other enrichments (list) could find.
-function unitsOf(a, { per, missing }, { gaps, list, found }) {
+// that the other enrichments (list) could find. roles are the ones typed.
+function unitsOf(a, { per, missing }, { gaps, list, found, roles }) {
   if (per === 'company') return 1;
+  if (per === 'title') return roles.length || 1;
   if (per === 'role') return committee(a).filter((r) => r.state === 'gap').length;
-  if (!a.people.length) return found ?? list.filter((i) => FINDS_PEOPLE.includes(i.key)).reduce((n, i) => n + unitsOf(a, i, { gaps, list }), 0);
+  if (!a.people.length) return found ?? list.filter((i) => FINDS_PEOPLE.includes(i.key)).reduce((n, i) => n + unitsOf(a, i, { gaps, list, roles }), 0);
   return (gaps && missing ? a.people.filter(missing) : a.people).length;
 }
 // What some enrichments (by key) would cost at most for these accounts, looking up only what is missing.
 export function gapCredits(accounts, keys) {
   const list = keys.map((k) => BY_KEY[k]);
-  return list.reduce((n, i) => n + i.credits * accounts.reduce((m, a) => m + unitsOf(a, i, { gaps: true, list }), 0), 0);
+  const roles = rolesIn(typed.roles);
+  return list.reduce((n, i) => n + i.credits * accounts.reduce((m, a) => m + unitsOf(a, i, { gaps: true, list, roles }), 0), 0);
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -78,7 +90,12 @@ const item = (i, on) => `
       <span><b>${i.label}</b><small>${i.desc}</small></span>
       <em>${i.credits} credit${i.credits === 1 ? '' : 's'} per ${PER[i.per]}</em>
     </label>
-    ${i.ask ? `<input class="q-input en-ask" type="text" value="Do they handle medical records requests in-house?" aria-label="The question to ask about each law firm" ${on ? '' : 'hidden'} />` : ''}`;
+    ${i.ask ? `<input class="q-input en-ask" type="text" value="Do they handle medical records requests in-house?" aria-label="The question to ask about each law firm" ${on ? '' : 'hidden'} />` : ''}
+    ${i.want ? `<div class="en-want">
+      <label><span>Exact roles</span><input class="q-input" type="text" data-want="roles" maxlength="300" autocomplete="off" value="${esc(typed.roles)}" placeholder="Managing Partner, Intake Manager" /></label>
+      <small>Put a comma between roles, up to ${MOST_ROLES}</small>
+      <label><span>Location</span><input class="q-input" type="text" data-want="place" maxlength="60" autocomplete="off" value="${esc(typed.place)}" placeholder="Anywhere" /></label>
+    </div>` : ''}`;
 
 // What to find, the settings, the Run button and the results. first is the number of the first step,
 // and keys the enrichments to start with, if not the usual ones.
@@ -121,7 +138,8 @@ const stepsHtml = (first, keys) => `
 // Returns the function that works out the cost again, for when the accounts change.
 function bindSteps(el, accounts, onFound, gaps = false) {
   const picked = () => [...el.querySelectorAll('.en-item input:checked')].map((x) => BY_KEY[x.value]);
-  const lookups = (i, list) => accounts().reduce((n, a) => n + unitsOf(a, i, { gaps, list }), 0);
+  const want = (key) => el.querySelector(`[data-want="${key}"]`).value;
+  const lookups = (i, list) => { const roles = rolesIn(want('roles')); return accounts().reduce((n, a) => n + unitsOf(a, i, { gaps, list, roles }), 0); };
   const total = el.querySelector('.en-total');
   const detail = el.querySelector('.en-detail');
   const run = el.querySelector('[data-run]');
@@ -141,6 +159,12 @@ function bindSteps(el, accounts, onFound, gaps = false) {
   };
 
   el.addEventListener('change', estimate);
+  // Typing a role or location also ticks the enrichment that uses it.
+  el.querySelectorAll('[data-want]').forEach((x) => x.addEventListener('input', () => {
+    typed[x.dataset.want] = x.value;
+    if (x.value.trim()) el.querySelector('.en-item [value="titles"]').checked = true;
+    estimate();
+  }));
   el.querySelectorAll('[data-all]').forEach((b) => b.addEventListener('click', () => {
     const boxes = [...el.querySelectorAll(`[data-group="${b.dataset.all}"] .en-item input`)];
     const on = !boxes.every((x) => x.checked);
@@ -150,16 +174,18 @@ function bindSteps(el, accounts, onFound, gaps = false) {
   el.querySelector('.en-search').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase();
     el.querySelectorAll('.en-item').forEach((x) => { x.hidden = Boolean(q) && !x.dataset.text.includes(q); });
+    el.querySelector('.en-want').hidden = el.querySelector('.en-item:has([value="titles"])').hidden;
     el.querySelectorAll('.en-group').forEach((g) => { g.hidden = ![...g.querySelectorAll('.en-item')].some((x) => !x.hidden); });
     el.querySelector('.en-none').hidden = [...el.querySelectorAll('.en-group')].some((g) => !g.hidden);
   });
   // Enter in a text box would send the form.
-  el.querySelectorAll('.en-search, .en-ask').forEach((x) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); }));
+  el.querySelectorAll('.en-search, .en-ask, [data-want]').forEach((x) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); }));
   estimate();
 
   run.addEventListener('click', async () => {
     const list = picked();
     const all = accounts();
+    const roles = rolesIn(want('roles')), place = want('place').trim();
     el.querySelectorAll('.en-step input, .en-step select, .en-step button').forEach((x) => { x.disabled = true; });
     run.disabled = true;
     const pause = Math.max(12, 2500 / all.length); // about two and a half seconds, however many accounts
@@ -168,15 +194,18 @@ function bindSteps(el, accounts, onFound, gaps = false) {
     bar.offsetWidth; // so the bar starts from empty
     bar.firstElementChild.style.transitionDuration = `${pause}ms`;
     const tally = Object.fromEntries(list.map((i) => [i.key, { tried: 0, found: 0 }]));
+    const byRole = roles.map((role) => ({ label: `${role}${place ? ` in ${place}` : ''}`, tried: 0, found: 0 }));
     for (let k = 0; k < all.length; k++) {
       const a = all[k];
       let people = 0; // new ones, found first since those enrichments are at the top of the list
       for (const i of list) {
-        const units = unitsOf(a, i, { gaps, list, found: people });
+        const units = unitsOf(a, i, { gaps, list, found: people, roles });
         for (let u = 0; u < units; u++) {
-          tally[i.key].tried += 1;
-          if (rng(`clay-${a.id}-${i.key}-${u}`)() >= i.odds) continue;
-          tally[i.key].found += 1;
+          const role = i.want && byRole[u];
+          const counts = role ? [tally[i.key], role] : [tally[i.key]];
+          counts.forEach((t) => { t.tried += 1; });
+          if (rng(`clay-${a.id}-${i.key}-${role ? role.label.toLowerCase() : u}`)() >= i.odds) continue;
+          counts.forEach((t) => { t.found += 1; });
           if (FINDS_PEOPLE.includes(i.key)) people += 1;
         }
       }
@@ -195,10 +224,9 @@ function bindSteps(el, accounts, onFound, gaps = false) {
         <thead><tr><th>Enrichment</th><th>Looked for</th><th>Found</th><th>Fill rate</th></tr></thead>
         <tbody>${GROUPS.map((g) => {
           const rows = g.items.filter((i) => tally[i.key]);
-          return rows.length ? `<tr class="en-gr"><td colspan="4">${g.name}</td></tr>${rows.map((i) => {
-            const t = tally[i.key];
+          return rows.length ? `<tr class="en-gr"><td colspan="4">${g.name}</td></tr>${rows.flatMap((i) => (i.want && byRole.length ? byRole : [{ ...tally[i.key], label: `${i.label}${i.want && place ? ` in ${place}` : ''}` }])).map((t) => {
             const pct = t.tried ? Math.round((t.found / t.tried) * 100) : 0;
-            return `<tr><td>${i.label}</td><td>${t.tried.toLocaleString()}</td><td><b>${t.found.toLocaleString()}</b></td><td>${t.tried ? `<span class="en-rate"><i style="width:${pct}%"></i></span>${pct}%` : 'N/A'}</td></tr>`;
+            return `<tr><td>${esc(t.label)}</td><td>${t.tried.toLocaleString()}</td><td><b>${t.found.toLocaleString()}</b></td><td>${t.tried ? `<span class="en-rate"><i style="width:${pct}%"></i></span>${pct}%` : 'N/A'}</td></tr>`;
           }).join('')}` : '';
         }).join('')}</tbody>
       </table>`;

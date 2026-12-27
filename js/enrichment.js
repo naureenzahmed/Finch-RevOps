@@ -43,7 +43,7 @@ const CLAY = {
     title: 'Find contacts with Clay', toc: 'Find contacts', go: 'Find contacts',
     options: {
       roles: { label: 'Role', desc: 'Find a decision maker, buyer and influencer', keys: ['roles'], at: hasGap },
-      people: { label: 'People', desc: 'Find more people by job title, such as partners and case managers', keys: ['titles'], at: () => true },
+      people: { label: 'People', desc: 'Find people by job title. Type the exact roles in the Clay panel', keys: ['titles'], at: () => true },
       contact: { label: 'Contact details', desc: 'Find an email, work phone and LinkedIn for whoever Clay finds', keys: ['email', 'direct', 'linkedin'], at: () => true, needs: ['roles', 'people'] },
     },
   },
@@ -156,6 +156,13 @@ function drawEnrichment(el, { search, toast, dock }) {
       keys: clayKeys(),
     }), added);
   } else dock.panel?.update();
+  // The button in the box above the table runs the panel, so it shows what the panel would cost.
+  const showCost = () => {
+    const cost = aside.querySelector('.en-total')?.textContent, at = el.querySelector('[data-cost]');
+    if (at && cost?.startsWith('Up to ')) at.textContent = cost.slice(6);
+  };
+  aside.oninput = aside.onchange = aside.onclick = showCost;
+  if (aside.offsetParent) showCost();
   el.querySelector('[data-clay]').addEventListener('click', () => enrich([...ui.picked].map((id) => FIRM_BY_ID.get(id))));
   el.querySelectorAll('[data-find-what]').forEach((x) => x.addEventListener('change', () => {
     ui.find[ui.tab][x.checked ? 'add' : 'delete'](x.dataset.findWhat);
@@ -200,7 +207,7 @@ function clayBox(rows) {
           <span><b>${o.label}</b><small>${o.desc}</small><small>${works(o) ? `Missing at ${count(scope.filter(o.at).length)}` : `Tick ${o.needs.map((n) => options[n].label).join(' or ')} first`}</small></span></label>`).join('')}
       </div>
       <div class="miss-foot">
-        <span aria-live="polite">${firms.length ? `<b>${count(firms.length)}</b>${some ? ' you ticked' : ''}, up to ${gapCredits(firms, clayKeys()).toLocaleString()} credits` : chosen().length ? 'Nothing is missing here' : 'Pick what to find'}</span>
+        <span aria-live="polite">${firms.length ? `<b>${count(firms.length)}</b>${some ? ' you ticked' : ''}, up to <span data-cost>${gapCredits(firms, clayKeys()).toLocaleString()} credits</span>` : chosen().length ? 'Nothing is missing here' : 'Pick what to find'}</span>
         <button class="btn dark" type="button" data-clay-find ${firms.length ? '' : 'disabled'}>${go}</button>
       </div>
     </section>`;
