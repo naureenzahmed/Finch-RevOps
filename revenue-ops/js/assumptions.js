@@ -52,6 +52,26 @@ export const SALES_PROCESS = [
 
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US');
 
+// What to know about every number on the site.
+const BASIS = [
+  'These numbers are hypothetical.',
+  'All numbers are fake.',
+  'All prospects, users, and cases are anonymized.',
+  'The responsibilities assigned in this project are hypothetical and based on job titles.',
+  'Our current outbound strategy is mass outbound.',
+];
+
+function basisBox(n) {
+  return `
+    <article class="as-box as-wide">
+      <header class="as-head">
+        <span class="as-num">${n}</span>
+        <h3>What the revenue numbers are based on</h3>
+      </header>
+      <ul class="as-stack">${BASIS.map((b) => `<li>${b}</li>`).join('')}</ul>
+    </article>`;
+}
+
 function pricingBox(n) {
   const { perCase, includes, example } = PRICING;
   const monthly = perCase * example.casesPerMonth;
@@ -121,7 +141,7 @@ function referralBox(n) {
     </article>`;
 }
 
-const ASSUMPTIONS = [pricingBox, stackBox, salesBox, referralBox];
+const ASSUMPTIONS = [basisBox, pricingBox, stackBox, salesBox, referralBox];
 
 export function assumptionsView() {
   return `
@@ -130,12 +150,6 @@ export function assumptionsView() {
         ${birdIcon('taking-notes')}
         <div>
           <h2 id="as-title">Assumptions</h2>
-          <p class="sub">What the revenue numbers are based on</p>
-          <p class="hypo">* These numbers are hypothetical.</p>
-          <p class="hypo">* All numbers are fake.</p>
-          <p class="hypo">* All prospects, users, and cases are anonymized.</p>
-          <p class="hypo">* The responsibilities assigned in this project are hypothetical and based on job titles.</p>
-          <p class="hypo">* Our current outbound strategy is mass outbound.</p>
         </div>
       </div>
       <div class="as-list">${ASSUMPTIONS.map((box, i) => box(i + 1)).join('')}</div>
